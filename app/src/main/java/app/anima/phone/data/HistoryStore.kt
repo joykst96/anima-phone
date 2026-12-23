@@ -18,8 +18,12 @@ import org.json.JSONObject
 
 data class UsedLora(val name: String, val strength: Float)
 
+/** 펼치기 전에 사용자가 적은 글. [wildcards]는 쓴 `${이름}`마다의 와카아카 ID */
+data class PromptSource(val prompt: String, val negativePrompt: String, val wildcards: Map<String, String>)
+
 /** 생성 결과와 함께 남기는 설정 */
 data class ResultInfo(
+    /** 그림에 쓴 글. 와일드카드와 선택지는 이미 펼쳐져 있다 */
     val prompt: String,
     /** 안 썼으면 "" */
     val negativePrompt: String,
@@ -37,6 +41,8 @@ data class ResultInfo(
     /** 판(ModelChoice)과 그 표시 이름. 판이 하나뿐인 백엔드면 "" */
     val modelId: String = OLD_MODEL,
     val modelLabel: String = OLD_MODEL_LABEL,
+    /** 적은 글과 그림에 쓴 글이 같으면 null */
+    val source: PromptSource? = null,
 )
 
 /** 판을 고를 수 있기 전의 결과는 모두 이 판이다 */
@@ -113,6 +119,9 @@ class HistoryStore(private val dir: File) {
         .put("refModes", JSONArray(e.info.refModes)).put("twoCharacters", e.info.twoCharacters)
         .put("loras", JSONArray(e.info.loras.map { JSONObject().put("name", it.name).put("strength", it.strength.toDouble()) }))
         .put("timings", JSONObject(e.info.timings.mapKeys { it.key.name }))
+        .putOpt("source", e.info.source?.let {
+            JSONObject().put("prompt", it.prompt).put("negativePrompt", it.negativePrompt).put("wildcards", JSONObject(it.wildcards))
+        })
 
     private fun decode(id: String, o: JSONObject): HistoryEntry {
         val loras = o.getJSONArray("loras")
@@ -138,6 +147,10 @@ class HistoryStore(private val dir: File) {
                 twoCharacters = o.optBoolean("twoCharacters") || oldMode == OLD_TWO,
                 modelId = o.optString("modelId", OLD_MODEL),
                 modelLabel = o.optString("modelLabel", OLD_MODEL_LABEL),
+                source = o.optJSONObject("source")?.let { s ->
+                    val ids = s.getJSONObject("wildcards")
+                    PromptSource(s.getString("prompt"), s.getString("negativePrompt"), ids.keys().asSequence().associateWith { ids.getString(it) })
+                },
             ),
         )
     }

@@ -60,6 +60,8 @@ fun rememberImage(file: File?, target: Int = Int.MAX_VALUE): State<ImageBitmap?>
 fun TopBar(
     title: String,
     onBack: (() -> Unit)? = null,
+    /** 화면을 떠나는 게 아니라 고르기 같은 상태만 끝낼 때. 화살표 대신 ×로 보인다 */
+    closes: Boolean = false,
     tag: @Composable () -> Unit = {},
     action: @Composable () -> Unit = {},
 ) {
@@ -68,7 +70,11 @@ fun TopBar(
             .padding(start = if (onBack == null) 16.dp else 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), "뒤로") }
+        if (onBack != null) {
+            IconButton(onBack) {
+                if (closes) Icon(painterResource(R.drawable.ic_close), "선택 끝내기") else Icon(painterResource(R.drawable.ic_back), "뒤로")
+            }
+        }
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         tag()
         Spacer(Modifier.weight(1f))

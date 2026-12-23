@@ -33,6 +33,10 @@ data class Draft(
     val references: List<Reference> = emptyList(),
     val twoCharacters: Boolean = false,
     val loras: List<LoraItem> = emptyList(),
+    /** 자동완성으로 고른 `${이름}`의 와일드카드 ID. 와카아카에서 이름이 바뀌어도 고른 것을 쓴다 */
+    val wildcards: Map<String, String> = emptyMap(),
+    /** 한 번에 만들 장수 */
+    val count: Int = 1,
 ) {
     val enabledRank get() = loras.filter { it.enabled }.sumOf { it.rank }
 }
@@ -46,7 +50,7 @@ class DraftStore(context: Context) {
             .put("prompt", d.prompt).put("negativePrompt", d.negativePrompt).put("seedFixed", d.seedFixed).put("seedText", d.seedText)
             .putOpt("size", d.size?.toString()).putOpt("planId", d.planId).putOpt("modelId", d.modelId)
             .put("references", JSONArray(d.references.map { JSONObject().put("image", it.image.toString()).put("mode", it.mode) }))
-            .put("twoCharacters", d.twoCharacters)
+            .put("twoCharacters", d.twoCharacters).put("wildcards", JSONObject(d.wildcards)).put("count", d.count)
             .put("loras", JSONArray(d.loras.map {
                 JSONObject().put("file", it.file.toString()).put("name", it.name).put("rank", it.rank)
                     .put("supported", it.supported).putOpt("reason", it.reason)
@@ -80,6 +84,8 @@ class DraftStore(context: Context) {
                     text("reason", l), l.getDouble("strength").toFloat(), l.getBoolean("enabled"),
                 )
             },
+            wildcards = o.optJSONObject("wildcards")?.run { keys().asSequence().associateWith { getString(it) } }.orEmpty(),
+            count = o.optInt("count", 1).coerceIn(1, 20),
         )
     }
 

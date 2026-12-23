@@ -1,0 +1,1151 @@
+{
+"names": {
+"이름 0": "G5JHctEc2FHW",
+"이름 1": "bMXWR29LYKqR",
+"이름 2": "hRdLa94rkn1c",
+"이름 3": "ys1kb7pjyQHC"
+},
+"strip": [
+{
+"in": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b",
+"out": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b"
+},
+{
+"in": "{a|b}  ,c,,d ,  e",
+"out": "{a|b}  ,c,,d ,  e"
+},
+{
+"in": "#c\n\\#x, {a|b}\n\\#y ,z\n# {broken",
+"out": "\\#x, {a|b}\n#y ,z"
+},
+{
+"in": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}",
+"out": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}"
+},
+{
+"in": "{a,b|c , d},{ }",
+"out": "{a,b|c , d},{ }"
+},
+{
+"in": "({long|short} hair:1.2), \\(x\\)",
+"out": "({long|short} hair:1.2), \\(x\\)"
+},
+{
+"in": "${이름 0}\n${ 이름 1 }",
+"out": "${이름 0}\n${ 이름 1 }"
+},
+{
+"in": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}",
+"out": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}"
+},
+{
+"in": "a　,{b|c} , d",
+"out": "a　,{b|c} , d"
+},
+{
+"in": "{한글|머리}😀 ,{👍|👎}",
+"out": "{한글|머리}😀 ,{👍|👎}"
+},
+{
+"in": "é${이름 3}${이름 0}{a|b|c}",
+"out": "é${이름 3}${이름 0}{a|b|c}"
+},
+{
+"in": "{0*n|긴 머리|(b:1.1)}1girl${이름 3}${이름 0} \\\\1girl, 😀\\$${a|b|c}",
+"out": "{0*n|긴 머리|(b:1.1)}1girl${이름 3}${이름 0} \\\\1girl, 😀\\$${a|b|c}"
+},
+{
+"in": "{0*n|긴 머리|(b:1.1)}😀|é\t ,{a|b|c}",
+"out": "{0*n|긴 머리|(b:1.1)}😀|é\t ,{a|b|c}"
+},
+{
+"in": " , ,\\|\\| ,${이름 3},{a|b|c}",
+"out": " , ,\\|\\| ,${이름 3},{a|b|c}"
+},
+{
+"in": " \\|\r\n  ${이름 1}{a|b|c}",
+"out": " \\|\r\n  ${이름 1}{a|b|c}"
+},
+{
+"in": "{a|b}$${이름 0}{a|b|c}",
+"out": "{a|b}$${이름 0}{a|b|c}"
+},
+{
+"in": "😀|$${a|b|c}",
+"out": "😀|$${a|b|c}"
+},
+{
+"in": "\\\\| \n{0*n|긴 머리|(b:1.1)}{${이름 1}|{c|d}}{a|b} ${이름 1}{a|b|c}",
+"out": "\\\\| \n{0*n|긴 머리|(b:1.1)}{${이름 1}|{c|d}}{a|b} ${이름 1}{a|b|c}"
+},
+{
+"in": "\\|\n\n#${이름 2}{0*n|긴 머리|(b:1.1)}\n\\#\n${이름 0}{a|b|c}",
+"out": "\\|\n\n#\n${이름 0}{a|b|c}"
+},
+{
+"in": " ,é\n\\$\\$$${이름 2}{a|b|c}",
+"out": " ,é\n\\$\\$$${이름 2}{a|b|c}"
+},
+{
+"in": "  \n#,{${이름 1}|{c|d}}${a|b|c}",
+"out": "  "
+},
+{
+"in": "😀${이름 0}éé${이름 3}${이름 2},{${이름 1}|{c|d}}\\|{a|b|c}",
+"out": "😀${이름 0}éé${이름 3}${이름 2},{${이름 1}|{c|d}}\\|{a|b|c}"
+},
+{
+"in": "\\$,😀\\$\n\\#é{2*x|y,|}\\$\\\\{a|b|c}",
+"out": "\\$,😀\\$\n#é{2*x|y,|}\\$\\\\{a|b|c}"
+},
+{
+"in": "\\{\t\r\n${이름 3}😀\r\n ,{2*x|y,|}{a|b|c}",
+"out": "\\{\t\r\n${이름 3}😀\r\n ,{2*x|y,|}{a|b|c}"
+},
+{
+"in": "||{0*n|긴 머리|(b:1.1)}\\\\{2*x|y,|}\\$${이름 3}{2*x|y,|}😀{a|b|c}",
+"out": "||{0*n|긴 머리|(b:1.1)}\\\\{2*x|y,|}\\$${이름 3}{2*x|y,|}😀{a|b|c}"
+},
+{
+"in": " \r\n|{a|b}{a|b|c}",
+"out": " \r\n|{a|b}{a|b|c}"
+},
+{
+"in": "$ ,${a|b|c}",
+"out": "$ ,${a|b|c}"
+},
+{
+"in": "|  😀{2*x|y,|},  {a|b|c}",
+"out": "|  😀{2*x|y,|},  {a|b|c}"
+},
+{
+"in": "{a|b}\n\\#, , {a|b|c}",
+"out": "{a|b}\n#, , {a|b|c}"
+},
+{
+"in": "\t1girl{a|b}1girl{${이름 1}|{c|d}}\n\\#  \\\\\\${a|b|c}",
+"out": "\t1girl{a|b}1girl{${이름 1}|{c|d}}\n#  \\\\\\${a|b|c}"
+},
+{
+"in": ",    ,\n ,😀\\${a|b|c}",
+"out": ",    ,\n ,😀\\${a|b|c}"
+},
+{
+"in": "{2*x|y,|}\\\\ \n#\\\\{2*x|y,|}\n\\#é${이름 0}\\\\${이름 0}${이름 1}{a|b|c}",
+"out": "{2*x|y,|}\\\\ \n#é${이름 0}\\\\${이름 0}${이름 1}{a|b|c}"
+},
+{
+"in": "${이름 2}é,{a|b|c}",
+"out": "${이름 2}é,{a|b|c}"
+},
+{
+"in": "\n , \n#|$😀\n\\#$|, ${a|b|c}",
+"out": "\n , \n#$|, ${a|b|c}"
+},
+{
+"in": "😀{${이름 1}|{c|d}}{${이름 1}|{c|d}}1girl, {a|b|c}",
+"out": "😀{${이름 1}|{c|d}}{${이름 1}|{c|d}}1girl, {a|b|c}"
+},
+{
+"in": "${이름 2}\\{ {a|b|c}",
+"out": "${이름 2}\\{ {a|b|c}"
+},
+{
+"in": "\n\\# ,\n ,\\|${이름 3} ${이름 3},{0*n|긴 머리|(b:1.1)}\n{a|b|c}",
+"out": "\n# ,\n ,\\|${이름 3} ${이름 3},{0*n|긴 머리|(b:1.1)}\n{a|b|c}"
+},
+{
+"in": "{0*n|긴 머리|(b:1.1)}${이름 2}{a|b|c}",
+"out": "{0*n|긴 머리|(b:1.1)}${이름 2}{a|b|c}"
+},
+{
+"in": "{${이름 1}|{c|d}}\\\\\\\\\\|{a|b|c}",
+"out": "{${이름 1}|{c|d}}\\\\\\\\\\|{a|b|c}"
+},
+{
+"in": "\n{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"out": "\n{0*n|긴 머리|(b:1.1)}{a|b|c}"
+},
+{
+"in": ",\\|{${이름 1}|{c|d}}${이름 3}{2*x|y,|}\\|,{${이름 1}|{c|d}} ,\r\né{a|b}{a|b|c}",
+"out": ",\\|{${이름 1}|{c|d}}${이름 3}{2*x|y,|}\\|,{${이름 1}|{c|d}} ,\r\né{a|b}{a|b|c}"
+},
+{
+"in": "\r\n😀é{${이름 1}|{c|d}}{${이름 1}|{c|d}}{a|b|c}",
+"out": "\r\n😀é{${이름 1}|{c|d}}{${이름 1}|{c|d}}{a|b|c}"
+},
+{
+"in": "${이름 1}é\n\\#\r\n $\\$,{a|b|c}",
+"out": "${이름 1}é\n#\r\n $\\$,{a|b|c}"
+},
+{
+"in": "\\{ ,, {0*n|긴 머리|(b:1.1)}\n#{a|b|c}",
+"out": "\\{ ,, {0*n|긴 머리|(b:1.1)}"
+},
+{
+"in": "1girl\n#{a|b|c}",
+"out": "1girl"
+},
+{
+"in": "{2*x|y,|}${이름 3}${이름 0}|é${이름 1}\\|\n\\#\t{0*n|긴 머리|(b:1.1)}${이름 3}  {a|b|c}",
+"out": "{2*x|y,|}${이름 3}${이름 0}|é${이름 1}\\|\n#\t{0*n|긴 머리|(b:1.1)}${이름 3}  {a|b|c}"
+},
+{
+"in": "\\| {2*x|y,|} ,{${이름 1}|{c|d}}{a|b|c}",
+"out": "\\| {2*x|y,|} ,{${이름 1}|{c|d}}{a|b|c}"
+},
+{
+"in": "${이름 1}${이름 0}\n\\#\\|\\$    {${이름 1}|{c|d}}😀\n{a|b|c}",
+"out": "${이름 1}${이름 0}\n#\\|\\$    {${이름 1}|{c|d}}😀\n{a|b|c}"
+},
+{
+"in": "é$${이름 0} ,{2*x|y,|}\n#\\\\${이름 2}{2*x|y,|}${이름 0} ${이름 2}{a|b|c}",
+"out": "é$${이름 0} ,{2*x|y,|}"
+},
+{
+"in": " ,{0*n|긴 머리|(b:1.1)}${이름 3}\r\n${이름 2},{2*x|y,|}\n\\#\n#\n#😀\r\n{a|b|c}",
+"out": " ,{0*n|긴 머리|(b:1.1)}${이름 3}\r\n${이름 2},{2*x|y,|}\n#\n{a|b|c}"
+},
+{
+"in": "",
+"out": ""
+},
+{
+"in": "#",
+"out": ""
+},
+{
+"in": "\\#a",
+"out": "\\#a"
+},
+{
+"in": "#a\n\\#b",
+"out": "\\#b"
+},
+{
+"in": "a\n#c\nb",
+"out": "a\nb"
+},
+{
+"in": " #a\n#b",
+"out": " #a"
+}
+],
+"cases": [
+{
+"text": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b",
+"seed": 0,
+"out": "1girl, grin, {literal}, a\\|b"
+},
+{
+"text": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b",
+"seed": 1,
+"out": "1girl, grin, {literal}, a\\|b"
+},
+{
+"text": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b",
+"seed": 7,
+"out": "1girl, grin, {literal}, a\\|b"
+},
+{
+"text": "1girl, {smile|frown|grin}, \\{literal\\}, a\\|b",
+"seed": 4294967295,
+"out": "1girl, smile, {literal}, a\\|b"
+},
+{
+"text": "{a|b}  ,c,,d ,  e",
+"seed": 0,
+"out": "b, c, d, e"
+},
+{
+"text": "{a|b}  ,c,,d ,  e",
+"seed": 1,
+"out": "a, c, d, e"
+},
+{
+"text": "{a|b}  ,c,,d ,  e",
+"seed": 7,
+"out": "b, c, d, e"
+},
+{
+"text": "{a|b}  ,c,,d ,  e",
+"seed": 4294967295,
+"out": "a, c, d, e"
+},
+{
+"text": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}",
+"seed": 0,
+"out": "b, x y\n, p"
+},
+{
+"text": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}",
+"seed": 1,
+"out": "b, x y\n, q"
+},
+{
+"text": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}",
+"seed": 7,
+"out": "b, x y\n, q"
+},
+{
+"text": "{|a|b}, , x\t y \r\n  ,{1*p|3*q|0*r}",
+"seed": 4294967295,
+"out": "x y\n, q"
+},
+{
+"text": "{a,b|c , d},{ }",
+"seed": 0,
+"out": "c, d"
+},
+{
+"text": "{a,b|c , d},{ }",
+"seed": 1,
+"out": "a, b"
+},
+{
+"text": "{a,b|c , d},{ }",
+"seed": 7,
+"out": "c, d"
+},
+{
+"text": "{a,b|c , d},{ }",
+"seed": 4294967295,
+"out": "a, b"
+},
+{
+"text": "({long|short} hair:1.2), \\(x\\)",
+"seed": 0,
+"out": "(short hair:1.2), \\(x\\)"
+},
+{
+"text": "({long|short} hair:1.2), \\(x\\)",
+"seed": 1,
+"out": "(long hair:1.2), \\(x\\)"
+},
+{
+"text": "({long|short} hair:1.2), \\(x\\)",
+"seed": 7,
+"out": "(short hair:1.2), \\(x\\)"
+},
+{
+"text": "({long|short} hair:1.2), \\(x\\)",
+"seed": 4294967295,
+"out": "(long hair:1.2), \\(x\\)"
+},
+{
+"text": "${이름 0}\n${ 이름 1 }",
+"seed": 0,
+"out": "amazing quality, absurdres, masterpiece, high quality, best quality, 1girl, solo, short hair, brown hair, floating hair, green eyes, serafuku, hat ribbon, asymmetrical legwear, closed eyes, closed mouth, arm behind back, time paradox, from behind, water, lens flare\n<|>_<|>, +_+"
+},
+{
+"text": "${이름 0}\n${ 이름 1 }",
+"seed": 1,
+"out": "high quality, masterpiece, absurdres, amazing quality, best quality, 1girl, solo, very long hair, blonde hair, short twintails, brown eyes, blue dress, hat, white shoes, ;d, blush, standing, full body, looking up, locker room, shadow\n:|, scaramouche \\(genshin impact\\), artoria pendragon \\(fate\\)"
+},
+{
+"text": "${이름 0}\n${ 이름 1 }",
+"seed": 7,
+"out": "best quality, absurdres, masterpiece, high quality, amazing quality, 1girl, solo, very long hair, orange hair, hair bun, brown eyes, school uniform, neck bell, light blush, arms up, foot out of frame, from below, kitchen, light particles, cloud\n=_=, x_x"
+},
+{
+"text": "${이름 0}\n${ 이름 1 }",
+"seed": 4294967295,
+"out": "masterpiece, high quality, absurdres, best quality, amazing quality, 1girl, solo, medium hair, brown hair, hair intakes, purple eyes, white kimono, blush, kneeling, upper body, looking at viewer, outdoors, full moon\n+_+"
+},
+{
+"text": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}",
+"seed": 0,
+"out": "x, jacket, frilled skirt"
+},
+{
+"text": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}",
+"seed": 1,
+"out": "ring, pantyhose, ear piercing, black dress"
+},
+{
+"text": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}",
+"seed": 7,
+"out": "hairband, high heels, white jacket, grey skirt"
+},
+{
+"text": "{${이름 1}|${이름 2}|{x|${이름 3}}}, ${w:hRdLa94rkn1c}",
+"seed": 4294967295,
+"out": "+_+, tank top, red skirt"
+},
+{
+"text": "a　,{b|c} , d",
+"seed": 0,
+"out": "a　, c , d"
+},
+{
+"text": "a　,{b|c} , d",
+"seed": 1,
+"out": "a　, b , d"
+},
+{
+"text": "a　,{b|c} , d",
+"seed": 7,
+"out": "a　, c , d"
+},
+{
+"text": "a　,{b|c} , d",
+"seed": 4294967295,
+"out": "a　, b , d"
+},
+{
+"text": "{한글|머리}😀 ,{👍|👎}",
+"seed": 0,
+"out": "머리😀, 👍"
+},
+{
+"text": "{한글|머리}😀 ,{👍|👎}",
+"seed": 1,
+"out": "한글😀, 👍"
+},
+{
+"text": "{한글|머리}😀 ,{👍|👎}",
+"seed": 7,
+"out": "머리😀, 👎"
+},
+{
+"text": "{한글|머리}😀 ,{👍|👎}",
+"seed": 4294967295,
+"out": "한글😀, 👎"
+},
+{
+"text": "é${이름 3}${이름 0}{a|b|c}",
+"seed": 2962192879,
+"out": "éwhite thighhighshigh quality, best quality, absurdres, amazing quality, masterpiece, cirno, green dress, boots, shoes, serious, closed mouth, sitting, cowboy shot, upside-down, flight deck, lens flareb"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}😀|é\t ,{a|b|c}",
+"seed": 2880742377,
+"out": "긴 머리😀|é, a"
+},
+{
+"text": " , ,\\|\\| ,${이름 3},{a|b|c}",
+"seed": 2054829170,
+"out": "\\|\\|, tinted eyewear, black thighhighs, c"
+},
+{
+"text": " \\|\r\n  ${이름 1}{a|b|c}",
+"seed": 3361267155,
+"out": "\\|\nsensei \\(blue archive\\), :|, \\n/c"
+},
+{
+"text": "{a|b}$${이름 0}{a|b|c}",
+"seed": 2861933752,
+"out": "a$high quality, best quality, amazing quality, absurdres, masterpiece, 1girl, solo, very long hair, black hair, high ponytail, blue eyes, hooded jacket, black pants, hair ribbon, tinted eyewear, furrowed brow, sitting, full body, from behind, sky, glowing, glinta"
+},
+{
+"text": "\\\\| \n{0*n|긴 머리|(b:1.1)}{${이름 1}|{c|d}}{a|b} ${이름 1}{a|b|c}",
+"seed": 3995249429,
+"out": "\\|\n긴 머리artoria pendragon \\(fate\\), \\o/b scaramouche \\(genshin impact\\), sensei \\(blue archive\\)a"
+},
+{
+"text": "\\|\n\n#${이름 2}{0*n|긴 머리|(b:1.1)}\n\\#\n${이름 0}{a|b|c}",
+"seed": 2804569394,
+"out": "\\|\n\n#\nhigh quality, masterpiece, amazing quality, best quality, absurdres, hatsune miku, vocaloid, twintails, aqua hair, detached sleeves, necktie, strapless dress, closed mouth, smile, seiza, foot out of frame, looking ahead, horizon, sidelighting, glintc"
+},
+{
+"text": " ,é\n\\$\\$$${이름 2}{a|b|c}",
+"seed": 1515377494,
+"out": "é\n$$$shirt, black shortsc"
+},
+{
+"text": "😀${이름 0}éé${이름 3}${이름 2},{${이름 1}|{c|d}}\\|{a|b|c}",
+"seed": 4268449873,
+"out": "😀masterpiece, high quality, best quality, absurdres, amazing quality, alice margatroid, shirt, black skirt, ear piercing, closed eyes, crossed arms, cowboy shot, from above, sky, snow, dappled sunlightééblack serafuku, \\n/, o_o\\|a"
+},
+{
+"text": "\\$,😀\\$\n\\#é{2*x|y,|}\\$\\\\{a|b|c}",
+"seed": 2368561821,
+"out": "$, 😀$\n#éx$\\b"
+},
+{
+"text": "\\{\t\r\n${이름 3}😀\r\n ,{2*x|y,|}{a|b|c}",
+"seed": 2081767541,
+"out": "{\nhairband😀\n, xc"
+},
+{
+"text": "||{0*n|긴 머리|(b:1.1)}\\\\{2*x|y,|}\\$${이름 3}{2*x|y,|}😀{a|b|c}",
+"seed": 2676459458,
+"out": "||(b:1.1)\\x$hat😀b"
+},
+{
+"text": " \r\n|{a|b}{a|b|c}",
+"seed": 679801701,
+"out": "|bb"
+},
+{
+"text": "|  😀{2*x|y,|},  {a|b|c}",
+"seed": 1085868410,
+"out": "| 😀x, b"
+},
+{
+"text": "{a|b}\n\\#, , {a|b|c}",
+"seed": 256626247,
+"out": "a\n#, b"
+},
+{
+"text": "\t1girl{a|b}1girl{${이름 1}|{c|d}}\n\\#  \\\\\\${a|b|c}",
+"seed": 1689557021,
+"out": "1girla1girld\n# \\$a"
+},
+{
+"text": ",    ,\n ,😀\\${a|b|c}",
+"seed": 2117952300,
+"out": "😀$a"
+},
+{
+"text": "{2*x|y,|}\\\\ \n#\\\\{2*x|y,|}\n\\#é${이름 0}\\\\${이름 0}${이름 1}{a|b|c}",
+"seed": 967034920,
+"out": "\\\n#éabsurdres, masterpiece, amazing quality, high quality, best quality, cirno, white shirt, pleated skirt, tinted eyewear, eyewear on head, pout, arms up, upper body, looking at viewer, tatami, glint, christmas\\high quality, absurdres, amazing quality, masterpiece, best quality, 1girl, solo, medium hair, brown hair, hair flaps, green eyes, hoodie, white skirt, black thighhighs, furrowed brow, on floor, eyes out of frame, dutch angle, castle, shadeartoria pendragon \\(fate\\), kaga \\(kancolle\\)c"
+},
+{
+"text": "${이름 2}é,{a|b|c}",
+"seed": 1938717047,
+"out": "sakuragaoka high school uniformé, b"
+},
+{
+"text": "😀{${이름 1}|{c|d}}{${이름 1}|{c|d}}1girl, {a|b|c}",
+"seed": 905313903,
+"out": "😀d=_=1girl, a"
+},
+{
+"text": "${이름 2}\\{ {a|b|c}",
+"seed": 3894527442,
+"out": "print kimono{ c"
+},
+{
+"text": "\n\\# ,\n ,\\|${이름 3} ${이름 3},{0*n|긴 머리|(b:1.1)}\n{a|b|c}",
+"seed": 1895070760,
+"out": "#, \\|black boots, 긴 머리\na"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}${이름 2}{a|b|c}",
+"seed": 2648781046,
+"out": "긴 머리black vest, pleated skirta"
+},
+{
+"text": "{${이름 1}|{c|d}}\\\\\\\\\\|{a|b|c}",
+"seed": 3932907931,
+"out": "@_@\\\\\\|a"
+},
+{
+"text": "\n{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 3543194122,
+"out": "긴 머리a"
+},
+{
+"text": ",\\|{${이름 1}|{c|d}}${이름 3}{2*x|y,|}\\|,{${이름 1}|{c|d}} ,\r\né{a|b}{a|b|c}",
+"seed": 1877993719,
+"out": "\\|+_+, 0_0choker, x hair ornament\\|, >_<,\néaa"
+},
+{
+"text": "\r\n😀é{${이름 1}|{c|d}}{${이름 1}|{c|d}}{a|b|c}",
+"seed": 4125919725,
+"out": "😀éd>_<, scaramouche \\(genshin impact\\)a"
+},
+{
+"text": "${이름 1}é\n\\#\r\n $\\$,{a|b|c}",
+"seed": 2562886711,
+"out": "kaga \\(kancolle\\), \\||/, artoria pendragon \\(fate\\)é\n#\n$$, a"
+},
+{
+"text": "{2*x|y,|}${이름 3}${이름 0}|é${이름 1}\\|\n\\#\t{0*n|긴 머리|(b:1.1)}${이름 3}  {a|b|c}",
+"seed": 3061481909,
+"out": "amazing quality, high quality, absurdres, masterpiece, best quality, hatsune miku, vocaloid, twintails, aqua hair, tracen school uniform, hooded jacket, frilled skirt, blush stickers, knees together feet apart, out of frame, dutch angle, city, sidelighting, snowing|éartoria pendragon \\(fate\\), >_o\\|\n# 긴 머리 a"
+},
+{
+"text": "\\| {2*x|y,|} ,{${이름 1}|{c|d}}{a|b|c}",
+"seed": 3234521596,
+"out": "\\| x, ca"
+},
+{
+"text": "${이름 1}${이름 0}\n\\#\\|\\$    {${이름 1}|{c|d}}😀\n{a|b|c}",
+"seed": 1723950863,
+"out": "\\n/, kaga \\(kancolle\\), artoria pendragon \\(fate\\)masterpiece, amazing quality, absurdres, high quality, best quality, 1girl, solo, short hair, two-tone hair, hair between eyes, green eyes, blazer, wavy mouth, frown, crossed legs, full body, from above, fountain, snowflakes\n#\\|$ d😀\nb"
+},
+{
+"text": " ,{0*n|긴 머리|(b:1.1)}${이름 3}\r\n${이름 2},{2*x|y,|}\n\\#\n#\n#😀\r\n{a|b|c}",
+"seed": 3868542463,
+"out": "긴 머리\nfrilled dress, y,\n#\nb"
+},
+{
+"text": "${이름 3}\r\n ${이름 0}\n\\#  \r\n{${이름 1}|{c|d}}😀\\\\{2*x|y,|} ,{a|b|c}",
+"seed": 2241371420,
+"out": "knee boots, hairband, black pantyhose\nmasterpiece, absurdres, high quality, amazing quality, best quality, 1girl, solo, long hair, brown hair, ahoge, yellow eyes, black shirt, red skirt, shoes, light smile, kneeling, portrait, looking at viewer, ancient egyptian, breath\n#\n>_o, <|>_<|>, @_@😀\\x, b"
+},
+{
+"text": "😀1girl{a|b|c}",
+"seed": 360839475,
+"out": "😀1girla"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}  , \\{😀\\$${이름 3}|, ${이름 2}\\|{a|b|c}",
+"seed": 3754518444,
+"out": "(b:1.1), {😀$veil|, long dress\\|a"
+},
+{
+"text": "\\\\\n\\# ,, ,   ${이름 0}\\\\|${이름 3}${이름 3}\\|{a|b|c}",
+"seed": 1006906980,
+"out": "\\\n#, high quality, masterpiece, absurdres, amazing quality, best quality, hatsune miku, white dress, blush, standing, upper body, dutch angle, torii, day\\|\\|a"
+},
+{
+"text": "{${이름 1}|{c|d}}\\$${이름 2}1girl{a|b|c}",
+"seed": 1502241665,
+"out": "<|>_<|>$obi1girla"
+},
+{
+"text": "     \\\\$\n\\# ,{a|b}\t$${이름 2}{a|b|c}",
+"seed": 3904702090,
+"out": "\\$\n#, a $sailor shirta"
+},
+{
+"text": "😀${이름 1}\\{\r\n${이름 2}{${이름 1}|{c|d}}{2*x|y,|}é😀${이름 2}\r\n${이름 1}{a|b|c}",
+"seed": 3381546420,
+"out": "😀u_u, <|>_<|>{\nvest, black skirt\\n/, double \\m/, ._.é😀hoodie, shorts\nx_x, admiral \\(kancolle\\), >_oc"
+},
+{
+"text": "\n# {a|b}{0*n|긴 머리|(b:1.1)}\r\n${이름 0}${이름 1}\n\\#\\\\{a|b|c}",
+"seed": 1207490071,
+"out": "absurdres, high quality, amazing quality, masterpiece, best quality, admiral \\(kancolle\\), blue dress, hair ornament, open mouth, knee up, full body, facing viewer, city, shadow, ice=_=, o_o, >_o\n#\\a"
+},
+{
+"text": "$  \\\\\t\t\\${a|b|c}",
+"seed": 1820113799,
+"out": "$ \\ $c"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}, 😀{2*x|y,|}1girl{${이름 1}|{c|d}}\\|\\${a|b|c}",
+"seed": 398500204,
+"out": "(b:1.1), 😀1girlc\\|$c"
+},
+{
+"text": "{${이름 1}|{c|d}}\\|{2*x|y,|}\n\\#{${이름 1}|{c|d}}{a|b}, \\$ ,{a|b|c}",
+"seed": 2543828154,
+"out": "|_|, \\o/\\|x\n#db, $, c"
+},
+{
+"text": "\\\\\\\\${이름 0}${이름 3}${이름 3}${이름 2} 1girl ,${이름 3}${이름 2}${이름 1}{a|b|c}",
+"seed": 3341701086,
+"out": "\\\\high quality, best quality, absurdres, masterpiece, amazing quality, 1girl, solo, absurdly long hair, black hair, twintails, black eyes, grey dress, black hat, light smile, sitting, foot out of frame, from side, town, breath, cloudhairclip, thigh bootscoat, blue shorts 1girl, semi-rimless eyewear, jewelrykimonoartoria pendragon \\(fate\\), >_o, admiral \\(kancolle\\)c"
+},
+{
+"text": "$${이름 1}\n\\#  \\|{0*n|긴 머리|(b:1.1)}\t{a|b|c}",
+"seed": 1656017641,
+"out": "$\\o/\n# \\|(b:1.1) c"
+},
+{
+"text": "\\\\\\$,,{a|b}${이름 2}  ${이름 2}\r\n{2*x|y,|}${이름 1}\n\\#{a|b|c}",
+"seed": 2866173150,
+"out": "\\$, bgakuran black serafuku\ny, =_=, <|>_<|>\n#b"
+},
+{
+"text": "é\n\n,\n{a|b|c}",
+"seed": 3593305301,
+"out": "é\n\n,\nb"
+},
+{
+"text": "{a|b}😀$${이름 2}{a|b|c}",
+"seed": 3875539300,
+"out": "b😀$school uniformc"
+},
+{
+"text": "${이름 3}\t$1girl\\{ {0*n|긴 머리|(b:1.1)}, {a|b|c}",
+"seed": 80880369,
+"out": "hair ornament $1girl{ 긴 머리, a"
+},
+{
+"text": "{2*x|y,|}\\${${이름 1}|{c|d}}\\|{a|b}\\{\\${${이름 1}|{c|d}}${이름 3}{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 996083082,
+"out": "x$d\\|a{$\\||/goggles(b:1.1)b"
+},
+{
+"text": "${이름 2}${이름 0}${이름 3}{a|b|c}",
+"seed": 2138840832,
+"out": "shirt, black pantshigh quality, absurdres, masterpiece, best quality, amazing quality, 1girl, solo, very long hair, aqua hair, twin drills, pink eyes, camisole, black shorts, black hat, blush, light blush, lying, upper body, looking at viewer, fantasy, night, windhair ornament, halo, eyepatchc"
+},
+{
+"text": "\\|${이름 2}é\\\\😀${이름 2}$\t\\\\{a|b|c}",
+"seed": 1618126642,
+"out": "\\|black dressé\\😀tracen school uniform$ \\a"
+},
+{
+"text": "\\{{0*n|긴 머리|(b:1.1)}${이름 0}{2*x|y,|}{a|b}  {a|b|c}",
+"seed": 1280161908,
+"out": "{긴 머리amazing quality, high quality, absurdres, masterpiece, best quality, 1girl, solo, long hair, pink hair, hair intakes, blue eyes, black coat, pleated skirt, x hair ornament, white socks, pendant, light blush, reaching towards viewer, cropped torso, looking up, reflective floor, sunset, light raysy, a a"
+},
+{
+"text": "\\{😀{a|b|c}",
+"seed": 1750609555,
+"out": "{😀b"
+},
+{
+"text": "${이름 0}|${이름 1}   ,, \r\n1girl${이름 1}{a|b|c}",
+"seed": 3896641431,
+"out": "masterpiece, best quality, high quality, absurdres, amazing quality, konpaku youmu, green dress, halo, hairclip, socks, wavy mouth, closed mouth, arm support, portrait, facing viewer, car interior, wind lift|\\m/,\n1girl|_|, o_ob"
+},
+{
+"text": " \n\\#\\$\r\n1girl,|1girl\t😀{a|b|c}",
+"seed": 21152137,
+"out": "#$\n1girl, |1girl 😀a"
+},
+{
+"text": " ,{0*n|긴 머리|(b:1.1)}${이름 1}{a|b}|\\\\{a|b|c}",
+"seed": 474703021,
+"out": "(b:1.1)\\o/, u_u, 0_0b|\\a"
+},
+{
+"text": "😀{0*n|긴 머리|(b:1.1)}\\| ${이름 2}{a|b|c}",
+"seed": 534573690,
+"out": "😀긴 머리\\| blazerc"
+},
+{
+"text": "$😀\r\n|{a|b|c}",
+"seed": 1807769406,
+"out": "$😀\n|a"
+},
+{
+"text": "    |{a|b|c}",
+"seed": 1112990487,
+"out": "|b"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}1girl${이름 1}{${이름 1}|{c|d}}\n , é${이름 3}${이름 2}1girl{a|b|c}",
+"seed": 4155793545,
+"out": "(b:1.1)1girlscaramouche \\(genshin impact\\), >_<<|>_<|>, artoria pendragon \\(fate\\)\n, égoggles on head, hair ornament, hair bowblue dress1girlc"
+},
+{
+"text": ",,{a|b|c}",
+"seed": 3138305184,
+"out": "c"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}{a|b}\\|\n\\# ,,, é,{a|b|c}",
+"seed": 3416583577,
+"out": "긴 머리a\\|\n#, é, b"
+},
+{
+"text": ",\t\\${0*n|긴 머리|(b:1.1)},{0*n|긴 머리|(b:1.1)}{2*x|y,|}{a|b}1girl{a|b}${이름 2}{a|b|c}",
+"seed": 3682412604,
+"out": "$긴 머리, 긴 머리a1girlapurple dressa"
+},
+{
+"text": "${이름 0}${이름 2}{a|b}{a|b|c}",
+"seed": 2393109474,
+"out": "amazing quality, high quality, absurdres, masterpiece, best quality, 1girl, solo, short hair, brown hair, hair over one eye, green eyes, frilled dress, black thighhighs, boots, closed eyes, arms behind back, foot out of frame, looking at viewer, lamppost, iceblack dressac"
+},
+{
+"text": "\\{${이름 1}é{a|b}{2*x|y,|}{0*n|긴 머리|(b:1.1)}{0*n|긴 머리|(b:1.1)}  {a|b}\\{😀 ,{a|b|c}",
+"seed": 3319782995,
+"out": "{:|éb(b:1.1)(b:1.1) a{😀, b"
+},
+{
+"text": ",é|${이름 0}\r\né${이름 0}\\|\n\\#{a|b|c}",
+"seed": 3348222328,
+"out": "é|absurdres, amazing quality, high quality, best quality, masterpiece, 1girl, solo, official alternate hair length, streaked hair, spiked hair, blue eyes, gym uniform, open mouth, on back, upper body, looking at viewer, city, christmas, sidelighting\nébest quality, high quality, amazing quality, masterpiece, absurdres, 1girl, solo, short hair, pink hair, twintails, grey eyes, gakuran, halo, black shoes, sneakers, parted lips, sheathed, feet out of frame, from side, window, light particles, shadow\\|\n#b"
+},
+{
+"text": "1girl, , \n\\#, ${이름 1}\r\n\\${a|b|c}",
+"seed": 2451513761,
+"out": "1girl,\n#, sensei \\(blue archive\\), \\m/\n$c"
+},
+{
+"text": "\\{${이름 2}\\\\ \\${a|b|c}",
+"seed": 1567354019,
+"out": "{tank top, blue skirt\\ $b"
+},
+{
+"text": "${이름 3}\r\n\t{${이름 1}|{c|d}}{${이름 1}|{c|d}}1girl${이름 2}é  {${이름 1}|{c|d}}\\\\\\\\{a|b|c}",
+"seed": 10197468,
+"out": "shoes\ncartoria pendragon \\(fate\\), kaga \\(kancolle\\)1girlblack dressé 0_0\\\\b"
+},
+{
+"text": " ,{a|b}{${이름 1}|{c|d}}{a|b|c}",
+"seed": 4233492584,
+"out": "bdc"
+},
+{
+"text": "1girl{a|b}{a|b|c}",
+"seed": 1534236135,
+"out": "1girlbb"
+},
+{
+"text": "\t${이름 0}{a|b|c}",
+"seed": 2576852783,
+"out": "absurdres, amazing quality, high quality, masterpiece, best quality, admiral \\(kancolle\\), hakama skirt, thighhighs, =_=, on back, cowboy shot, looking at viewer, fantasy, light particles, dayc"
+},
+{
+"text": " ,  é|{2*x|y,|}\r\n{a|b}\\\\{a|b|c}",
+"seed": 2633994622,
+"out": "é|\na\\a"
+},
+{
+"text": "\\$\\\\1girl\\|😀$${이름 1}{2*x|y,|}1girl\\$\n\\#  {a|b|c}",
+"seed": 2161569045,
+"out": "$\\1girl\\|😀$<|>_<|>, \\m/y, 1girl$\n# a"
+},
+{
+"text": "${이름 1}{${이름 1}|{c|d}}${이름 0}{2*x|y,|}\t\\$, {0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 3382886768,
+"out": "\\m/, >_<dhigh quality, absurdres, masterpiece, best quality, amazing quality, 1girl, solo, very long hair, streaked hair, two side up, purple eyes, ooarai school uniform, black boots, one eye closed, open mouth, on floor, upper body, looking at viewer, ceiling, christmas, snowx $, 긴 머리c"
+},
+{
+"text": "${이름 3}${이름 3}\\$\\$\n\n\\#\r\n${이름 2}{a|b}{a|b|c}",
+"seed": 1572367599,
+"out": "$$\n\n#\nshirt, black skirtbc"
+},
+{
+"text": "😀\t{a|b}{a|b|c}",
+"seed": 3123565766,
+"out": "😀 bc"
+},
+{
+"text": "${이름 3}\n#{${이름 1}|{c|d}}\n${이름 2}{0*n|긴 머리|(b:1.1)},,    {a|b}\n\\#{a|b|c}",
+"seed": 4208146049,
+"out": "turtleneck, skirt set긴 머리, a\n#b"
+},
+{
+"text": ",1girl{a|b|c}",
+"seed": 2256576305,
+"out": "1girlc"
+},
+{
+"text": "${이름 0}\t\\$  ${이름 0}\n#${이름 2}\\|${이름 2}\n\\#, {a|b|c}",
+"seed": 3828737860,
+"out": "masterpiece, best quality, absurdres, amazing quality, high quality, 1girl, solo, alternate hair length, purple hair, alternate hairstyle, grey eyes, white coat, skirt, goggles, under-rim eyewear, sneakers, smile, leg up, full body, facing viewer, kitchen, dark, day $ best quality, high quality, amazing quality, masterpiece, absurdres, yakumo yukari, hoodie, bike shorts, black boots, smile, legs together, upper body, looking at viewer, window, light particles\n#, c"
+},
+{
+"text": "  ${이름 3},{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 3049788695,
+"out": "hair bow, ring, 긴 머리b"
+},
+{
+"text": "{a|b}{2*x|y,|}${이름 2}${이름 3}${이름 1}${이름 3}😀{0*n|긴 머리|(b:1.1)}\r\n, {a|b|c}",
+"seed": 1673389507,
+"out": "ay, winter uniformblack pantyhose, ring\\||/, ._.headband, pantyhose😀(b:1.1)\n, c"
+},
+{
+"text": "\\|,\r\n1girl{a|b}{${이름 1}|{c|d}}{a|b|c}",
+"seed": 3926960451,
+"out": "\\|,\n1girlbadmiral \\(kancolle\\)c"
+},
+{
+"text": "1girl{a|b}{2*x|y,|}{a|b|c}",
+"seed": 690476534,
+"out": "1girlaxb"
+},
+{
+"text": "\\{{0*n|긴 머리|(b:1.1)}\r\n{a|b|c}",
+"seed": 3558096235,
+"out": "{(b:1.1)\nb"
+},
+{
+"text": "${이름 3}\\$\\\\\\|\\\\\n😀{${이름 1}|{c|d}}\\$é${이름 1}${이름 2}{a|b|c}",
+"seed": 2766941102,
+"out": "$\\\\|\\\n😀<|>_<|>, @_@, sensei \\(blue archive\\)$ékaga \\(kancolle\\), +_+kita high school uniforma"
+},
+{
+"text": "\n\\#\\{${이름 3}1girl{a|b|c}",
+"seed": 1961001522,
+"out": "#{brown pantyhose, round eyewear1girlb"
+},
+{
+"text": "{0*n|긴 머리|(b:1.1)}${이름 3}  {a|b|c}",
+"seed": 4057449674,
+"out": "(b:1.1)hat a"
+},
+{
+"text": "{a|b}||${이름 2}\t{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 1823332073,
+"out": "b||blue dress (b:1.1)b"
+},
+{
+"text": "😀\\{{a|b|c}",
+"seed": 156910819,
+"out": "😀{b"
+},
+{
+"text": "$\\$| ,|\r\n\\{, $,{a|b|c}",
+"seed": 1441339633,
+"out": "$$|, |\n{, $, c"
+},
+{
+"text": "😀, \n\n\\$${이름 2}{a|b|c}",
+"seed": 782506928,
+"out": "😀,\n\n$sleeveless dressc"
+},
+{
+"text": "😀|{a|b}\n\\#{a|b|c}",
+"seed": 3677690326,
+"out": "😀|b\n#a"
+},
+{
+"text": "${이름 3}|é😀${이름 0}\t\r\néé\n{a|b|c}",
+"seed": 5947979,
+"out": "brown pantyhose|é😀high quality, amazing quality, masterpiece, best quality, absurdres, 1girl, solo, long hair, white hair, hair flaps, heterochromia, camisole, skirt, jewelry, white boots, frown, arm support, full body, facing viewer, outdoors, glowing\néé\na"
+},
+{
+"text": "\\|\t , ,{0*n|긴 머리|(b:1.1)} \\\\{a|b|c}",
+"seed": 435095944,
+"out": "\\|, (b:1.1) \\b"
+},
+{
+"text": "  \n\\#{${이름 1}|{c|d}}{${이름 1}|{c|d}}${이름 3}{a|b|c}",
+"seed": 2121649595,
+"out": "#kaga \\(kancolle\\), double \\m/, artoria pendragon \\(fate\\)dwhite bootsb"
+},
+{
+"text": "|😀| \\\\{a|b|c}",
+"seed": 2977378692,
+"out": "|😀| \\a"
+},
+{
+"text": "$  \t{a|b|c}",
+"seed": 2694694480,
+"out": "$ a"
+},
+{
+"text": " $\\\\\\||${이름 3}{a|b|c}",
+"seed": 105917072,
+"out": "$\\\\||hair flower, hat ribbonb"
+},
+{
+"text": "${이름 1}{0*n|긴 머리|(b:1.1)}{0*n|긴 머리|(b:1.1)}\té{${이름 1}|{c|d}}, \\| ,{a|b}é{a|b|c}",
+"seed": 3686507731,
+"out": "u_u긴 머리(b:1.1) éd, \\|, béc"
+},
+{
+"text": ", ,\\\\{a|b|c}",
+"seed": 1845361617,
+"out": "\\b"
+},
+{
+"text": "{2*x|y,|}\n# ,\n{a|b|c}",
+"seed": 1023253211,
+"out": "y,\nc"
+},
+{
+"text": "1girl${이름 1}$\\$\n\\#\t,, |{a|b|c}",
+"seed": 1782740169,
+"out": "1girlo_o$$\n#, |c"
+},
+{
+"text": "\\|, |, \t{2*x|y,|}\\|, |1girl\t\\\\{a|b|c}",
+"seed": 1636903358,
+"out": "\\|, |, y, \\|, |1girl \\a"
+},
+{
+"text": "😀é\\\\{a|b} \n\\#{a|b|c}",
+"seed": 3774643295,
+"out": "😀é\\a\n#c"
+},
+{
+"text": ",\t\t{0*n|긴 머리|(b:1.1)}\\|{a|b}{a|b|c}",
+"seed": 3629746498,
+"out": "긴 머리\\|bc"
+},
+{
+"text": "|${이름 0}é\t\\$😀\\$\n{a|b|c}",
+"seed": 2510008409,
+"out": "|amazing quality, masterpiece, best quality, high quality, absurdres, 1girl, solo, long hair, orange hair, half updo, yellow eyes, sakuragaoka high school uniform, hair bow, hair tubes, red choker, blush stickers, blush, on back, side-by-side, upside-down, blue sky, snowingé $😀$\nb"
+},
+{
+"text": "\t,é{0*n|긴 머리|(b:1.1)}  {${이름 1}|{c|d}}\\|{a|b|c}",
+"seed": 2890068296,
+"out": "é긴 머리 >_o\\|b"
+},
+{
+"text": "{2*x|y,|}  {a|b|c}",
+"seed": 356097863,
+"out": "y, c"
+},
+{
+"text": "\n{${이름 1}|{c|d}}😀${이름 2}{${이름 1}|{c|d}}\\{\r\n\\${a|b|c}",
+"seed": 4107219181,
+"out": "admiral \\(kancolle\\)😀white dress>_o, \\n/{\n$c"
+},
+{
+"text": "\\\\{0*n|긴 머리|(b:1.1)}\t{a|b|c}",
+"seed": 3037944136,
+"out": "\\(b:1.1) c"
+},
+{
+"text": "  \\\\\r\n${이름 3}{a|b|c}",
+"seed": 522311385,
+"out": "\\\nnecklace, choker, headbandc"
+},
+{
+"text": "\t,${이름 1}😀${이름 2}${이름 1}😀\n\\#${이름 1}${이름 3}\n{a|b|c}",
+"seed": 2445785206,
+"out": "=_=, sensei \\(blue archive\\), :|😀black coat, black skirt>_o, double \\||/😀\n#u_u, ._., >_osneakers\nc"
+},
+{
+"text": "${이름 0}\n\\#, ,{a|b|c}",
+"seed": 1467353020,
+"out": "masterpiece, high quality, best quality, amazing quality, absurdres, izayoi sakuya, sailor dress, closed eyes, half-closed eyes, knees up, upper body, from behind, sand, glint\n#, b"
+},
+{
+"text": "${이름 1}${이름 1}${이름 0}{${이름 1}|{c|d}},\\\\  \\${a|b|c}",
+"seed": 498433571,
+"out": "kaga \\(kancolle\\), ._., sensei \\(blue archive\\)+_+, scaramouche \\(genshin impact\\), \\n/absurdres, masterpiece, best quality, amazing quality, high quality, patchouli knowledge, capelet, plaid skirt, blush stickers, open mouth, hand on own hip, full body, looking at viewer, graffiti, glowing, sunlight\\n/, u_u, ._., \\ $a"
+},
+{
+"text": "\\{\r\n{2*x|y,|}é\\\\\n{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 769466929,
+"out": "{\né\\\n긴 머리a"
+},
+{
+"text": "{${이름 1}|{c|d}}{a|b}😀{a|b|c}",
+"seed": 3562133481,
+"out": "ca😀b"
+},
+{
+"text": "|\\{{${이름 1}|{c|d}}{a|b|c}",
+"seed": 3635808147,
+"out": "|{da"
+},
+{
+"text": ", \n\\#\r\n\\\\{a|b}{0*n|긴 머리|(b:1.1)}|${이름 0}{a|b|c}",
+"seed": 3438547847,
+"out": "#\n\\b긴 머리|best quality, amazing quality, high quality, masterpiece, absurdres, alice margatroid, grey dress, thighhighs, open mouth, kneeling, cropped legs, looking at viewer, moon, christmas, lens flarea"
+},
+{
+"text": "${이름 3}\\\\\\${2*x|y,|}\\$ {a|b|c}",
+"seed": 4155048084,
+"out": "\\$$ b"
+},
+{
+"text": "\n|{2*x|y,|}, ,\\$, $\t ,\t{2*x|y,|}{a|b|c}",
+"seed": 281345096,
+"out": "|x, $, $, xa"
+},
+{
+"text": "{2*x|y,|}\n\\#{a|b|c}",
+"seed": 330014470,
+"out": "x\n#c"
+},
+{
+"text": "{2*x|y,|}${이름 2}\n\\\\|\\{é{a|b}${이름 2}  {a|b|c}",
+"seed": 4027327052,
+"out": "y, yukata\n\\|{éatwo-tone dress c"
+},
+{
+"text": "\n\\#\n\\#${이름 1}\\$${이름 3}\r\n$|{a|b|c}",
+"seed": 950603304,
+"out": "#\n#._., <|>_<|>, >_<$black socks, single thighhigh, semi-rimless eyewear\n$|b"
+},
+{
+"text": "\t ,${이름 3}\\{|${이름 3}{a|b|c}",
+"seed": 2677653914,
+"out": "mob cap, black-framed eyewear, white thighhighs{|b"
+},
+{
+"text": "é😀, {a|b|c}",
+"seed": 2855320563,
+"out": "é😀, b"
+},
+{
+"text": " \r\n|{${이름 1}|{c|d}}{a|b|c}",
+"seed": 3106433805,
+"out": "|cc"
+},
+{
+"text": "{${이름 1}|{c|d}}\n|\n\\#  \t{${이름 1}|{c|d}}\\\\{a|b|c}",
+"seed": 1020292582,
+"out": ":|, \\||/, <|>_<|>\n|\n# d\\c"
+},
+{
+"text": "1girl${이름 3}{a|b|c}",
+"seed": 3183726754,
+"out": "1girlbrown thighhighs, animal ear piercingb"
+},
+{
+"text": ",  ${이름 1}${이름 1}{2*x|y,|}{${이름 1}|{c|d}}{0*n|긴 머리|(b:1.1)}{a|b|c}",
+"seed": 4141777450,
+"out": "@_@, +_+\\m/, \\o/>_<, :|긴 머리a"
+},
+{
+"text": "\n#\n\\#{${이름 1}|{c|d}}{a|b|c}",
+"seed": 4068728172,
+"out": "#^_^b"
+},
+{
+"text": "\n{0*n|긴 머리|(b:1.1)}${이름 1}  1girl\\\\\n${이름 0}{${이름 1}|{c|d}}\t{a|b|c}",
+"seed": 2081390457,
+"out": "긴 머리o_o, ._. 1girl\\\nbest quality, masterpiece, absurdres, amazing quality, high quality, 1girl, solo, medium hair, blue hair, high ponytail, blue eyes, jacket, skirt, eyepatch, expressionless, closed eyes, lying, cowboy shot, facing away, road, cloudd a"
+},
+{
+"text": "|\\$${이름 0}{0*n|긴 머리|(b:1.1)}{a|b}\r\n${이름 3}{a|b|c}",
+"seed": 1324482251,
+"out": "|$masterpiece, high quality, amazing quality, absurdres, best quality, 1girl, solo, long hair, colored inner hair, low ponytail, purple eyes, robe, helmet, pantyhose, :3, furrowed brow, arms behind head, upper body, from above, moon, wind, spotlight긴 머리a\nhalo, semi-rimless eyewearc"
+},
+{
+"text": "\n\\#\\{\n|\\{{a|b|c}",
+"seed": 4186161826,
+"out": "#{\n|{a"
+},
+{
+"text": "${이름 3} \n{a|b|c}",
+"seed": 1000935990,
+"out": "thighhighs, eyewear on head, under-rim eyewear\nc"
+},
+{
+"text": "\\\\ ,,{a|b|c}",
+"seed": 3894924235,
+"out": "\\, c"
+},
+{
+"text": ",{${이름 1}|{c|d}}\\|,1girl|{2*x|y,|}\n{a|b|c}",
+"seed": 2045735914,
+"out": "double \\m/, +_+, u_u\\|, 1girl|x\na"
+},
+{
+"text": "😀  {a|b|c}",
+"seed": 991196506,
+"out": "😀 c"
+},
+{
+"text": "\\{${이름 3}{${이름 1}|{c|d}}${이름 0}\n \\$${이름 3}{a|b|c}",
+"seed": 270879773,
+"out": "{dhigh quality, masterpiece, amazing quality, best quality, absurdres, admiral \\(kancolle\\), strapless dress, cat ears, shoes, :q, closed mouth, kneeling, upper body, from behind, window, wind\n$pantyhose, brown boots, neck bellb"
+},
+{
+"text": "\\| ,é,\r\n\n\\#\t\r\n, ${이름 2}${이름 0}\t{a|b|c}",
+"seed": 1058362596,
+"out": "\\|, é,\n\n#\n, serafukumasterpiece, amazing quality, best quality, high quality, absurdres, 1girl, solo, alternate hair length, two-tone hair, short hair with long locks, orange eyes, frilled dress, open mouth, wavy mouth, knee up, upper body, from side, indoors, sunlight, day c"
+},
+{
+"text": " , {0*n|긴 머리|(b:1.1)} 1girl{2*x|y,|}{a|b|c}",
+"seed": 1038150882,
+"out": "긴 머리 1girlxc"
+},
+{
+"text": "${이름 1}\n😀\n#  ${이름 1}\r\n{a|b|c}",
+"seed": 1056533719,
+"out": "kaga \\(kancolle\\), double \\||/, +_+\n😀\na"
+},
+{
+"text": "${이름 2}$\\{$\t{a|b|c}",
+"seed": 1850415429,
+"out": "gakuran${$ a"
+},
+{
+"text": "${이름 3}é${이름 3}{${이름 1}|{c|d}}{2*x|y,|}{a|b|c}",
+"seed": 2486977524,
+"out": "é+_+, double \\m/, \\m/xb"
+},
+{
+"text": "{a|b} ${이름 3}${이름 2},\n\\#\n|$\n\\#${이름 3}\\{{a|b|c}",
+"seed": 531807752,
+"out": "a earringscardigan, shorts,\n#\n|$\n#goggles, round eyewear, shoes{b"
+},
+{
+"text": ",{0*n|긴 머리|(b:1.1)}\n\\#${이름 2}\\{{a|b|c}",
+"seed": 1761529155,
+"out": "(b:1.1)\n#black jacket, pink skirt{a"
+}
+]
+}

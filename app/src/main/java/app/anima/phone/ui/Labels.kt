@@ -3,6 +3,7 @@ package app.anima.phone.ui
 import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.GenEvent
 import app.anima.phone.backend.Stage
+import app.anima.phone.gen.GenQueue
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
 
@@ -35,6 +36,16 @@ val ErrorCode.advice
         ErrorCode.LORA_UNSUPPORTED -> "LoRA를 끄거나 다른 파일로 바꾸세요."
         ErrorCode.INTERNAL -> "다시 생성해 보세요."
     }
+
+/** 여러 장이면 몇 번째인지 붙인다. */
+fun queueTitle(text: String, queue: GenQueue) = if (queue.total > 1) "$text (${queue.started}/${queue.total})" else text
+
+/** 여러 장의 예상 시간. 어림이라 2분부터는 분으로만 적는다. */
+fun roughTime(seconds: Int): String = when {
+    seconds < 120 -> "${seconds}초"
+    seconds < 3570 -> "${(seconds + 30) / 60}분"
+    else -> ((seconds + 30) / 60).let { "${it / 60}시간" + if (it % 60 > 0) " ${it % 60}분" else "" }
+}
 
 /** 스텝 번호는 그리는 단계에서만 뜻이 있다. */
 fun progressLabel(state: GenState.Running): String {
