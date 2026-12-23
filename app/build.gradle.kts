@@ -1,25 +1,27 @@
+// 안드로이드 플러그인에 든 코틀린 대신 쓸 판. 아래 compose 플러그인과 같아야 한다
+buildscript { dependencies { classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0") } }
+
 plugins {
-    id("com.android.application") version "8.13.2"
-    id("org.jetbrains.kotlin.android") version "2.2.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
+    id("com.android.application") version "9.5.3"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
 }
 
 android {
     namespace = "app.anima.phone"
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "app.anima.phone"
         minSdk = 33
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         ndk { abiFilters += "arm64-v8a" }
     }
     // 엔진은 실행 파일이라 설치할 때 풀려 있어야 한다(lib*.so 이름이어야 풀린다)
     packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/*.so" } }
-    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("engine-libs"))
+    sourceSets["main"].jniLibs.directories += layout.buildDirectory.dir("engine-libs").get().asFile.path
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -40,33 +42,33 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 // Robolectric이 쓰는 안드로이드 런타임. 홈 폴더(~/.m2)에 따로 받지 않게 여기서 받아 넘긴다.
-val robolectricSdk: Configuration by configurations.creating { isTransitive = false }
+val robolectricSdk = configurations.create("robolectricSdk") { isTransitive = false }
 
 dependencies {
-    val bom = platform("androidx.compose:compose-bom:2025.08.00")
+    val bom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(bom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation("androidx.core:core-ktx:1.16.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     testImplementation(bom)
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.16")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test:core:1.7.0")
     debugImplementation(bom)
     debugImplementation("androidx.compose.ui:ui-test-manifest")
-    robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
+    robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-14663667-2-i7")
 }
 
 // 엔진 실행 파일과 NPU 라이브러리: ../runner(빌드는 runner/build.sh), ../pkg에서 모은다
-val copyEngineLibs by tasks.registering(Sync::class) {
+val copyEngineLibs = tasks.register<Sync>("copyEngineLibs") {
     into(layout.buildDirectory.dir("engine-libs/arm64-v8a"))
     from("../runner") { include("engine"); rename { "libanima_$it.so" } }
     from("../pkg/ort-android/jni/arm64-v8a") { include("libonnxruntime.so") }
@@ -78,7 +80,7 @@ val copyEngineLibs by tasks.registering(Sync::class) {
 }
 tasks.named("preBuild") { dependsOn(copyEngineLibs) }
 
-val copyRobolectricSdk by tasks.registering(Copy::class) {
+val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") {
     from(robolectricSdk)
     into(layout.buildDirectory.dir("robolectric-sdk"))
 }

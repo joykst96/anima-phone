@@ -149,7 +149,7 @@ fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, on
                     val any = chosen.isNotEmpty()
                     OutlinedButton(
                         { confirming = true }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("deletePicked"), any,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = MaterialTheme.shapes.medium, border = buttonBorder(any),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     ) { Text("삭제") }
                     PrimaryButton("저장", { vm.saveToGallery(chosen); picked = null }, Modifier.weight(1f).testTag("savePicked"), any)

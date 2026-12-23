@@ -124,7 +124,7 @@ class TagSuggestionsTest : AppTest() {
         ime { keep = it }
         for (c in "long") {
             activity.runOnUiThread { keep.commitText("$c", 1) }
-            settle(100)
+            settle(20) // 기다리는 동안 시험 도구가 시계를 더 보내, 글자 사이는 0.1초쯤이 된다
             assertFalse("쉬지 않고 치는 동안에는 자료도 읽지 않는다", loaded || showsTag("tags"))
         }
         waitTag("long hair")

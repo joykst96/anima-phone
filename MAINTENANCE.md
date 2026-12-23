@@ -10,11 +10,11 @@ Windows 11에서 빌드하고 확인했습니다. 다른 운영체제에서는 �
 
 ### 1. 도구
 
-- **JDK 17**. `JAVA_HOME`이 가리키게 합니다.
-- **Android SDK**: Platform 35, Build-Tools 35.0.0. Android Studio의 SDK Manager에서 받습니다.
+- **JDK 25**. `JAVA_HOME`이 가리키게 합니다. 25.0.5.1에서 확인했습니다.
+- **Android SDK**: Platform 37.1, Build-Tools 37.0.0. Android Studio의 SDK Manager에서 받습니다.
 - **bash**: 엔진을 빌드하는 스크립트에 씁니다. Windows에서는 Git Bash면 됩니다.
 
-Gradle은 따로 깔지 않아도 됩니다. `gradlew`가 8.13을 받습니다.
+Gradle은 따로 깔지 않아도 됩니다. `gradlew`가 9.9.4를 받습니다.
 
 ### 2. SDK 위치
 

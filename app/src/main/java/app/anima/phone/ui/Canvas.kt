@@ -317,7 +317,7 @@ fun ProblemCanvas(
         if (onPickModels != null) {
             val tag = Modifier.testTag("pickModels")
             if (download == null) PrimaryButton("모델 폴더 고르기", onPickModels, tag)
-            else OutlinedButton(onPickModels, tag.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) {
+            else OutlinedButton(onPickModels, tag.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium, border = buttonBorder()) {
                 Text("받아 둔 폴더 고르기", color = MaterialTheme.colorScheme.onSurface)
             }
         }

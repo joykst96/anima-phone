@@ -1,5 +1,6 @@
 package app.anima.phone.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -168,3 +169,8 @@ fun <T> Segments(items: List<T>, selected: T?, label: (T) -> String, modifier: M
 }
 
 const val SEGMENTS_PER_ROW = 3
+
+/** Material3의 기본 테두리는 옅어서 단추로 잘 보이지 않는다. */
+@Composable
+fun buttonBorder(enabled: Boolean = true) =
+    BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))

@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -719,15 +720,14 @@ private fun LoraRow(vm: MainViewModel, item: LoraItem, fits: Boolean) {
 @Composable
 private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
     // 끄는 동안에는 화면 값만 바꾸고 손을 떼면 저장한다.
-    var value by remember(item.strength) { mutableStateOf(item.strength) }
+    val state = remember(item.strength) { SliderState(item.strength, trackRange = 0f..2f) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("강도")
         Slider(
-            value, { value = (it * 20).roundToInt() / 20f },
+            state, { state.value = (it * 20).roundToInt() / 20f },
             Modifier.weight(1f).padding(horizontal = 14.dp)
-                .semantics { contentDescription = "${item.name} 강도"; stateDescription = strengthText(value) },
-            onValueChangeFinished = { onSet(value) },
-            valueRange = 0f..2f,
+                .semantics { contentDescription = "${item.name} 강도"; stateDescription = strengthText(state.value) },
+            onValueChangeFinished = { onSet(state.value) },
             thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
             track = {
                 SliderDefaults.Track(
@@ -736,7 +736,7 @@ private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
                 )
             },
         )
-        Text(strengthText(value))
+        Text(strengthText(state.value))
     }
 }
 
@@ -755,6 +755,7 @@ private fun GenerateBar(
             BarNote("와일드카드를 받는 중입니다.")
             OutlinedButton(
                 vm::cancelFilling, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("cancelFilling"), shape = MaterialTheme.shapes.medium,
+                border = buttonBorder(),
             ) { Text("취소", color = MaterialTheme.colorScheme.onSurface) }
             return@BottomBar
         }
@@ -802,7 +803,10 @@ private fun GenerateBar(
 
 @Composable
 private fun SideButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    OutlinedButton(onClick, modifier.heightIn(min = 52.dp), enabled, shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 14.dp)) {
+    OutlinedButton(
+        onClick, modifier.heightIn(min = 52.dp), enabled, shape = MaterialTheme.shapes.medium, border = buttonBorder(enabled),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+    ) {
         Text(text, color = MaterialTheme.colorScheme.onSurface)
     }
 
