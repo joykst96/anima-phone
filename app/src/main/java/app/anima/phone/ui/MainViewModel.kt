@@ -22,14 +22,23 @@ import app.anima.phone.data.Draft
 import app.anima.phone.data.HistoryEntry
 import app.anima.phone.data.ImageExporter
 import app.anima.phone.data.LoraItem
+import app.anima.phone.data.PromptSource
 import app.anima.phone.data.UsedLora
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenJob
+import app.anima.phone.gen.GenQueue
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
+import app.anima.phone.wildcard.Filled
+import app.anima.phone.wildcard.Template
+import app.anima.phone.wildcard.WildcardException
+import app.anima.phone.wildcard.WildcardName
+import app.anima.phone.wildcard.escape
+import app.anima.phone.wildcard.stripCommentLines
 import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +52,9 @@ sealed interface CapsState {
     data class Error(val message: String) : CapsState
 }
 
+/** 생성하기 전에 와일드카드를 받아 펼치는 중. [error]가 있으면 그러다 실패한 것 */
+data class Filling(val error: String? = null)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as AnimaApplication
     private val controller = app.controller
@@ -52,6 +64,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isFake get() = fake != null
     val history = app.history.entries
     val generation: StateFlow<GenState> = controller.state
+    val queue: StateFlow<GenQueue> = controller.queue
+
+    /** 지난번에 앱이 종료되며 사라진, 기다리던 그림 수 */
+    val lost get() = controller.lost
+
+    /** 그리는 동안 다음에 그릴 것을 적는 중 */
+    private val _adding = MutableStateFlow(false)
+    val adding = _adding.asStateFlow()
     val models: StateFlow<ImportState> = importer.state
 
     /** 받다가 만 판마다 더 받을 바이트 */
@@ -67,8 +87,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _draft = MutableStateFlow(app.drafts.load())
     val draft = _draft.asStateFlow()
 
-    /** 태그 자동완성 */
-    val suggestions = TagSuggestions(app.tags, viewModelScope)
+    /** 태그와 와일드카드 이름 자동완성 */
+    val suggestions = TagSuggestions(app.tags, app.wildcards, viewModelScope, ::rememberWildcard)
+
+    private val _filling = MutableStateFlow<Filling?>(null)
+    val filling = _filling.asStateFlow()
+    private var fillJob: Job? = null
+
+    var wakaakaUser by app.settings::wakaakaUser
+    suspend fun wildcardList(fresh: Boolean) = app.wildcards.list(fresh)
 
     private val _scenario = MutableStateFlow(fake?.scenario ?: FakeScenario.NORMAL)
     val scenario = _scenario.asStateFlow()
@@ -78,9 +105,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshCapabilities()
-        if (!controller.active) viewModelScope.launch { app.references.deleteExcept(_draft.value.references.map { it.image }) }
+        viewModelScope.launch { dropOldReferences() }
         viewModelScope.launch {
             controller.state.collect {
+                if (it !is GenState.Running) _adding.value = false // 적던 것은 그대로 생성 화면에 남는다
                 when (it) {
                     is GenState.Cancelled -> {
                         say("생성을 취소했습니다")
@@ -89,6 +117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     is GenState.Failed -> {
                         if (it.code == ErrorCode.MODEL_MISSING || it.code == ErrorCode.UNSUPPORTED_DEVICE) refreshCapabilities()
                     }
+                    is GenState.Done -> queue.value.failed.let { n -> if (n > 0) say("${n}장은 만들지 못했습니다") }
                     else -> Unit
                 }
             }
@@ -182,6 +211,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun edit(change: (Draft) -> Draft) {
         val next = change(_draft.value)
         if (next == _draft.value) return
+        cancelFilling() // 받는 동안 고치면 고친 것과 다른 그림이 나온다
         _draft.value = next
         app.drafts.save(next)
     }
@@ -198,6 +228,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setSeedFixed(fixed: Boolean) = edit {
         it.copy(seedFixed = fixed, seedText = if (fixed && it.seedText.isEmpty()) randomSeed().toString() else it.seedText)
     }
+    fun setCount(count: Int) = edit { it.copy(count = count) }
     fun setSeedText(text: String) = edit { it.copy(seedText = text.filter(Char::isDigit).take(SEED_DIGITS)) }
     fun fixSeed(seed: Long) {
         edit { it.copy(seedFixed = true, seedText = seed.toString()) }
@@ -228,7 +259,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun dropOldReferences() {
-        if (!controller.active) app.references.deleteExcept(_draft.value.references.map { it.image })
+        if (controller.active) return
+        val waiting = queue.value.batches.flatMap { it.jobs }.flatMap { it.request.references }
+        app.references.deleteExcept((_draft.value.references + waiting).map { it.image })
     }
 
     fun addLora(file: Uri) {
@@ -268,14 +301,69 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun editLora(file: Uri, change: (LoraItem) -> LoraItem) =
         edit { d -> d.copy(loras = d.loras.map { if (it.file == file) change(it) else it }) }
 
+    /** 지금 입력으로 [Draft.count]장을 만든다. 그리는 중이면 대기열에 넣는다. */
     fun generate() {
         val caps = readyCaps() ?: return
         val d = _draft.value
         if (blockedReason(d, caps) != null) return
-        val job = jobOf(d, caps, if (d.seedFixed) d.seedText.toLong() else randomSeed())
+        if (fillJob?.isActive == true) return
+        // 고정한 시드를 그대로 쓰면 똑같은 그림만 나오므로 장마다 1씩 늘린다
+        val seeds = List(d.count) { i -> if (d.seedFixed) (d.seedText.toLong() + i) % (MAX_SEED + 1) else randomSeed() }
+        val templates = listOf(Template(d.prompt), Template(d.negativePrompt))
+        val names = templates.flatMap { it.refs }.mapNotNull { it.name?.lowercase() }
+        edit { it.copy(wildcards = it.wildcards.filterKeys { name -> name.lowercase() in names }) }
+        _filling.value = null
+        if (templates.all { it.refs.isEmpty() }) {
+            return start(d, caps, seeds, seeds.map { Filled(templates[0].expand(it), templates[1].expand(it)) })
+        }
+        _filling.value = Filling()
+        fillJob = viewModelScope.launch {
+            try {
+                val filled = app.wildcards.fill(d.prompt, d.negativePrompt, seeds, d.wildcards)
+                // 앱이 뒤에 있으면 시스템이 그리기를 막거나 앱을 종료한다
+                if (!app.inForeground && !controller.active) throw WildcardException("앱을 벗어나 있어서 시작하지 않았습니다. 다시 누르세요.")
+                _filling.value = null
+                start(d, caps, seeds, filled)
+            } catch (e: WildcardException) {
+                _filling.value = Filling(e.message)
+            }
+        }
+    }
+
+    fun cancelFilling() {
+        fillJob?.cancel()
+        _filling.value = null
+    }
+
+    private fun rememberWildcard(picked: WildcardName) =
+        edit { d -> d.copy(wildcards = d.wildcards.filterKeys { !it.equals(picked.name, ignoreCase = true) } + (picked.name to picked.id)) }
+
+    private fun start(d: Draft, caps: Capabilities, seeds: List<Long>, filled: List<Filled>) {
+        val jobs = seeds.zip(filled).filter { (_, text) -> text.prompt.isNotBlank() }.map { (seed, text) -> jobOf(d, caps, seed, text) }
+        if (jobs.isEmpty()) {
+            _filling.value = Filling("고른 보기가 모두 비어 프롬프트가 없습니다. 프롬프트나 시드를 바꾸세요.")
+            return
+        }
         importer.acknowledge()
         suggestions.release() // 그리는 동안에는 메모리가 빠듯하다
-        controller.start(job.copy(seconds = app.backend.estimateSeconds(job.request)))
+        val dropped = seeds.size - jobs.size
+        val notes = listOfNotNull("대기열에 ${jobs.size}장을 넣었습니다".takeIf { controller.active }, "빈 글이 나온 ${dropped}장은 뺐습니다".takeIf { dropped > 0 })
+        if (notes.isNotEmpty()) say(notes.joinToString(". "))
+        setAdding(false)
+        controller.start(jobs)
+    }
+
+    private fun jobOf(d: Draft, caps: Capabilities, seed: Long, text: Filled): GenJob {
+        val source = PromptSource(d.prompt.trim(), d.negativePrompt.trim(), text.ids)
+        val changed = source.prompt != text.prompt || source.negativePrompt != text.negativePrompt
+        val job = jobOf(d.copy(prompt = text.prompt, negativePrompt = text.negativePrompt), caps, seed)
+        return job.copy(source = source.takeIf { changed }, seconds = app.backend.estimateSeconds(job.request))
+    }
+
+    fun setAdding(on: Boolean) {
+        if (_adding.value == on) return
+        _adding.value = on
+        if (!on) suggestions.release()
     }
 
     /** 지금 입력으로 만들면 걸릴 시간. 0이면 모른다. 크기와 속도가 정해져 있을 때만 부른다. */
@@ -300,18 +388,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun cancel() = controller.cancel()
+    fun skip() = controller.skip()
+    fun removeBatch(id: Int) = controller.remove(id)
+    fun resumeQueue() {
+        importer.acknowledge()
+        suggestions.release()
+        controller.resume()
+    }
+    fun clearQueue() {
+        controller.clearWaiting()
+        viewModelScope.launch { dropOldReferences() }
+    }
+
+    /** 다른 창을 열어도 되면 true. 그리는 중에 다른 창이 앱을 가리면 시스템이 앱을 종료할 수 있다. */
+    fun mayPick(): Boolean {
+        if (controller.active) say("그리는 중에는 파일을 고를 수 없습니다. 다 그린 뒤에 고르세요.")
+        return !controller.active
+    }
     fun warnLeaving() = say(LEAVE_WARNING)
     fun dismissError() = controller.acknowledge()
 
-    fun saveToGallery(entry: HistoryEntry) {
+    fun saveToGallery(entry: HistoryEntry) = saveToGallery(listOf(entry))
+
+    /** 하나가 안 돼도 나머지는 저장한다. 갤러리에서도 최근 것이 앞에 오게 오래된 것부터 넣는다. */
+    fun saveToGallery(entries: List<HistoryEntry>) {
         viewModelScope.launch {
-            try {
-                app.exporter.saveToGallery(entry)
-                say("갤러리의 ${ImageExporter.ALBUM} 앨범에 저장했습니다")
-            } catch (e: IOException) {
-                Log.e("AnimaUi", "갤러리 저장 실패", e)
-                say("저장하지 못했습니다. 저장 공간을 확인하세요.")
+            var saved = 0
+            for (entry in entries.sortedBy { it.createdAt }) {
+                try {
+                    app.exporter.saveToGallery(entry)
+                    saved++
+                } catch (e: IOException) {
+                    Log.e("AnimaUi", "갤러리 저장 실패", e)
+                }
             }
+            say(
+                when {
+                    saved == 0 -> "저장하지 못했습니다. 저장 공간을 확인하세요."
+                    saved < entries.size -> "${entries.size}장 중 ${saved}장만 저장했습니다. 저장 공간을 확인하세요."
+                    saved == 1 -> "갤러리의 ${ImageExporter.ALBUM} 앨범에 저장했습니다"
+                    else -> "${saved}장을 갤러리의 ${ImageExporter.ALBUM} 앨범에 저장했습니다"
+                },
+            )
         }
     }
 
@@ -334,23 +452,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun imageFile(entry: HistoryEntry) = app.history.imageFile(entry.id)
     fun thumbFile(entry: HistoryEntry) = app.history.thumbFile(entry.id)
 
-    fun delete(entry: HistoryEntry) {
+    fun delete(entries: List<HistoryEntry>) {
         viewModelScope.launch {
-            app.history.delete(entry.id)
-            say("삭제했습니다")
+            entries.forEach { app.history.delete(it.id) }
+            say(if (entries.size == 1) "삭제했습니다" else "${entries.size}장을 삭제했습니다")
         }
     }
 
-    fun reuse(entry: HistoryEntry) {
+    /** 같은 그림이 나오게 그림에 쓴 글을 불러온다. [original]이면 펼치기 전의 글을 불러와 새 조합을 뽑는다. */
+    fun reuse(entry: HistoryEntry, original: Boolean = false) {
+        val source = entry.info.source.takeIf { original }
         val caps = readyCaps()
         val size = Size(entry.width, entry.height).takeIf { it in caps?.sizes.orEmpty() }
         val model = caps?.choices?.find { it.id == entry.info.modelId }
         edit { d ->
             val plans = caps?.plans.orEmpty()
             d.copy(
-                prompt = entry.info.prompt,
-                negativePrompt = entry.info.negativePrompt, // 안 쓴 결과면 지금 칸을 비운다
-                seedFixed = true,
+                prompt = source?.prompt ?: escape(entry.info.prompt), // 그림에 쓴 글은 다시 펼쳐지지 않게 한다
+                negativePrompt = source?.negativePrompt ?: escape(entry.info.negativePrompt), // 안 쓴 결과면 지금 칸을 비운다
+                wildcards = source?.wildcards.orEmpty(),
+                seedFixed = source == null,
+                count = if (source == null) 1 else d.count,
                 seedText = entry.info.seed.toString(),
                 planId = entry.info.planId.takeIf { id -> plans.any { it.id == id } } ?: d.planId,
                 size = size ?: d.size,
@@ -360,7 +482,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val again = listOfNotNull("참조 그림".takeIf { entry.info.refModes.isNotEmpty() }, "LoRA".takeIf { entry.info.loras.isNotEmpty() })
         val lost = listOfNotNull("크기".takeIf { size == null }, "모델".takeIf { model == null })
         say(
-            "프롬프트와 설정을 불러왔습니다." +
+            (if (source == null) "프롬프트와 설정을 불러왔습니다." else "적은 글과 설정을 불러왔습니다. 시드가 무작위라 새 조합이 나옵니다.") +
                 (if (lost.isEmpty()) "" else " 이제 쓸 수 없는 ${lost.joinToString(", ")}: 지금 값을 그대로 씁니다.") +
                 (if (model?.ready == false) " ${model.label} 모델은 받아야 그릴 수 있습니다." else "") +
                 if (again.isEmpty()) "" else " 따로 고를 것: ${again.joinToString(", ")}",
@@ -422,7 +544,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             !caps.modelReady -> "모델 파일이 있어야 생성할 수 있습니다."
             !caps.chosen(d).ready -> "${caps.chosen(d).label} 모델을 받거나 다른 모델을 고르세요."
             d.size == null || caps.plans.none { it.id == d.planId } -> "크기나 속도를 고를 수 없습니다."
-            d.prompt.isBlank() -> "프롬프트를 입력하세요."
+            stripCommentLines(d.prompt).isBlank() -> "프롬프트를 입력하세요."
+            Template.problem(d.prompt) != null -> "프롬프트: ${Template.problem(d.prompt)}."
+            Template.problem(d.negativePrompt) != null -> "부정 프롬프트: ${Template.problem(d.negativePrompt)}."
             d.seedFixed && d.seedText.isEmpty() -> "고정할 시드를 입력하세요."
             d.seedFixed && d.seedText.toLong() > MAX_SEED -> "시드는 0부터 ${MAX_SEED}까지 쓸 수 있습니다."
             tooManyCharacters(d, caps) != null -> tooManyCharacters(d, caps)

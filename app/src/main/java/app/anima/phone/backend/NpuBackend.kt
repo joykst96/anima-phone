@@ -137,8 +137,14 @@ class NpuBackend(private val context: Context) : AnimaBackend {
             emit(GenEvent.Failed(f.code, f.text))
         } finally {
             // 취소했을 때: NPU가 계산 중이면 그 계산(최대 3초쯤)이 끝난 뒤에 멈춘다. 다음 장이 겹치지 않게 끝날 때까지 기다린다
-            withContext(NonCancellable + Dispatchers.IO) { engine?.stop() }
-            busy.set(false)
+            // 취소된 뒤에는 withContext가 돌아오면서 다시 취소로 끝나 그 아랫줄이 돌지 않는다. 그래서 안에서 푼다
+            withContext(NonCancellable + Dispatchers.IO) {
+                try {
+                    engine?.stop()
+                } finally {
+                    busy.set(false)
+                }
+            }
         }
     }
 

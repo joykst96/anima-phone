@@ -8,11 +8,13 @@ import app.anima.phone.data.HistoryStore
 import app.anima.phone.data.ImageExporter
 import app.anima.phone.data.LicenseStore
 import app.anima.phone.data.ReferenceStore
+import app.anima.phone.data.SettingsStore
 import app.anima.phone.data.TagStore
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenerationController
 import app.anima.phone.gen.GenerationService
 import app.anima.phone.gen.ModelImporter
+import app.anima.phone.wildcard.Wildcards
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +31,8 @@ open class AnimaApplication : Application() {
     val references by lazy { ReferenceStore(this) }
     val licenses by lazy { LicenseStore(assets) }
     val tags by lazy { TagStore(assets) }
+    val settings by lazy { SettingsStore(this) }
+    val wildcards by lazy { Wildcards(scope, File(filesDir, "wildcards"), wildcardServer) { settings.wakaakaUser } }
     val controller by lazy { GenerationController(scope, backend, history, File(filesDir, "generating")) { GenerationService.start(this) } }
     val importer by lazy {
         ModelImporter(scope, backend, contentResolver, File(filesDir, "downloading"), { Connection.now(this) }) {
@@ -39,6 +43,7 @@ open class AnimaApplication : Application() {
     /** 화면이 보이는 동안은 완료 알림을 띄우지 않는다. */
     var inForeground = false
 
+    protected open val wildcardServer get() = Wildcards.SITE
     protected open fun createBackend(): AnimaBackend = BackendProvider.create(this)
 
     override fun onCreate() {

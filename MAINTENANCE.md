@@ -81,8 +81,9 @@ adb install -r build/outputs/apk/release/anima-phone-release.apk
 - `app/` 안드로이드 앱(Kotlin, Compose)
   - `backend/` 엔진 실행, 모델 받기와 검사
   - `ui/` 화면
-  - `gen/` 생성과 받기의 흐름, 포그라운드 서비스
+  - `gen/` 생성과 받기의 흐름, 대기열, 포그라운드 서비스. NPU가 한 번에 한 장만 그려서 여러 장은 `GenerationController`가 차례로 넘깁니다
   - `data/` 저장, 태그 검색, 라이선스 자료
+  - `wildcard/` 와카아카 와일드카드의 문법, 전개, 받기. 규칙은 와카아카의 명세를 따르며, 고치면 `WildcardConformanceTest`를 돌립니다(`app/src/test/resources/wildcard/SOURCE.md`)
 - `runner/` 그림 한 장을 만드는 엔진(C++ 실행 파일). 앱이 그림마다 새로 띄우고 표준 입출력으로 이야기합니다. 형식은 `engine.cpp` 첫머리에 있습니다.
 - `legal/` 앱에 넣는 라이선스 고지와 그것을 만드는 스크립트
 - `uni/tags.py` 태그 자료 변환

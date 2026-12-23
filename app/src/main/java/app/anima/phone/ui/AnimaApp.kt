@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,15 +30,24 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.anima.phone.gen.GenState
 import kotlinx.coroutines.flow.collectLatest
 
-/** 만들기 → 이전 결과 → 한 장 보기, 만들기 → 라이선스 → 전문 */
+/** 만들기 → 이전 결과 → 한 장 보기, 만들기 → 라이선스 → 전문, 만들기 → 설정 */
 @Composable
 fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APPLICATION_KEY])) }) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     var licenseFile by rememberSaveable { mutableStateOf<String?>(null) }
     val entries by vm.history.collectAsStateWithLifecycle()
     val open = openId?.let { id -> entries.find { it.id == id } }
+    // 한 장을 보고 돌아와도 목록이 그 자리에 있게 여기서 들고 있는다. 이전 결과를 나가면 버려서, 새로 열면 최근 것부터 보인다.
+    val grid = if (showHistory) rememberLazyGridState() else null
+    val closeDetail = {
+        // 옆으로 넘겨 목록에 안 보이던 그림까지 갔으면 그 그림이 보이게 한다.
+        val index = entries.indexOfFirst { it.id == openId }
+        if (grid != null && index >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.key == openId }) grid.requestScrollToItem(index)
+        openId = null
+    }
     val snackbar = remember { SnackbarHostState() }
 
     // 그리는 중에 화면이 꺼지면 시스템이 앱을 종료한다. 이전 결과를 보고 있을 때도 켜 둔다.
@@ -55,18 +65,28 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
     // 앱을 벗어나면 그리다 종료될 수 있으니, 첫 번째 뒤로 가기는 알리기만 하고 그 글이 떠 있는 동안 또 누르면 내보낸다.
     val warned = snackbar.currentSnackbarData?.visuals?.message == MainViewModel.LEAVE_WARNING
     BackHandler(generating && !warned, vm::warnLeaving)
+    val adding by vm.adding.collectAsStateWithLifecycle()
+    BackHandler(adding) { vm.setAdding(false) }
     // 나중에 적은 것이 먼저 받는다. 이전 결과나 라이선스에서 돌아오는 뒤로 가기는 그리는 중에도 막지 않는다.
-    BackHandler(open != null || showHistory) { if (open != null) openId = null else showHistory = false }
+    BackHandler(open != null || showHistory) { if (open != null) closeDetail() else showHistory = false }
     val leaveLicense = { if (licenseFile != null) licenseFile = null else showLicenses = false }
     BackHandler(showLicenses, leaveLicense)
+    BackHandler(showSettings) { showSettings = false }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             when {
-                open != null -> DetailScreen(vm, open, onBack = { openId = null }, onReuse = { openId = null; showHistory = false })
+                open != null -> DetailScreen(
+                    vm, entries, open, onShow = { openId = it.id },
+                    onBack = closeDetail, onReuse = { openId = null; showHistory = false },
+                )
                 showLicenses -> LicenseScreens(vm, licenseFile, onOpen = { licenseFile = it }, onBack = leaveLicense)
-                showHistory -> HistoryScreen(vm, onBack = { showHistory = false }, onOpen = { openId = it.id })
-                else -> MainScreen(vm, onHistory = { showHistory = true }, onLicenses = { showLicenses = true }, onOpen = { openId = it.id })
+                showSettings -> SettingsScreen(vm) { showSettings = false }
+                grid != null -> HistoryScreen(vm, grid, onBack = { showHistory = false }, onOpen = { openId = it.id })
+                else -> MainScreen(
+                    vm, onHistory = { showHistory = true }, onSettings = { showSettings = true }, onLicenses = { showLicenses = true },
+                    onOpen = { openId = it.id },
+                )
             }
             // 아래 생성 단추를 가리지 않는 높이
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))

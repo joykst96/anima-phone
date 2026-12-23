@@ -77,4 +77,27 @@ class TagIndexTest {
         assertEquals("(long hair|)", put("(lon|)", hair))
         assertEquals("safe, @abc, |", put("safe, @ab|", Tag("abc", Tag.Kind.ARTIST, 1, emptyList())))
     }
+
+    // 선택지에 |가 들어가므로 여기서는 커서를 ^로 적는다
+    private fun choice(marked: String) = TagSlot.at(marked.replace("^", ""), marked.indexOf('^'))
+    private fun pick(marked: String, tag: Tag): String {
+        val (out, caret) = TagSlot.put(marked.replace("^", ""), choice(marked)!!, tag)
+        return out.substring(0, caret) + "^" + out.substring(caret)
+    }
+
+    @Test fun `와일드카드 문법에서는 보기마다 찾고 글자가 문법이 되지 않게 넣는다`() {
+        assertEquals("long h", choice("{short hair|3*long h^|a}, b")?.query)
+        assertEquals("long h", choice("{(long h^")?.query)
+        assertEquals("sty", choice("\${hair} sty^")?.query)
+        assertEquals("a|b", choice("a|b^")?.query)
+        assertEquals("\\{x", choice("a, \\{x^")?.query)
+        assertNull(choice("a\n# long h^"))
+        val hair = Tag("long hair", Tag.Kind.GENERAL, 1, emptyList())
+        assertEquals("{a|2*long hair^|b}, c", pick("{a|2*lo^|b}, c", hair))
+        assertEquals("{long hair^", pick("{lo^", hair))
+        val face = Tag(":|", Tag.Kind.GENERAL, 1, emptyList())
+        assertEquals(":|, ^", pick("x^", face))
+        assertEquals("{:\\|^}", pick("{x^}", face))
+        assertEquals("a, \\}:(, ^".replace("(", "\\("), pick("a, x^", Tag("}:(", Tag.Kind.GENERAL, 1, emptyList())))
+    }
 }

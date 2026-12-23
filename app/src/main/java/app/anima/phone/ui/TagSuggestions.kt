@@ -38,16 +38,33 @@ import androidx.compose.ui.unit.dp
 import app.anima.phone.data.Tag
 import app.anima.phone.data.TagSlot
 import app.anima.phone.data.TagStore
+import app.anima.phone.wildcard.RefSlot
+import app.anima.phone.wildcard.WildcardList
+import app.anima.phone.wildcard.WildcardName
+import app.anima.phone.wildcard.Wildcards
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** 지금 쓰는 칸의 태그 후보. 칸은 둘이지만 한 번에 하나만 쓰므로 목록도 하나다. 메인 스레드에서만 부른다. */
-class TagSuggestions(private val store: TagStore, private val scope: CoroutineScope) {
+/**
+ * 지금 쓰는 칸의 태그 후보. `${` 안에서는 와카아카 와일드카드의 이름 후보. 칸은 둘이지만 한 번에 하나만 쓰므로 목록도 하나다.
+ * 고른 와일드카드는 [onWildcard]로도 알린다. 메인 스레드에서만 부른다.
+ */
+class TagSuggestions(
+    private val store: TagStore, private val wildcards: Wildcards, private val scope: CoroutineScope, private val onWildcard: (WildcardName) -> Unit,
+) {
     var tags by mutableStateOf(emptyList<Tag>())
         private set
+    var names by mutableStateOf(emptyList<WildcardName>())
+        private set
+
+    /** 이름 후보를 보여 줄 수 없는 이유 */
+    var notice by mutableStateOf<String?>(null)
+        private set
+    val open get() = tags.isNotEmpty() || names.isNotEmpty() || notice != null
+    private var onName: (WildcardName) -> Unit = {}
     private var job: Job? = null
     private var onPick: (Tag) -> Unit = {}
 
@@ -58,6 +75,8 @@ class TagSuggestions(private val store: TagStore, private val scope: CoroutineSc
         if (query.isBlank()) return close()
         this.onPick = onPick
         job?.cancel()
+        names = emptyList()
+        notice = null
         job = scope.launch {
             delay(PAUSE_MILLIS)
             val found = store.search(query)
@@ -65,6 +84,30 @@ class TagSuggestions(private val store: TagStore, private val scope: CoroutineSc
             val complete = found.any { plain(it.name) == plain(query) }
             tags = if (complete && (!typed || found.size == 1)) emptyList() else found
         }
+    }
+
+    /** `${` 뒤에 친 [query]로 이름을 찾는다. */
+    fun lookName(query: String, onPick: (WildcardName) -> Unit) {
+        onName = onPick
+        job?.cancel()
+        tags = emptyList()
+        job = scope.launch {
+            delay(PAUSE_MILLIS)
+            val list = wildcards.list()
+            names = list.search(query)
+            notice = when (list.state) {
+                WildcardList.State.NO_USER -> "설정에서 와카아카 유저 아이디를 넣으면 이름 목록이 나옵니다."
+                WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> "와카아카에 그런 유저가 없습니다. 설정에서 확인하세요."
+                WildcardList.State.OFFLINE -> "와카아카 서버에 연결할 수 없습니다.".takeIf { list.items.isEmpty() }
+                WildcardList.State.OK -> null
+            }
+        }
+    }
+
+    fun pick(name: WildcardName) {
+        close()
+        onWildcard(name)
+        onName(name)
     }
 
     fun pick(tag: Tag) {
@@ -75,6 +118,8 @@ class TagSuggestions(private val store: TagStore, private val scope: CoroutineSc
     fun close() {
         job?.cancel()
         tags = emptyList()
+        names = emptyList()
+        notice = null
     }
 
     /** 목록을 닫고 태그 자료를 메모리에서 놓는다. 하던 검색이 뒤늦게 다시 읽지 않게 끝난 뒤에 놓는다. */
@@ -121,12 +166,15 @@ fun PromptField(
             value = next
             if (typed) onChange(next.text)
             if (typed || moved) {
-                val slot = if (next.selection.collapsed) TagSlot.at(next.text, next.selection.start) else null
-                suggestions.look(slot, typed) { picked ->
-                    val (changed, caret) = TagSlot.put(next.text, slot!!, picked)
-                    value = TextFieldValue(changed, TextRange(caret))
-                    onChange(changed)
+                val at = next.selection.start.takeIf { next.selection.collapsed }
+                val ref = at?.let { RefSlot.at(next.text, it) }
+                val slot = if (ref == null) at?.let { TagSlot.at(next.text, it) } else null
+                fun put(result: Pair<String, Int>) {
+                    value = TextFieldValue(result.first, TextRange(result.second))
+                    onChange(result.first)
                 }
+                if (ref != null) suggestions.lookName(ref.query) { put(RefSlot.put(next.text, ref, it)) }
+                else suggestions.look(slot, typed) { put(TagSlot.put(next.text, slot!!, it)) }
             }
         },
         Modifier.fillMaxWidth().onFocusChanged {
@@ -142,16 +190,25 @@ fun PromptField(
 
 /** 생성 단추 바로 위, 키보드와 쓰는 칸 사이에 놓인다. 마지막 줄을 반만 보여 더 있다는 것을 알린다. */
 @Composable
-fun TagList(suggestions: TagSuggestions) {
+fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
     val tags = suggestions.tags
+    val names = suggestions.names
     // 화면이 낮거나 글자가 크면 쓰던 줄이 가려지지 않게 한 줄 줄인다
     val rows = if (LocalConfiguration.current.run { screenHeightDp / fontScale } < 700) 2.5f else 3.5f
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            key(tags) { // 새 후보는 맨 위부터
+            suggestions.notice?.let {
+                Text(
+                    it, Modifier.fillMaxWidth().clickable { suggestions.close(); onSettings() }.heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 14.dp)
+                        .testTag("wildcardNotice"),
+                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            key(tags, names) { // 새 후보는 맨 위부터
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows).testTag("tags")) {
-                    items(tags) { TagRow(it) { suggestions.pick(it) } }
+                    items(tags) { SuggestionRow(it.name, it.keywords.joinToString(", "), "${it.kind.label} ${countText(it.count)}") { suggestions.pick(it) } }
+                    items(names) { SuggestionRow(it.name, "", "와일드카드") { suggestions.pick(it) } }
                 }
             }
         }
@@ -159,7 +216,7 @@ fun TagList(suggestions: TagSuggestions) {
 }
 
 @Composable
-private fun TagRow(tag: Tag, onClick: () -> Unit) {
+private fun SuggestionRow(name: String, detail: String, side: String, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 6.dp).testTag("tag"),
@@ -167,12 +224,12 @@ private fun TagRow(tag: Tag, onClick: () -> Unit) {
     ) {
         Text(
             buildAnnotatedString {
-                append(tag.name)
-                if (tag.keywords.isNotEmpty()) withStyle(SpanStyle(color = muted)) { append("  " + tag.keywords.joinToString(", ")) }
+                append(name)
+                if (detail.isNotEmpty()) withStyle(SpanStyle(color = muted)) { append("  $detail") }
             },
             Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        Text("${tag.kind.label} ${countText(tag.count)}", color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text(side, color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 

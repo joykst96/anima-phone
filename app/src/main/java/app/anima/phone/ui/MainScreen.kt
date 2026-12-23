@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -90,6 +91,7 @@ import app.anima.phone.data.LoraItem
 import app.anima.phone.data.ResultInfo
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenJob
+import app.anima.phone.gen.GenQueue
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
 import java.io.File
@@ -97,7 +99,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit, onOpen: (HistoryEntry) -> Unit) {
+fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit, onLicenses: () -> Unit, onOpen: (HistoryEntry) -> Unit) {
     val capsState by vm.caps.collectAsStateWithLifecycle()
     val draft by vm.draft.collectAsStateWithLifecycle()
     val generation by vm.generation.collectAsStateWithLifecycle()
@@ -135,6 +137,8 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit,
     var lastPreview by remember { mutableStateOf<Bitmap?>(null) }
     val preview = running?.progress?.preview
     val done = generation is GenState.Done
+    val queue by vm.queue.collectAsStateWithLifecycle()
+    val adding by vm.adding.collectAsStateWithLifecycle()
     LaunchedEffect(preview, done) { if (!done) lastPreview = preview }
     val scroll = rememberScrollState()
 
@@ -149,6 +153,9 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit,
             tag = { if (vm.isFake) FakeTag(vm) },
             action = {
                 TextAction("이전 결과", onHistory)
+                IconButton(onSettings, Modifier.testTag("openSettings")) {
+                    Icon(painterResource(R.drawable.ic_settings), "설정", tint = MaterialTheme.colorScheme.primary)
+                }
                 IconButton(onLicenses, Modifier.testTag("openLicenses")) {
                     Icon(painterResource(R.drawable.ic_info), "라이선스", tint = MaterialTheme.colorScheme.primary)
                 }
@@ -156,6 +163,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit,
         )
         Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp)) {
             when {
+                running != null && typing -> CollapsedCanvas(null, queueTitle(progressLabel(running), queue))
                 running != null -> {
                     val size = running.job.request.size
                     CanvasFrame(size.width.toFloat() / size.height) { ProgressCanvas(running) }
@@ -209,15 +217,24 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit,
                 else -> CanvasFrame(1f, outlined = true) { EmptyCanvas() }
             }
             when {
-                running != null -> RunningSummary(running.job)
+                running != null && !(adding && caps != null) -> {
+                    QueueSection(vm, running, queue)
+                    RunningSummary(running.job)
+                }
                 caps != null -> Form(vm, caps, draft, typing) {
-                    if (caps.modelReady && caps.choices.size > 1) ModelSection(vm, caps, draft, importing, resumable != null, offer)
+                    // 그리는 동안에는 모델을 받거나 지울 수 없어 고르기만 한다
+                    if (running != null && caps.choices.size > 1) {
+                        SettingTitle("모델", Modifier.padding(top = 14.dp, bottom = 8.dp))
+                        ModelPicker(vm, caps, draft)
+                        Spacer(Modifier.height(12.dp))
+                        RowDivider()
+                    } else if (caps.modelReady && caps.choices.size > 1) ModelSection(vm, caps, draft, importing, resumable != null, offer)
                 }
             }
             Spacer(Modifier.height(24.dp))
         }
-        if (typing && running == null && vm.suggestions.tags.isNotEmpty()) TagList(vm.suggestions)
-        GenerateBar(vm, caps, draft, running, importing, failed)
+        if (typing && (running == null || adding) && vm.suggestions.open) TagList(vm.suggestions, onSettings)
+        GenerateBar(vm, caps, draft, running, importing, failed, queue, adding)
     }
 }
 
@@ -274,7 +291,8 @@ private fun problemOf(
         failed != null -> of(failed.code, failed.message)
         generation is GenState.Interrupted -> Problem(
             "그림을 다 만들지 못했습니다",
-            "그리는 중에 앱이 종료됐습니다. 화면을 끄거나 다른 앱으로 가면 이럴 수 있습니다. 프롬프트와 설정은 그대로 있습니다.",
+            "그리는 중에 앱이 종료됐습니다. 화면을 끄거나 다른 앱으로 가면 이럴 수 있습니다. 프롬프트와 설정은 그대로 있습니다." +
+                if (vm.lost > 0) " 기다리던 ${vm.lost}장은 사라졌습니다." else "",
         )
         caps is CapsState.Error ->
             Problem("생성 기능을 확인하지 못했습니다", "잠시 뒤 다시 확인하세요.", caps.message, onRecheck = vm::refreshCapabilities)
@@ -315,6 +333,31 @@ fun CutNotice(info: ResultInfo) {
         "글이 너무 길어 뒤쪽은 그림에 반영되지 않았습니다." + if (info.negativePrompt.isEmpty()) "" else " 부정 프롬프트의 뒤쪽부터 빠집니다.",
         Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** 몇 번째를 그리는지와 기다리는 것들. 한 장만 만들 때는 더하는 단추만 있다. */
+@Composable
+private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: GenQueue) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (queue.total > 1) {
+        val jobs = queue.batches.flatMap { it.jobs }
+        val now = running.job.seconds * (1 - (running.progress?.fraction ?: 0f))
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            SettingTitle("${queue.total}장 중 ${queue.started}번째", Modifier.testTag("queue"))
+            if (running.job.seconds > 0) RowValue("약 ${roughTime((now + jobs.sumOf { it.seconds }).roundToInt())} 남음")
+        }
+    }
+    for (batch in queue.batches) {
+        val job = batch.jobs.first()
+        val prompt = job.source?.prompt ?: job.request.prompt
+        Row(Modifier.fillMaxWidth().testTag("batch"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Text(prompt.replace('\n', ' '), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = muted)
+            Text("${batch.jobs.size}장", color = muted)
+            IconButton({ vm.removeBatch(batch.id) }) { Icon(painterResource(R.drawable.ic_close), "대기열에서 빼기", tint = muted) }
+        }
+    }
+    TextAction("다른 그림 추가", { vm.setAdding(true) }, Modifier.testTag("addMore"))
+    RowDivider()
 }
 
 /** 만드는 동안에는 지금 그리는 그림의 설정을 읽기만 한다. */
@@ -505,6 +548,7 @@ private fun SeedSection(vm: MainViewModel, draft: Draft) {
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = MaterialTheme.shapes.small, colors = fieldColors(),
         )
+        if (draft.count > 1) Hint("장마다 시드를 1씩 늘려 서로 다른 그림을 만듭니다.")
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -538,7 +582,7 @@ private fun RowScope.ReferenceTile(vm: MainViewModel, caps: Capabilities, slot: 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { vm.setReference(slot, it) }
     }
-    val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val pick = { if (vm.mayPick()) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     val name = "참조 그림 ${slot + 1}"
     val frame = Modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)
     Column(Modifier.weight(1f)) {
@@ -633,7 +677,7 @@ private fun LoraSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
         RowValue("랭크 합 ${draft.enabledRank} / 상한 $limit")
     }
     draft.loras.forEach { LoraRow(vm, it, fits = draft.enabledRank + it.rank <= limit) }
-    TextAction("LoRA 파일 추가", { picker.launch(arrayOf("*/*")) })
+    TextAction("LoRA 파일 추가", { if (vm.mayPick()) picker.launch(arrayOf("*/*")) })
     RowDivider()
 }
 
@@ -699,17 +743,29 @@ private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
 @Composable
 private fun GenerateBar(
     vm: MainViewModel, caps: Capabilities?, draft: Draft, running: GenState.Running?, importing: ImportState.Running?, failed: Boolean,
+    queue: GenQueue, adding: Boolean,
 ) {
     val focus = LocalFocusManager.current
     // 권한 창이 앱을 가린 채로 그리면 시스템이 앱을 종료한다(실측). 그래서 대답을 받은 뒤에 시작한다.
     // 거절하거나 창을 닫아도 생성은 되고, 이미 정해졌으면 창 없이 곧바로 대답이 온다.
     val askThenGenerate = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.generate() }
+    val filling by vm.filling.collectAsStateWithLifecycle()
     BottomBar {
-        if (running != null) {
+        if (filling?.error == null && filling != null) {
+            BarNote("와일드카드를 받는 중입니다.")
             OutlinedButton(
-                vm::cancel, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("cancel"),
-                enabled = !running.cancelling, shape = MaterialTheme.shapes.medium,
-            ) { Text(if (running.cancelling) "취소하는 중" else "취소", color = MaterialTheme.colorScheme.onSurface) }
+                vm::cancelFilling, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("cancelFilling"), shape = MaterialTheme.shapes.medium,
+            ) { Text("취소", color = MaterialTheme.colorScheme.onSurface) }
+            return@BottomBar
+        }
+        if (running != null && !adding) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (queue.waiting > 0) SideButton("이 장만 취소", vm::skip, Modifier.weight(1f).testTag("skip"), enabled = !running.cancelling)
+                SideButton(
+                    if (queue.waiting > 0) "모두 취소" else if (running.cancelling) "취소하는 중" else "취소",
+                    vm::cancel, Modifier.weight(1f).testTag("cancel"), enabled = !running.cancelling || queue.waiting > 0,
+                )
+            }
             return@BottomBar
         }
         val reason = when {
@@ -717,24 +773,59 @@ private fun GenerateBar(
             caps == null -> "생성 기능을 확인하는 중입니다."
             else -> MainViewModel.blockedReason(draft, caps)
         }
-        if (reason != null) {
-            Text(
-                reason, Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val error = filling?.error
+        if (reason != null) BarNote(reason) else if (error != null) BarNote(error, MaterialTheme.colorScheme.error)
+        if (running == null && importing == null && queue.waiting > 0) {
+            Row(Modifier.fillMaxWidth().testTag("stopped"), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+                Text("기다리던 그림 ${queue.waiting}장", Modifier.weight(1f))
+                TextAction("비우기", vm::clearQueue)
+                TextAction("이어서 만들기", vm::resumeQueue)
+            }
         }
         val seconds = remember(draft, caps) { if (caps != null && reason == null) vm.estimateSeconds(draft, caps) else 0 }
-        val verb = if (failed) "다시 생성" else "생성"
-        PrimaryButton(
-            if (reason == null && seconds > 0) "$verb (약 ${seconds}초)" else verb,
-            {
-                focus.clearFocus()
-                askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS)
-            },
-            Modifier.testTag("generate"), enabled = reason == null,
-        )
+        val verb = if (running != null) "대기열에 추가" else if (failed) "다시 생성" else "생성"
+        val text = if (draft.count > 1) "${draft.count}장 $verb" else verb
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (running != null) SideButton("닫기", { vm.setAdding(false) }, Modifier.testTag("closeAdding"))
+            CountPicker(draft.count, vm::setCount)
+            PrimaryButton(
+                if (reason == null && seconds > 0 && running == null) "$text (약 ${roughTime(seconds * draft.count)})" else text,
+                {
+                    focus.clearFocus()
+                    if (running != null) vm.generate() else askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                Modifier.weight(1f).testTag("generate"), enabled = reason == null,
+            )
+        }
     }
 }
+
+@Composable
+private fun SideButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    OutlinedButton(onClick, modifier.heightIn(min = 52.dp), enabled, shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(horizontal = 14.dp)) {
+        Text(text, color = MaterialTheme.colorScheme.onSurface)
+    }
+
+/** 한 번에 만들 장수. 늘 보이되 자리를 적게 차지하게 눌러서 펼친다. */
+@Composable
+private fun CountPicker(count: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SideButton("${count}장", { open = true }, Modifier.testTag("count").semantics { contentDescription = "한 번에 만들 장수 ${count}장" })
+        DropdownMenu(open, { open = false }) {
+            COUNTS.forEach {
+                DropdownMenuItem({ Text("${it}장") }, { open = false; onSelect(it) }, leadingIcon = { RadioButton(it == count, onClick = null) })
+            }
+        }
+    }
+}
+
+private val COUNTS = listOf(1, 2, 3, 4, 6, 8, 10, 20)
+
+@Composable
+private fun BarNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) = Text(
+    text, Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = color,
+)
 
 /** 가짜 백엔드일 때만 보인다. 진짜로 그린 그림으로 오해하지 않게 늘 표시하고, 누르면 상황을 고른다. */
 @Composable

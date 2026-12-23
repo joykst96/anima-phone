@@ -23,6 +23,7 @@ import app.anima.phone.ui.importLabel
 import app.anima.phone.ui.importTitle
 import app.anima.phone.ui.paceLabel
 import app.anima.phone.ui.progressLabel
+import app.anima.phone.ui.queueTitle
 import app.anima.phone.ui.title
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,7 @@ class GenerationService : Service() {
         return START_NOT_STICKY
     }
 
-    /** 일이 멎은 채 배터리를 쓰지 않게 한도를 두고, 받는 일은 더 길 수 있어 진행이 있을 때마다 늘린다. */
+    /** 일이 멎은 채 배터리를 쓰지 않게 한도를 두고, 여러 장을 그리거나 받는 일은 더 길 수 있어 진행이 있을 때마다 늘린다. */
     private fun stayAwake() {
         val now = SystemClock.elapsedRealtime()
         if (now < wakeUntil - WAKE_LIMIT_MILLIS + WAKE_RENEW_MILLIS) return
@@ -86,6 +87,7 @@ class GenerationService : Service() {
     private fun onState(gen: GenState, models: ImportState) {
         val manager = getSystemService(NotificationManager::class.java)
         if (gen is GenState.Running) {
+            stayAwake()
             manager.notify(PROGRESS_ID, progressNotification())
             return
         }
@@ -103,10 +105,16 @@ class GenerationService : Service() {
                 is ImportState.Done -> (if (models.downloaded) "모델을 다 받았습니다" else "모델을 다 넣었습니다") to "이제 그림을 만들 수 있습니다."
                 is ImportState.Failed -> models.title to models.message
                 else -> null
-            } else when (gen) {
-                is GenState.Done -> "그림이 완성됐습니다" to gen.entry.info.prompt
-                is GenState.Failed -> gen.code.title to gen.message
-                else -> null
+            } else app.controller.queue.value.let { queue ->
+                when (gen) {
+                    is GenState.Done -> when {
+                        queue.failed > 0 -> "그림 ${queue.done}장이 완성됐습니다" to "${queue.failed}장은 만들지 못했습니다."
+                        queue.done > 1 -> "그림 ${queue.done}장이 완성됐습니다" to gen.entry.info.prompt
+                        else -> "그림이 완성됐습니다" to gen.entry.info.prompt
+                    }
+                    is GenState.Failed -> gen.code.title to gen.message + if (queue.waiting > 0) " 남은 ${queue.waiting}장은 앱에서 이어서 만들 수 있습니다." else ""
+                    else -> null
+                }
             }
             if (result != null) manager.notify(RESULT_ID, resultNotification(result.first, result.second))
         }
@@ -126,15 +134,16 @@ class GenerationService : Service() {
         val models = app.importer.state.value as? ImportState.Running
         val fraction = if (importing) models?.fraction else running?.progress?.fraction
         val builder = base(PROGRESS_CHANNEL)
-            .setContentTitle(if (importing) models?.let(::importTitle) ?: "모델 준비" else "그림 만드는 중")
+            .setContentTitle(if (importing) models?.let(::importTitle) ?: "모델 준비" else queueTitle("그림 만드는 중", app.controller.queue.value))
             .setContentText(if (importing) models?.let { listOfNotNull(importLabel(it), paceLabel(it)).joinToString(", ") } else running?.let(::progressLabel))
             .setProgress(100, ((fraction ?: 0f) * 100).toInt(), fraction == null)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        if (running?.cancelling != true && models?.cancelling != true) {
+        val waiting = if (importing) 0 else app.controller.queue.value.waiting
+        if ((running?.cancelling != true || waiting > 0) && models?.cancelling != true) {
             val cancel = Intent(this, GenerationService::class.java).setAction(ACTION_CANCEL)
-            builder.addAction(0, "취소", PendingIntent.getService(this, 1, cancel, PendingIntent.FLAG_IMMUTABLE))
+            builder.addAction(0, if (waiting > 0) "모두 취소" else "취소", PendingIntent.getService(this, 1, cancel, PendingIntent.FLAG_IMMUTABLE))
         }
         return builder.build()
     }

@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- 모델 파일을 받을 때만 쓴다. 두 번째는 모바일 데이터인지 보려는 것 -->
+    <!-- 모델 파일과 와카아카 와일드카드를 받을 때만 쓴다. 두 번째는 모바일 데이터인지 보려는 것 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

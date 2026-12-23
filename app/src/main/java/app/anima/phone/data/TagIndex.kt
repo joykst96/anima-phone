@@ -1,6 +1,9 @@
 package app.anima.phone.data
 
 import android.content.res.AssetManager
+import app.anima.phone.wildcard.escape
+import app.anima.phone.wildcard.escaped
+import app.anima.phone.wildcard.lineStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -114,35 +117,47 @@ class TagStore(private val assets: AssetManager) {
     suspend fun release() = lock.withLock { index = null }
 }
 
-/** 프롬프트 [text]의 [caret] 자리에서 쓰고 있는 낱말. 쉼표와 줄바꿈으로 나누고, 가중치 문법 "(태그:1.2)"의 괄호와 숫자는 뺀다. */
-data class TagSlot(val start: Int, val end: Int, val query: String) {
+/**
+ * 프롬프트 [text]의 [caret] 자리에서 쓰고 있는 낱말. 쉼표와 줄바꿈으로 나누고, 가중치 문법 "(태그:1.2)"의 괄호와 숫자는 뺀다.
+ * 선택지 "{3*가|나}" 안([inChoice])에서는 보기마다 나눈다.
+ */
+data class TagSlot(val start: Int, val end: Int, val query: String, val inChoice: Boolean = false) {
     companion object {
         private val HEAD = Regex("""^(?:\s|(?<!\\)\()*""")
         private val TAIL = Regex("""(?::[+-]?\d*\.?\d*)?(?:\s|(?<!\\)\))*$""")
 
-        /** 커서가 낱말 밖(가중치 숫자 등)에 있거나 쓴 것이 없으면 null */
+        private val CHOICE_WEIGHT = Regex("""^[0-9.]+\*""")
+
+        /** 커서가 낱말 밖(가중치 숫자, 메모 줄 등)에 있거나 쓴 것이 없으면 null */
         fun at(text: String, caret: Int): TagSlot? {
-            fun edge(c: Char) = c == ',' || c == '\n'
-            val from = (caret - 1 downTo 0).firstOrNull { edge(text[it]) }?.plus(1) ?: 0
-            val to = (caret until text.length).firstOrNull { edge(text[it]) } ?: text.length
+            if (text.startsWith("#", lineStart(text, caret))) return null
+            val inChoice = (0 until caret).fold(0) { depth, i ->
+                when { text[i] != '{' && text[i] != '}' || escaped(text, i) -> depth; text[i] == '{' -> depth + 1; else -> maxOf(0, depth - 1) }
+            } > 0
+            fun edge(i: Int) = text[i] == ',' || text[i] == '\n' || (text[i] == '{' || text[i] == '}' || inChoice && text[i] == '|') && !escaped(text, i)
+            val from = (caret - 1 downTo 0).firstOrNull(::edge)?.plus(1) ?: 0
+            val to = (caret until text.length).firstOrNull(::edge) ?: text.length
             val part = text.substring(from, to)
-            val head = HEAD.find(part)!!.value.length
+            val weight = if (inChoice && text[from - 1] != ',') CHOICE_WEIGHT.find(part)?.value?.length ?: 0 else 0
+            val head = weight + HEAD.find(part.substring(weight))!!.value.length
             val word = part.substring(head)
             val tail = TAIL.find(word)!!.value.length
             val start = from + head
             val end = start + word.length - tail
             // "long " 처럼 뒤에 띄어쓰기만 더 쳤을 때는 아직 쓰는 중이다
             if (start == end || caret < start || caret > end && text.substring(end, caret).isNotBlank()) return null
-            return TagSlot(start, end, text.substring(start, end))
+            return TagSlot(start, end, text.substring(start, end), inChoice)
         }
 
-        /** [slot]을 [tag]로 바꾼 글과 새 커서 자리. 뒤에 쉼표가 없으면 ", "를 붙이되, 가중치 괄호 안에서는 붙이지 않는다. */
+        /** [slot]을 [tag]로 바꾼 글과 새 커서 자리. 뒤에 쉼표가 없으면 ", "를 붙이되, 가중치 괄호와 선택지 안에서는 붙이지 않는다. */
         fun put(text: String, slot: TagSlot, tag: Tag): Pair<String, Int> {
+            val word = escape(tag.text, slot.inChoice, slot.start == lineStart(text, slot.start))
+            if (slot.inChoice) return (text.substring(0, slot.start) + word).let { it + text.substring(slot.end) to it.length }
             val rest = text.substring(slot.end).trimStart(' ')
             val open = rest.startsWith(")") || rest.startsWith(":")
             val after = if (rest.startsWith(",") || open) rest else ", $rest"
             // 작가 이름을 @까지 친 경우 @도 낱말에 들어 있으므로 겹치지 않는다
-            val head = text.substring(0, slot.start) + tag.text
+            val head = text.substring(0, slot.start) + word
             val caret = head.length + if (open) 0 else minOf(2, after.length)
             return head + after to caret
         }
