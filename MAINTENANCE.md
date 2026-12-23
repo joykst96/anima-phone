@@ -67,6 +67,7 @@ adb install -r build/outputs/apk/release/anima-phone-release.apk
 ./gradlew testDebugUnitTest lintDebug
 ```
 
+- 깃허브에서도 PR과 `main`마다 같은 시험과 검사를 돌리고(`.github/workflows/check.yml`), 통과해야 `main`에 들어갑니다. APK 빌드와 NPU 생성은 거기서 확인하지 않습니다.
 - 릴리즈 빌드도 그 PC의 디버그 키로 서명합니다.
 - `REL=1`은 빠른 수학 옵션입니다. 결과가 기본값(`-O2`)과 비트까지 같지는 않습니다. 엔진을 고치고 전과 비교할 때는 두 쪽을 같은 옵션으로 빌드하세요.
 
