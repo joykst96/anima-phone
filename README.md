@@ -42,4 +42,4 @@ CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
 
 ## 고마운 것들
 
-CircleStone Labs · Comfy Org(Anima), NVIDIA(Cosmos), Alibaba(Qwen3, Qwen-Image VAE), [sorryhyun](https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler)(SPEED, 픽셀 디코더), [ArcAnima](https://github.com/ArcAnima/SnapRef)(SnapRef), [hako-mikan](https://github.com/hako-mikan/sd-webui-negpip)(NegPiP), [mengod-hf](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr)(한글 태그), ComfyUI, ONNX Runtime.
+CircleStone Labs · Comfy Org(Anima), NVIDIA(Cosmos), Alibaba(Qwen3, Qwen-Image VAE), [sorryhyun](https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler)(SPEED, 픽셀 디코더), [ruwwww](https://github.com/ruwwww/ComfyUI-SPEED)(SPEED), [ArcAnima](https://github.com/ArcAnima/SnapRef)(SnapRef), [hako-mikan](https://github.com/hako-mikan/sd-webui-negpip)(NegPiP), [mengod-hf](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr)(한글 태그), ComfyUI, ONNX Runtime.
