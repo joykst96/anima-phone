@@ -1,0 +1,25 @@
+# 새 판은 달마다 한 PR로 묶어 올린다. 취약점이 알려진 것은 이 일정과 상관없이 바로 올라온다.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /app
+    schedule:
+      interval: monthly
+    # 막 나온 판은 문제가 드러날 시간을 둔다
+    cooldown:
+      default-days: 7
+    groups:
+      libraries:
+        patterns: ["*"]
+    ignore:
+      # Robolectric 판이 정해 준 것을 써야 한다. 다르면 시험이 "Path is not a file"로 멈춘다
+      - dependency-name: org.robolectric:android-all-instrumented
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

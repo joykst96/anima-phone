@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/.gitattributes
+!/.github/
 !/README.md
 !/MAINTENANCE.md
 !/PORTING.md

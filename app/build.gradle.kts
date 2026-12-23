@@ -87,7 +87,8 @@ val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") {
 
 tasks.withType<Test>().configureEach {
     dependsOn(copyRobolectricSdk)
-    maxParallelForks = 1 // 램을 아끼려고 한 묶음씩. Gradle 2GB + 시험 1.5GB
+    // 램을 아끼려고 한 묶음씩. Gradle 2GB + 시험 1.5GB. 램이 넉넉하면 -PtestForks=3
+    maxParallelForks = providers.gradleProperty("testForks").map { it.toInt() }.getOrElse(1)
     maxHeapSize = "1536m"
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-sdk").get().asFile.path)
