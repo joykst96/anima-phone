@@ -1,0 +1,23 @@
+NOTICE - Anima for Snapdragon NPU (unofficial)
+
+This distribution contains a MODIFIED version of the Anima model. It is an unofficial project and is not an official product of CircleStone Labs LLC, and has not been endorsed, approved or validated by it.
+
+The CircleStone Model is licensed by CircleStone Labs LLC under the CircleStone Non-Commercial License. Copyright CircleStone Labs LLC.
+IN NO EVENT SHALL CIRCLESTONE LABS LLC BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH USE OF THIS MODEL.
+
+Any rights to use the CircleStone Model and the derivatives in this distribution are granted directly to you by CircleStone Labs LLC under that license. NON-COMMERCIAL USE ONLY. See the license texts for the terms.
+
+Licensed by NVIDIA Corporation under the NVIDIA Open Model License
+Built on NVIDIA Cosmos
+
+Anima is a Derivative Model of NVIDIA Cosmos-Predict2-2B-Text2Image and is subject to the NVIDIA Open Model License Agreement insofar as it applies to Derivative Models.
+
+What was modified
+- Anima base v1.0 with the official Turbo LoRA v0.2 merged in (top folder), and the official checkpoints Anima Turbo v1.1, v1.2 and v1.2b (folders turbo-v1.1, turbo-v1.2, turbo-v1.2b): weights quantized to int8; rewritten and compiled for the Qualcomm Hexagon v73 NPU; inputs added for reference images and user LoRAs.
+- Anima Pixel Decoder by sorryhyun (a derivative of Anima, CircleStone Non-Commercial License): converted to ONNX, and to fp16 for the NPU.
+- SnapRef v3 adapter by ArcAnima (a derivative of Anima, CircleStone Non-Commercial License): extracted, its mode branches merged and reduced in rank, quantized to int8. Reference code follows SnapRef (Apache 2.0), modified.
+- Qwen3-0.6B-Base text encoder (Apache 2.0, Copyright 2024 Alibaba Cloud): converted to ONNX, quantized to int8.
+- T5 tokenizer vocabulary (Google, Apache 2.0): packed into one file together with the Qwen3 tokenizer.
+- Qwen-Image VAE encoder (Apache 2.0, Copyright 2024 Alibaba Cloud): encoder only, converted to ONNX.
+
+THE WEIGHTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHORS OF THIS DISTRIBUTION, CIRCLESTONE LABS LLC, NVIDIA CORPORATION OR THE OTHER LICENSORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THEIR USE.

@@ -1,0 +1,6 @@
+<!-- 그려지는 중인 액자: 화면의 진행 표시와 같은 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#545B69" android:strokeWidth="5" android:pathData="M36,36h36v36h-36z" />
+    <path android:strokeColor="#7AA2F7" android:strokeWidth="5" android:strokeLineCap="square" android:pathData="M36,36h36v36h-14" />
+</vector>

@@ -1,0 +1,103 @@
+package app.anima.phone.backend
+
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ModelStoreTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private val files = mapOf("a.bin" to ByteArray(3_000_000) { (it * 31).toByte() }, "t/b.bin" to ByteArray(500) { it.toByte() })
+    private val manifest = files.map { (path, bytes) -> ModelStore.Entry(sha(bytes), bytes.size.toLong(), path) }
+    private val dir by lazy { File(temp.root, "models") }
+    private val store get() = ModelStore(dir, manifest) // 매번 새로 만들어 디스크에 남은 것만 본다
+
+    private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+    private fun sources(f: Map<String, ByteArray> = files) = f.mapValues { (_, b) -> ModelStore.Source(b.size.toLong()) { ByteArrayInputStream(b) } }
+    private fun import(s: Map<String, ModelStore.Source> = sources()) = runBlocking { store.import { s }.toList() }
+    private fun missing() = store.missing().map { it.path }
+    private fun parts() = dir.walk().filter { it.name.endsWith(".part") }.toList()
+
+    @Test fun 처음부터_끝까지() {
+        assertEquals(listOf("a.bin", "t/b.bin"), missing())
+        val events = import()
+        assertEquals(ImportEvent.Done, events.last())
+        assertEquals(ImportEvent.Progress(3_000_500, 3_000_500), events[events.size - 2])
+        files.forEach { (path, bytes) -> assertArrayEquals(bytes, File(dir, path).readBytes()) }
+        assertEquals(emptyList<String>(), missing())
+        assertEquals(emptyList<File>(), parts())
+        assertEquals("다 있으면 폴더를 보지도 않는다", listOf(ImportEvent.Progress(0, 0), ImportEvent.Done), runBlocking { store.import { error("보면 안 된다") }.toList() })
+    }
+
+    @Test fun 크기만_같은_다른_판은_없는_것으로_친다() {
+        import()
+        val next = files + ("a.bin" to files.getValue("a.bin").copyOf().also { it[7]++ })
+        val updated = ModelStore(dir, next.map { (p, b) -> ModelStore.Entry(sha(b), b.size.toLong(), p) })
+        assertEquals(listOf("a.bin"), updated.missing().map { it.path })
+        assertEquals(ImportEvent.Done, runBlocking { updated.import { sources(next) }.toList() }.last())
+        assertArrayEquals(next.getValue("a.bin"), File(dir, "a.bin").readBytes())
+    }
+
+    @Test fun 확인하지_않은_파일이나_잘린_파일은_없는_것으로_친다() {
+        dir.mkdirs()
+        File(dir, "a.bin").writeBytes(files.getValue("a.bin"))
+        assertEquals(listOf("a.bin", "t/b.bin"), missing())
+        import()
+        File(dir, "a.bin").writeBytes(ByteArray(10))
+        assertEquals(listOf("a.bin"), missing())
+    }
+
+    @Test fun 폴더가_틀리면_손대지_않는다() {
+        import()
+        File(dir, "t/b.bin").delete()
+        assertTrue((import(sources(files - "t/b.bin")).last() as ImportEvent.Failed).message.contains("t/b.bin"))
+        assertTrue((import(sources(files + ("t/b.bin" to ByteArray(3)))).last() as ImportEvent.Failed).message.contains("크기"))
+        assertEquals(listOf("t/b.bin"), missing())
+    }
+
+    @Test fun 손상된_파일은_남기지_않고_끝난_것은_이어서_쓴다() {
+        val bad = files + ("t/b.bin" to ByteArray(500))
+        assertTrue((import(sources(bad)).last() as ImportEvent.Failed).message.contains("손상"))
+        assertEquals(listOf("t/b.bin"), missing())
+        assertEquals(false, File(dir, "t/b.bin").exists())
+        assertEquals(emptyList<File>(), parts())
+        assertEquals(ImportEvent.Progress(0, 500), import().first())
+        assertEquals(emptyList<String>(), missing())
+    }
+
+    @Test fun 읽다가_끊기면_알리고_찌꺼기를_지운다() {
+        val broken = sources() + ("a.bin" to ModelStore.Source(3_000_000) { throw IOException("끊김") })
+        assertTrue((import(broken).last() as ImportEvent.Failed).message.contains("끊김"))
+        assertEquals(emptyList<File>(), parts())
+        assertEquals(listOf("a.bin", "t/b.bin"), missing())
+    }
+
+    // 여러 판: 0.2판의 파일은 맨 위에, 다른 판은 자기 폴더에 있다
+    private val many = listOf("enc.onnx" to 100, "u0_1024_qnn.bin" to 2000, "sp8_mods.bin" to 30, "refmods_char.bin" to 40, "sp8.txt" to 5, "turbo-v1.1/u0_1024_qnn.bin" to 2100, "turbo-v1.1/final_w.bin" to 60, "turbo-v1.2/u0_1024_qnn.bin" to 2200)
+        .associate { (path, size) -> path to ByteArray(size) { (it + size).toByte() } }
+    private val manyStore get() = ModelStore(dir, many.map { (p, b) -> ModelStore.Entry(sha(b), b.size.toLong(), p) })
+
+    @Test fun 판마다_필요한_것만_넣고_지운다() = runBlocking {
+        assertEquals(listOf("turbo-v0.2", "turbo-v1.1", "turbo-v1.2"), manyStore.models)
+        assertEquals("같이 쓰는 105 + 자기 것", listOf(2175L, 2265L, 2305L), manyStore.models.map { manyStore.totalBytes(it) })
+        assertEquals(listOf(2070L, 2160L, 2200L), manyStore.models.map { manyStore.ownBytes(it) })
+        assertEquals(ImportEvent.Done, manyStore.import("turbo-v1.1") { sources(many) }.toList().last())
+        assertEquals("0.2판에는 자기 것만 남는다", 2070L, manyStore.missing("turbo-v0.2").sumOf { it.size })
+        assertEquals(emptyList<ModelStore.Entry>(), manyStore.missing("turbo-v1.1"))
+        assertEquals(ImportEvent.Done, manyStore.import { sources(many) }.toList().last())
+        manyStore.delete("turbo-v1.1")
+        assertEquals(emptyList<ModelStore.Entry>(), manyStore.missing())
+        assertEquals("같이 쓰는 파일은 남는다", 2160L, manyStore.missing("turbo-v1.1").sumOf { it.size })
+        manyStore.delete("turbo-v0.2")
+        assertEquals(listOf("enc.onnx", "sp8.txt", "verified.tsv"), dir.walk().filter { it.isFile }.map { it.name }.sorted().toList())
+    }
+}

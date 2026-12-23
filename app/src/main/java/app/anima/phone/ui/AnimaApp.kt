@@ -1,0 +1,75 @@
+package app.anima.phone.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.anima.phone.gen.GenState
+import kotlinx.coroutines.flow.collectLatest
+
+/** 만들기 → 이전 결과 → 한 장 보기, 만들기 → 라이선스 → 전문 */
+@Composable
+fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APPLICATION_KEY])) }) {
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    var licenseFile by rememberSaveable { mutableStateOf<String?>(null) }
+    val entries by vm.history.collectAsStateWithLifecycle()
+    val open = openId?.let { id -> entries.find { it.id == id } }
+    val snackbar = remember { SnackbarHostState() }
+
+    // 그리는 중에 화면이 꺼지면 시스템이 앱을 종료한다. 이전 결과를 보고 있을 때도 켜 둔다.
+    val view = LocalView.current
+    val generating = vm.generation.collectAsStateWithLifecycle().value is GenState.Running
+    DisposableEffect(view, generating) {
+        view.keepScreenOn = generating
+        onDispose { view.keepScreenOn = false }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.suggestions.release() }
+    LaunchedEffect(vm) {
+        vm.messages.collectLatest { snackbar.showSnackbar(it) } // 새 알림이 오면 앞의 것은 바로 내린다
+    }
+    // 앱을 벗어나면 그리다 종료될 수 있으니, 첫 번째 뒤로 가기는 알리기만 하고 그 글이 떠 있는 동안 또 누르면 내보낸다.
+    val warned = snackbar.currentSnackbarData?.visuals?.message == MainViewModel.LEAVE_WARNING
+    BackHandler(generating && !warned, vm::warnLeaving)
+    // 나중에 적은 것이 먼저 받는다. 이전 결과나 라이선스에서 돌아오는 뒤로 가기는 그리는 중에도 막지 않는다.
+    BackHandler(open != null || showHistory) { if (open != null) openId = null else showHistory = false }
+    val leaveLicense = { if (licenseFile != null) licenseFile = null else showLicenses = false }
+    BackHandler(showLicenses, leaveLicense)
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box {
+            when {
+                open != null -> DetailScreen(vm, open, onBack = { openId = null }, onReuse = { openId = null; showHistory = false })
+                showLicenses -> LicenseScreens(vm, licenseFile, onOpen = { licenseFile = it }, onBack = leaveLicense)
+                showHistory -> HistoryScreen(vm, onBack = { showHistory = false }, onOpen = { openId = it.id })
+                else -> MainScreen(vm, onHistory = { showHistory = true }, onLicenses = { showLicenses = true }, onOpen = { openId = it.id })
+            }
+            // 아래 생성 단추를 가리지 않는 높이
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
+        }
+    }
+}

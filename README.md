@@ -1,0 +1,45 @@
+# Anima Phone
+
+[Anima](https://huggingface.co/circlestone-labs/Anima) 2B 모델로 애니메이션풍 그림을 **폰 안에서** 만드는 안드로이드 앱입니다. 계산은 스냅드래곤 NPU로 하고, 프롬프트와 그림을 서버로 보내지 않습니다. 인터넷은 모델을 받을 때만 씁니다.
+
+CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
+
+*An unofficial Android app that runs the Anima 2B image model on-device on the Snapdragon 8 Gen 2 NPU. The app UI is in Korean.*
+
+## 되는 폰
+
+**Snapdragon 8 Gen 2** 폰의 안드로이드 13 이상. Galaxy S23+에서만 시험했습니다. 모델이 이 칩의 NPU에 맞춰 컴파일되어 있어 다른 칩에서는 돌지 않습니다.
+
+## 설치
+
+1. [Releases](../../releases)에서 APK를 받아 설치합니다.
+2. 앱에서 모델을 받습니다. 처음 받는 판은 약 4.3GB, 그다음 판부터는 약 2.1GB입니다. 파일은 [Hugging Face](https://huggingface.co/joykst96/anima-2b-snapdragon-8gen2)에 있습니다.
+
+## 기능
+
+- **모델**: Anima Turbo 0.2, 1.1, 1.2, 1.2b. 8스텝.
+- **크기**: 1024급(약 30초)과 512급(약 16초), 비율 1:1 · 2:3 · 3:2 · 9:16 · 16:9. 시간은 Galaxy S23+에서 잰 값입니다.
+- **부정 프롬프트**: NegPiP 방식.
+- **참조 그림**: SnapRef. 캐릭터, 스타일, 캐릭터+스타일, 두 캐릭터. 3장까지.
+- **LoRA**: Anima 2B용 safetensors 파일을 그대로 넣습니다. adaln 층까지 고치는 LoRA는 아직 못 씁니다.
+- **태그 자동완성**: Danbooru 태그 15만 개를 영어나 한글로 찾습니다.
+- 스텝마다 미리보기, 이전 결과 보기와 다시 쓰기, 갤러리 저장과 공유.
+
+그리는 동안에는 화면을 켜 두어야 합니다. 화면을 끄거나 다른 앱으로 가면 시스템이 앱을 종료할 수 있습니다.
+
+## 직접 빌드하기
+
+준비물과 순서는 [MAINTENANCE.md](MAINTENANCE.md)에 있습니다.
+
+## 라이선스
+
+- **이 저장소의 코드**: MIT. 다른 곳에서 가져온 부분은 [LICENSE](LICENSE)에 적었습니다.
+- **모델과 그 변환본**: [CircleStone Labs Non-Commercial License](https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md). **비상업 용도로만** 쓸 수 있습니다. NVIDIA Open Model License도 적용됩니다. Built on NVIDIA Cosmos.
+- **태그 자료**(`app/src/main/assets/tags.tsv`): 한글화 기여분 CC BY-SA 4.0.
+- **APK에 든 라이브러리**: ONNX Runtime(MIT), Qualcomm AI Engine Direct(Qualcomm 라이선스). 퀄컴 라이브러리는 이 저장소에 없습니다.
+
+전문은 앱의 라이선스 화면과 `app/src/main/assets/licenses/`에 있습니다. 모델 가중치는 이 저장소에 없습니다.
+
+## 고마운 것들
+
+CircleStone Labs · Comfy Org(Anima), NVIDIA(Cosmos), Alibaba(Qwen3, Qwen-Image VAE), [sorryhyun](https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler)(SPEED, 픽셀 디코더), [ArcAnima](https://github.com/ArcAnima/SnapRef)(SnapRef), [hako-mikan](https://github.com/hako-mikan/sd-webui-negpip)(NegPiP), [mengod-hf](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr)(한글 태그), ComfyUI, ONNX Runtime.

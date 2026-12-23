@@ -1,0 +1,3 @@
+# 폰용 실행 파일 빌드. build.sh <이름>...   REL=1이면 앱에 넣는 빠른 수학 옵션(잠재값이 비트까지 같지는 않다 → 동등성 비교는 기본값 -O2끼리)
+[ -n "$REL" ] && OPTF="-O3 -mtune=cortex-x3 -fno-math-errno -fassociative-math -freciprocal-math -fno-signed-zeros -fno-trapping-math"
+cd "$(dirname "$0")/.." || exit 1; NDK=$(ls -d pkg/ndk/android-ndk-* | head -1); BIN=$(ls -d $NDK/toolchains/llvm/prebuilt/*/bin | head -1); for n in "$@"; do $BIN/clang++ --target=aarch64-linux-android31 -march=armv8.2-a+fp16 -std=c++17 ${OPTF:--O2} -Ipkg/ort-android/headers runner/$n.cpp -o runner/$n -Lpkg/ort-android/jni/arm64-v8a -lonnxruntime -static-libstdc++ -Wl,-z,max-page-size=16384 2>&1 | grep -E "error|warning: unused" | head; ls -la runner/$n | cut -c25-; done

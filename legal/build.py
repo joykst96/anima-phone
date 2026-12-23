@@ -1,0 +1,56 @@
+# 라이선스 고지를 앱(assets/licenses)과 허깅페이스 업로드 폴더(work/hf)에 같은 내용으로 만든다. build.py [hf]
+# 원문: legal/src(2026-12-23에 받음). 고지 본문: legal/NOTICE-model.txt. hf를 주면 models.tsv의 파일을 해시로 찾아 하드링크로 모은다
+import hashlib, json, os, pathlib, re, shutil, sys
+import pypdf
+R = pathlib.Path(__file__).resolve().parent.parent; S = R / "legal/src"; A = R / "app/src/main/assets/licenses"
+rd = lambda p: (S / p).read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").strip() + "\n"
+nv = "\n".join(p.extract_text() for p in pypdf.PdfReader(S / "nvidia.pdf").pages)
+nv = re.sub(r"[ \t]+\n", "\n", nv).strip() + "\n"
+assert "Built on NVIDIA Cosmos" in re.sub(r"\s+", " ", nv) and "Licensed by NVIDIA Corporation" in re.sub(r"\s+", " ", nv)
+T = {"circlestone-1.2.txt": rd("anima_LICENSE.md"), "circlestone-1.0.txt": rd("turbolora_LICENSE.md"), "nvidia-open-model.txt": nv, "apache-2.0.txt": rd("snapref_LICENSE"),
+     "snapref-notice.txt": rd("snapref3_NOTICE.txt"), "pixel-decoder-notice.txt": rd("pixel_NOTICE.md"),
+     "speed-mit.txt": rd("speed_LICENSE"), "danbooru-tags-kr.txt": rd("danbooru_tags_kr_LICENSE"), "onnxruntime-mit.txt": rd("ort_LICENSE"), "onnxruntime-third-party.txt": rd("ort_ThirdPartyNotices.txt"), "qualcomm-notice.txt": rd("qnn_NOTICE.txt")}
+notice = (R / "legal/NOTICE-model.txt").read_text(encoding="utf-8")
+CS = "CircleStone 비상업 라이선스"; e = lambda name, by, lic, change, url, *f: dict(name=name, by=by, license=lic, change=change, url=url, files=list(f))
+index = dict(
+    summary="이 앱은 Anima 모델을 고쳐서 쓰는 비공식 앱입니다. CircleStone Labs가 만들거나 승인한 것이 아닙니다. 모델은 비상업 용도로만 쓸 수 있습니다. 만든 그림은 라이선스가 정한 범위에서 상업적으로도 쓸 수 있습니다.",
+    credit="Built on NVIDIA Cosmos", notice="notice.txt",
+    models=[
+        e("Anima base v1.0", "CircleStone Labs", CS + " v1.2, NVIDIA Open Model License", "int8로 줄이고 NPU용으로 변환", "https://huggingface.co/circlestone-labs/Anima", "circlestone-1.2.txt", "nvidia-open-model.txt"),
+        e("Anima Turbo LoRA v0.2", "CircleStone Labs", CS + " v1.0", "Anima에 합침", "https://huggingface.co/circlestone-labs/Anima-Official-LoRAs", "circlestone-1.0.txt"),
+        e("Anima Turbo v1.1, v1.2, v1.2b", "CircleStone Labs", CS + " v1.2, NVIDIA Open Model License", "int8로 줄이고 NPU용으로 변환", "https://huggingface.co/circlestone-labs/Anima", "circlestone-1.2.txt", "nvidia-open-model.txt"),
+        e("Anima Pixel Decoder", "sorryhyun", CS + " v1.2", "NPU용으로 변환", "https://huggingface.co/sorryhyun/anima-pixel-decoder", "pixel-decoder-notice.txt", "circlestone-1.2.txt"),
+        e("SnapRef v3", "ArcAnima", "가중치 " + CS + " v1.2, 코드 Apache 2.0", "합치고 int8로 줄임", "https://github.com/ArcAnima/SnapRef", "snapref-notice.txt", "circlestone-1.2.txt", "apache-2.0.txt"),
+        e("Qwen3-0.6B-Base", "Alibaba Cloud", "Apache 2.0", "ONNX로 변환하고 int8로 줄임", "https://huggingface.co/Qwen/Qwen3-0.6B-Base", "apache-2.0.txt"),
+        e("T5 토크나이저", "Google", "Apache 2.0", "낱말 표를 한 파일로 묶음", "https://huggingface.co/google-t5/t5-base", "apache-2.0.txt"),
+        e("Qwen-Image VAE", "Alibaba Cloud", "Apache 2.0", "인코더만 ONNX로 변환", "https://huggingface.co/Qwen/Qwen-Image", "apache-2.0.txt")],
+    software=[
+        e("ONNX Runtime", "Microsoft", "MIT", "", "https://github.com/microsoft/onnxruntime", "onnxruntime-mit.txt", "onnxruntime-third-party.txt"),
+        e("Qualcomm AI Engine Direct", "Qualcomm Technologies, Inc.", "Qualcomm 독점 라이선스", "", "https://www.qualcomm.com/developer/software/qualcomm-ai-engine-direct-sdk", "qualcomm-notice.txt"),
+        e("Android Jetpack (Compose 등)", "The Android Open Source Project", "Apache 2.0", "", "https://developer.android.com/jetpack", "apache-2.0.txt"),
+        e("SPEED(ComfyUI-Spectrum-KSampler, ComfyUI-SPEED)", "sorryhyun, A. Izzuddin Al Faruq", "MIT", "C++로 옮김", "https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler", "speed-mit.txt"),
+        e("danbooru-tags-kr (태그 자동완성 자료)", "mengod-hf", "한글화 기여분 CC BY-SA 4.0", "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)", "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr", "danbooru-tags-kr.txt"),
+        e("Kotlin, kotlinx.coroutines", "JetBrains", "Apache 2.0", "", "https://github.com/Kotlin", "apache-2.0.txt")],
+    thanks=[dict(name="NegPiP", by="hako-mikan", text="부정 프롬프트 방식의 아이디어", url="https://github.com/hako-mikan/sd-webui-negpip")])
+titles = {"notice.txt": "모델 고지", "circlestone-1.2.txt": "CircleStone Labs Non-Commercial License v1.2", "circlestone-1.0.txt": "CircleStone Labs Non-Commercial License v1.0", "nvidia-open-model.txt": "NVIDIA Open Model License Agreement",
+          "apache-2.0.txt": "Apache License 2.0", "snapref-notice.txt": "SnapRef v3 NOTICE", "pixel-decoder-notice.txt": "Anima Pixel Decoder NOTICE", "speed-mit.txt": "SPEED License (MIT)", "danbooru-tags-kr.txt": "danbooru-tags-kr License and Attribution", "onnxruntime-mit.txt": "ONNX Runtime License (MIT)", "onnxruntime-third-party.txt": "ONNX Runtime Third Party Notices", "qualcomm-notice.txt": "Qualcomm NOTICE"}
+used = {"notice.txt"} | {f for g in ("models", "software") for x in index[g] for f in x["files"]}; assert used == set(titles) == set(T) | {"notice.txt"}
+index["titles"] = titles
+shutil.rmtree(A, ignore_errors=True); A.mkdir(parents=True); w = lambda p, t: p.write_text(t, encoding="utf-8", newline="\n")
+for k, v in {**T, "notice.txt": notice}.items(): w(A / k, v)
+w(A / "index.json", json.dumps(index, ensure_ascii=False, indent=1) + "\n"); print("앱:", len(list(A.iterdir())), "개,", sum(f.stat().st_size for f in A.iterdir()) // 1024, "KB")
+if sys.argv[1:] == ["hf"]:
+    H = R / "work/hf"; shutil.rmtree(H, ignore_errors=True); H.mkdir(parents=True); by = {}
+    for d in ("work", "text"):
+        for f in (R / d).rglob("*"):
+            if f.is_file() and "hf" not in f.parts: by.setdefault(f.stat().st_size, []).append(f)
+    sha = lambda f: hashlib.file_digest(open(f, "rb"), "sha256").hexdigest(); bad = []
+    for h, n, p in (l.split("\t") for l in (R / "app/src/main/assets/models.tsv").read_text().split("\n") if l):
+        f = next((c for c in by.get(int(n), []) if sha(c) == h), None)
+        if not f: bad.append(p); continue
+        (H / p).parent.mkdir(exist_ok=True); os.link(f, H / p)
+    print("PC에 없는 파일:", bad)
+    w(H / "NOTICE.txt", notice); w(H / "LICENSE.md", T["circlestone-1.2.txt"]); (H / "licenses").mkdir()
+    for k in ("circlestone-1.0.txt", "nvidia-open-model.txt", "apache-2.0.txt", "snapref-notice.txt", "pixel-decoder-notice.txt"): w(H / "licenses" / k, T[k])
+    w(H / "README.md", (R / "legal/README-hf.md").read_text(encoding="utf-8"))
+    print("HF:", sum(1 for f in H.rglob("*") if f.is_file()), "개,", round(sum(f.stat().st_size for f in H.rglob("*") if f.is_file()) / 1e9, 2), "GB")

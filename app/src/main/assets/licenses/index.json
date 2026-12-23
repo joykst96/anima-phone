@@ -1,0 +1,177 @@
+{
+ "summary": "이 앱은 Anima 모델을 고쳐서 쓰는 비공식 앱입니다. CircleStone Labs가 만들거나 승인한 것이 아닙니다. 모델은 비상업 용도로만 쓸 수 있습니다. 만든 그림은 라이선스가 정한 범위에서 상업적으로도 쓸 수 있습니다.",
+ "credit": "Built on NVIDIA Cosmos",
+ "notice": "notice.txt",
+ "models": [
+  {
+   "name": "Anima base v1.0",
+   "by": "CircleStone Labs",
+   "license": "CircleStone 비상업 라이선스 v1.2, NVIDIA Open Model License",
+   "change": "int8로 줄이고 NPU용으로 변환",
+   "url": "https://huggingface.co/circlestone-labs/Anima",
+   "files": [
+    "circlestone-1.2.txt",
+    "nvidia-open-model.txt"
+   ]
+  },
+  {
+   "name": "Anima Turbo LoRA v0.2",
+   "by": "CircleStone Labs",
+   "license": "CircleStone 비상업 라이선스 v1.0",
+   "change": "Anima에 합침",
+   "url": "https://huggingface.co/circlestone-labs/Anima-Official-LoRAs",
+   "files": [
+    "circlestone-1.0.txt"
+   ]
+  },
+  {
+   "name": "Anima Turbo v1.1, v1.2, v1.2b",
+   "by": "CircleStone Labs",
+   "license": "CircleStone 비상업 라이선스 v1.2, NVIDIA Open Model License",
+   "change": "int8로 줄이고 NPU용으로 변환",
+   "url": "https://huggingface.co/circlestone-labs/Anima",
+   "files": [
+    "circlestone-1.2.txt",
+    "nvidia-open-model.txt"
+   ]
+  },
+  {
+   "name": "Anima Pixel Decoder",
+   "by": "sorryhyun",
+   "license": "CircleStone 비상업 라이선스 v1.2",
+   "change": "NPU용으로 변환",
+   "url": "https://huggingface.co/sorryhyun/anima-pixel-decoder",
+   "files": [
+    "pixel-decoder-notice.txt",
+    "circlestone-1.2.txt"
+   ]
+  },
+  {
+   "name": "SnapRef v3",
+   "by": "ArcAnima",
+   "license": "가중치 CircleStone 비상업 라이선스 v1.2, 코드 Apache 2.0",
+   "change": "합치고 int8로 줄임",
+   "url": "https://github.com/ArcAnima/SnapRef",
+   "files": [
+    "snapref-notice.txt",
+    "circlestone-1.2.txt",
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "Qwen3-0.6B-Base",
+   "by": "Alibaba Cloud",
+   "license": "Apache 2.0",
+   "change": "ONNX로 변환하고 int8로 줄임",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "T5 토크나이저",
+   "by": "Google",
+   "license": "Apache 2.0",
+   "change": "낱말 표를 한 파일로 묶음",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "Qwen-Image VAE",
+   "by": "Alibaba Cloud",
+   "license": "Apache 2.0",
+   "change": "인코더만 ONNX로 변환",
+   "url": "https://huggingface.co/Qwen/Qwen-Image",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  }
+ ],
+ "software": [
+  {
+   "name": "ONNX Runtime",
+   "by": "Microsoft",
+   "license": "MIT",
+   "change": "",
+   "url": "https://github.com/microsoft/onnxruntime",
+   "files": [
+    "onnxruntime-mit.txt",
+    "onnxruntime-third-party.txt"
+   ]
+  },
+  {
+   "name": "Qualcomm AI Engine Direct",
+   "by": "Qualcomm Technologies, Inc.",
+   "license": "Qualcomm 독점 라이선스",
+   "change": "",
+   "url": "https://www.qualcomm.com/developer/software/qualcomm-ai-engine-direct-sdk",
+   "files": [
+    "qualcomm-notice.txt"
+   ]
+  },
+  {
+   "name": "Android Jetpack (Compose 등)",
+   "by": "The Android Open Source Project",
+   "license": "Apache 2.0",
+   "change": "",
+   "url": "https://developer.android.com/jetpack",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "SPEED(ComfyUI-Spectrum-KSampler, ComfyUI-SPEED)",
+   "by": "sorryhyun, A. Izzuddin Al Faruq",
+   "license": "MIT",
+   "change": "C++로 옮김",
+   "url": "https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler",
+   "files": [
+    "speed-mit.txt"
+   ]
+  },
+  {
+   "name": "danbooru-tags-kr (태그 자동완성 자료)",
+   "by": "mengod-hf",
+   "license": "한글화 기여분 CC BY-SA 4.0",
+   "change": "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)",
+   "url": "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr",
+   "files": [
+    "danbooru-tags-kr.txt"
+   ]
+  },
+  {
+   "name": "Kotlin, kotlinx.coroutines",
+   "by": "JetBrains",
+   "license": "Apache 2.0",
+   "change": "",
+   "url": "https://github.com/Kotlin",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  }
+ ],
+ "thanks": [
+  {
+   "name": "NegPiP",
+   "by": "hako-mikan",
+   "text": "부정 프롬프트 방식의 아이디어",
+   "url": "https://github.com/hako-mikan/sd-webui-negpip"
+  }
+ ],
+ "titles": {
+  "notice.txt": "모델 고지",
+  "circlestone-1.2.txt": "CircleStone Labs Non-Commercial License v1.2",
+  "circlestone-1.0.txt": "CircleStone Labs Non-Commercial License v1.0",
+  "nvidia-open-model.txt": "NVIDIA Open Model License Agreement",
+  "apache-2.0.txt": "Apache License 2.0",
+  "snapref-notice.txt": "SnapRef v3 NOTICE",
+  "pixel-decoder-notice.txt": "Anima Pixel Decoder NOTICE",
+  "speed-mit.txt": "SPEED License (MIT)",
+  "danbooru-tags-kr.txt": "danbooru-tags-kr License and Attribution",
+  "onnxruntime-mit.txt": "ONNX Runtime License (MIT)",
+  "onnxruntime-third-party.txt": "ONNX Runtime Third Party Notices",
+  "qualcomm-notice.txt": "Qualcomm NOTICE"
+ }
+}

@@ -1,0 +1,150 @@
+package app.anima.phone.data
+
+import android.content.res.AssetManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** 자동완성 후보 하나. [keywords]는 한글 별명, [count]는 Danbooru에서 쓰인 수 */
+data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: List<String>) {
+    enum class Kind(val label: String) { GENERAL("일반"), ARTIST("작가"), WORK("작품"), CHARACTER("캐릭터"), META("메타") }
+
+    /** 프롬프트에 넣을 글. Anima는 작가 앞에 @가 있어야 하고, 이름의 괄호는 가중치 문법과 헷갈리지 않게 \를 붙인다. */
+    val text get() = (if (kind == Kind.ARTIST) "@" else "") + name.replace("(", "\\(").replace(")", "\\)")
+}
+
+/**
+ * assets/tags.tsv(uni/tags.py가 만든다, 많이 쓰인 순)에서 찾는다. 검색은 폰 안에서만 한다.
+ * 줄마다 객체를 만들면 그림 만들 메모리를 수십 MB 차지하므로, 파일 그대로(약 10MB) 두고 훑는다.
+ */
+class TagIndex(private val data: ByteArray) {
+    /** 영어는 태그의 앞부분, 한글은 별명으로 찾는다. 똑같은 것, 앞부분이 맞는 것, 들어 있는 것 순이고 그 안에서는 많이 쓰인 순이다. 맨 앞이 @면 작가만 찾는다. */
+    fun search(query: String, limit: Int = LIMIT, check: () -> Unit = {}): List<Tag> {
+        val artist = query.trimStart().startsWith("@")
+        val q = query.trim().removePrefix("@").replace("\\", "").replace('_', ' ').lowercase().trim()
+        val hangul = q.any { it in '가'..'힣' }
+        if (q.isEmpty() || hangul && q.length < 2) return emptyList()
+        val key = q.toByteArray()
+        val same = ArrayList<Tag>()
+        val first = ArrayList<Tag>()
+        val second = ArrayList<Tag>()
+        fun ArrayList<Tag>.put(from: Int, end: Int) {
+            if (size < limit) add(read(from, end))
+        }
+        var from = 0
+        var row = 0
+        while (from < data.size && same.size < limit) {
+            if (row++ % 4096 == 0) check()
+            val tab = next(TAB, from)
+            val end = next(NEWLINE, tab)
+            if (!artist || data[tab + 1] == ARTIST_CODE) {
+                if (!hangul) {
+                    if (startsWith(key, from, tab)) (if (tab - from == key.size) same else first).put(from, end)
+                } else {
+                    // 별명은 ", "로 나뉜다. 한 태그에서 가장 잘 맞는 별명을 친다
+                    val words = next(TAB, next(TAB, tab + 1) + 1) + 1
+                    var at = find(key, words, end)
+                    var best = 0
+                    while (at >= 0 && best < 3) {
+                        val after = at + key.size
+                        val head = at == words || data[at - 1] == SPACE && data[at - 2] == COMMA
+                        best = maxOf(best, if (!head) 1 else if (after == end || data[after] == COMMA) 3 else 2)
+                        at = find(key, after, end)
+                    }
+                    if (best > 0) (if (best == 3) same else if (best == 2) first else second).put(from, end)
+                }
+            }
+            from = end + 1
+        }
+        return (same + first + second).take(limit)
+    }
+
+    private fun next(byte: Byte, from: Int): Int {
+        var i = from
+        while (i < data.size && data[i] != byte) i++
+        return i
+    }
+
+    private fun lower(b: Byte) = if (b in 65..90) (b + 32).toByte() else b
+
+    private fun startsWith(key: ByteArray, from: Int, end: Int): Boolean {
+        if (end - from < key.size) return false
+        for (i in key.indices) if (lower(data[from + i]) != key[i]) return false
+        return true
+    }
+
+    private fun find(key: ByteArray, from: Int, end: Int): Int = (from..end - key.size).firstOrNull { startsWith(key, it, end) } ?: -1
+
+    private fun read(from: Int, end: Int): Tag {
+        val (name, kind, count, keywords) = String(data, from, end - from, Charsets.UTF_8).split('\t')
+        return Tag(name, KINDS[kind] ?: Tag.Kind.GENERAL, count.toInt(), keywords.split(", ").filter { it.isNotEmpty() })
+    }
+
+    private companion object {
+        const val LIMIT = 30
+        const val TAB = '\t'.code.toByte()
+        const val NEWLINE = '\n'.code.toByte()
+        const val SPACE = ' '.code.toByte()
+        const val COMMA = ','.code.toByte()
+        const val ARTIST_CODE = '1'.code.toByte()
+        val KINDS = mapOf("1" to Tag.Kind.ARTIST, "3" to Tag.Kind.WORK, "4" to Tag.Kind.CHARACTER, "5" to Tag.Kind.META)
+    }
+}
+
+/** 처음 찾을 때 읽어 두고, 글을 다 쓰면 [release]로 놓는다. */
+class TagStore(private val assets: AssetManager) {
+    private val lock = Mutex()
+    private var index: TagIndex? = null
+
+    /** 자료를 읽지 못하면 후보가 없는 것으로 한다. 글쓰기를 막지 않는다. */
+    suspend fun search(query: String): List<Tag> = withContext(Dispatchers.Default) {
+        try {
+            val found = lock.withLock { index ?: TagIndex(assets.open("tags.tsv").use { it.readBytes() }).also { index = it } }
+            found.search(query) { ensureActive() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun release() = lock.withLock { index = null }
+}
+
+/** 프롬프트 [text]의 [caret] 자리에서 쓰고 있는 낱말. 쉼표와 줄바꿈으로 나누고, 가중치 문법 "(태그:1.2)"의 괄호와 숫자는 뺀다. */
+data class TagSlot(val start: Int, val end: Int, val query: String) {
+    companion object {
+        private val HEAD = Regex("""^(?:\s|(?<!\\)\()*""")
+        private val TAIL = Regex("""(?::[+-]?\d*\.?\d*)?(?:\s|(?<!\\)\))*$""")
+
+        /** 커서가 낱말 밖(가중치 숫자 등)에 있거나 쓴 것이 없으면 null */
+        fun at(text: String, caret: Int): TagSlot? {
+            fun edge(c: Char) = c == ',' || c == '\n'
+            val from = (caret - 1 downTo 0).firstOrNull { edge(text[it]) }?.plus(1) ?: 0
+            val to = (caret until text.length).firstOrNull { edge(text[it]) } ?: text.length
+            val part = text.substring(from, to)
+            val head = HEAD.find(part)!!.value.length
+            val word = part.substring(head)
+            val tail = TAIL.find(word)!!.value.length
+            val start = from + head
+            val end = start + word.length - tail
+            // "long " 처럼 뒤에 띄어쓰기만 더 쳤을 때는 아직 쓰는 중이다
+            if (start == end || caret < start || caret > end && text.substring(end, caret).isNotBlank()) return null
+            return TagSlot(start, end, text.substring(start, end))
+        }
+
+        /** [slot]을 [tag]로 바꾼 글과 새 커서 자리. 뒤에 쉼표가 없으면 ", "를 붙이되, 가중치 괄호 안에서는 붙이지 않는다. */
+        fun put(text: String, slot: TagSlot, tag: Tag): Pair<String, Int> {
+            val rest = text.substring(slot.end).trimStart(' ')
+            val open = rest.startsWith(")") || rest.startsWith(":")
+            val after = if (rest.startsWith(",") || open) rest else ", $rest"
+            // 작가 이름을 @까지 친 경우 @도 낱말에 들어 있으므로 겹치지 않는다
+            val head = text.substring(0, slot.start) + tag.text
+            val caret = head.length + if (open) 0 else minOf(2, after.length)
+            return head + after to caret
+        }
+    }
+}

@@ -1,0 +1,103 @@
+# 빌드와 구조
+
+- [준비](#준비) · [빌드](#빌드) · [자주 막히는 곳](#자주-막히는-곳) · [폴더](#폴더) · [모델 파일](#모델-파일) · [태그 자료와 라이선스 고지](#태그-자료와-라이선스-고지)
+
+Windows 11에서 빌드하고 확인했습니다. 다른 운영체제에서는 해 보지 않았습니다.
+
+## 준비
+
+### 1. 도구
+
+- **JDK 17**. `JAVA_HOME`이 가리키게 합니다.
+- **Android SDK**: Platform 35, Build-Tools 35.0.0. Android Studio의 SDK Manager에서 받습니다.
+- **bash**: 엔진을 빌드하는 스크립트에 씁니다. Windows에서는 Git Bash면 됩니다.
+
+Gradle은 따로 깔지 않아도 됩니다. `gradlew`가 8.13을 받습니다.
+
+### 2. SDK 위치
+
+`app/local.properties` 파일을 만들고 한 줄을 적습니다. Windows에서는 역슬래시 대신 `/`를 쓰면 됩니다.
+
+```properties
+sdk.dir=C:/Users/이름/AppData/Local/Android/Sdk
+```
+
+### 3. 라이브러리와 NDK
+
+저장소 맨 위에 `pkg/` 폴더를 만들고 아래 세 가지를 풉니다. `.aar`은 zip 파일이라 그대로 압축을 풀면 됩니다. `pkg/`는 git에서 빠집니다.
+
+| 받을 것 | 크기 | 풀 곳 |
+|---|---|---|
+| [onnxruntime-android-qnn 1.29.0](https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android-qnn/1.29.0/onnxruntime-android-qnn-1.29.0.aar) | 9MB | `pkg/ort-android/` |
+| [qnn-runtime 2.53.0](https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/2.53.0/qnn-runtime-2.53.0.aar) | 84MB | `pkg/qnn-runtime-2.53/` |
+| [Android NDK r27c](https://github.com/android/ndk/releases/tag/r27c) | 780MB | `pkg/ndk/` |
+
+qnn-runtime은 퀄컴의 라이선스를 따릅니다. 쓰기 전에 안에 든 `LICENSE.pdf`를 읽으세요. 라이브러리만 따로 배포하는 것은 허락되지 않습니다.
+
+풀고 나면 이 파일들이 있어야 합니다.
+
+```
+pkg/ort-android/headers/onnxruntime_cxx_api.h
+pkg/ort-android/jni/arm64-v8a/libonnxruntime.so
+pkg/qnn-runtime-2.53/jni/arm64-v8a/libQnnHtp.so
+pkg/ndk/android-ndk-r27c/toolchains/
+```
+
+## 빌드
+
+저장소 맨 위에서 엔진을 먼저 만들고, 그다음에 앱을 만듭니다. 앱 빌드가 엔진과 라이브러리를 모아 APK에 넣습니다.
+
+```sh
+REL=1 bash runner/build.sh engine
+cd app
+./gradlew assembleRelease
+```
+
+APK는 `app/build/outputs/apk/release/anima-phone-release.apk`에 생깁니다. 폰에 설치하려면:
+
+```sh
+adb install -r build/outputs/apk/release/anima-phone-release.apk
+```
+
+시험과 검사:
+
+```sh
+./gradlew testDebugUnitTest lintDebug
+```
+
+- 릴리즈 빌드도 그 PC의 디버그 키로 서명합니다.
+- `REL=1`은 빠른 수학 옵션입니다. 결과가 기본값(`-O2`)과 비트까지 같지는 않습니다. 엔진을 고치고 전과 비교할 때는 두 쪽을 같은 옵션으로 빌드하세요.
+
+## 자주 막히는 곳
+
+- **앱은 빌드됐는데 생성이 안 된다**: 엔진이나 `pkg/`의 라이브러리가 없어도 앱 빌드는 멈추지 않고 경고만 냅니다. APK의 `lib/arm64-v8a/`에 `libanima_engine.so`, `libonnxruntime.so`, `libQnn*.so` 네 개가 있는지 보세요.
+- **"앱이 설치되지 않음" 또는 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: 다른 키로 서명한 앱이 이미 깔려 있습니다. Releases의 APK와 직접 빌드한 APK도 키가 다릅니다. 지우고 설치해야 하고, 그러면 받은 모델도 지워집니다.
+- **NPU가 없는 기기에서 화면만 보고 싶다**: `BackendProvider.kt`에서 `FakeBackend`를 고릅니다. 디버그 빌드에서만 됩니다.
+
+## 폴더
+
+- `app/` 안드로이드 앱(Kotlin, Compose)
+  - `backend/` 엔진 실행, 모델 받기와 검사
+  - `ui/` 화면
+  - `gen/` 생성과 받기의 흐름, 포그라운드 서비스
+  - `data/` 저장, 태그 검색, 라이선스 자료
+- `runner/` 그림 한 장을 만드는 엔진(C++ 실행 파일). 앱이 그림마다 새로 띄우고 표준 입출력으로 이야기합니다. 형식은 `engine.cpp` 첫머리에 있습니다.
+- `legal/` 앱에 넣는 라이선스 고지와 그것을 만드는 스크립트
+- `uni/tags.py` 태그 자료 변환
+
+디버그 빌드의 `ProbeActivity`는 adb에서 엔진과 모델 받기를 시험하는 화면입니다. 릴리즈 빌드에는 없습니다.
+
+주석에 나오는 `uni/`, `text/`의 다른 스크립트는 모델을 변환하고 시험할 때 쓴 것으로, 이 저장소에는 없습니다.
+
+## 모델 파일
+
+- 앱은 `assets/model_source.txt`의 주소에서 받고, `assets/models.tsv`의 크기와 SHA-256으로 검사합니다.
+- 주소에 커밋이 적혀 있어, 모델 저장소를 고쳐도 이미 나간 앱은 자기에게 맞는 파일을 받습니다. 모델을 바꾸면 두 파일을 함께 고쳐야 합니다.
+- 받은 파일은 앱의 `files/models`에 있습니다. 앱을 지우면 함께 지워집니다.
+
+## 태그 자료와 라이선스 고지
+
+만들어진 결과가 저장소에 있으니, 내용을 바꿀 때만 필요합니다.
+
+- `uni/tags.py`: [danbooru-tags-kr](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr)의 CSV를 `assets/tags.tsv`로 바꿉니다. `python uni/tags.py 원본.csv`
+- `legal/build.py`: `legal/src/`의 원문으로 `assets/licenses/`를 만듭니다. 라이브러리나 자료를 더하면 여기에도 적습니다.

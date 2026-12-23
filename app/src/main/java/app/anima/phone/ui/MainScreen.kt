@@ -1,0 +1,778 @@
+package app.anima.phone.ui
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.net.Uri
+import android.util.Size
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.anima.phone.R
+import app.anima.phone.backend.Capabilities
+import app.anima.phone.backend.ErrorCode
+import app.anima.phone.backend.FakeScenario
+import app.anima.phone.backend.RefMode
+import app.anima.phone.backend.Reference
+import app.anima.phone.backend.SizeOption
+import app.anima.phone.data.Draft
+import app.anima.phone.data.HistoryEntry
+import app.anima.phone.data.LoraItem
+import app.anima.phone.data.ResultInfo
+import app.anima.phone.gen.Connection
+import app.anima.phone.gen.GenJob
+import app.anima.phone.gen.GenState
+import app.anima.phone.gen.ImportState
+import java.io.File
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onLicenses: () -> Unit, onOpen: (HistoryEntry) -> Unit) {
+    val capsState by vm.caps.collectAsStateWithLifecycle()
+    val draft by vm.draft.collectAsStateWithLifecycle()
+    val generation by vm.generation.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+    val caps = (capsState as? CapsState.Ready)?.caps
+    val running = generation as? GenState.Running
+    val failed = generation is GenState.Failed || generation is GenState.Interrupted
+    val models by vm.models.collectAsStateWithLifecycle()
+    val importing = models as? ImportState.Running
+    val askNotification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val pickModels = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) {
+            vm.importModels(folder)
+            askNotification.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val unfinished by vm.unfinished.collectAsStateWithLifecycle()
+    val askMetered by vm.askMetered.collectAsStateWithLifecycle()
+    // 폴더에서 넣을 때처럼, 권한을 묻는 동안에도 받기는 이어진다.
+    val download = { allowMetered: Boolean ->
+        if (vm.download(allowMetered)) askNotification.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    val model = caps?.chosen(draft)
+    val resumable = model?.leftOf(unfinished)
+    val left = resumable ?: model?.missingBytes ?: 0
+    val offer = DownloadOffer(
+        if (resumable != null) "이어 받기 (남은 ${fileSize(left)})" else "모델 받기 (${fileSize(left)})", { download(false) }, onLicenses,
+    )
+    val problem = problemOf(vm, capsState, draft, generation, models, offer, resumable != null) { pickModels.launch(null) }
+    askMetered?.let { MeteredDialog(it, left, onAccept = { download(true) }, onDecline = vm::declineMetered) }
+    val latest = history.firstOrNull()
+    val typing = WindowInsets.isImeVisible
+
+    // 완성된 파일을 읽는 잠깐 동안만 쓴다. 다 읽거나 완성이 아니면 놓는다.
+    var lastPreview by remember { mutableStateOf<Bitmap?>(null) }
+    val preview = running?.progress?.preview
+    val done = generation is GenState.Done
+    LaunchedEffect(preview, done) { if (!done) lastPreview = preview }
+    val scroll = rememberScrollState()
+
+    // 아래쪽 설정을 만지다 생성을 눌러도 진행 상황이 보이게 위로 올린다.
+    LaunchedEffect(running != null, failed) {
+        if (generation !is GenState.Idle) scroll.animateScrollTo(0)
+    }
+
+    Column(Modifier.imePadding()) {
+        TopBar(
+            "Anima",
+            tag = { if (vm.isFake) FakeTag(vm) },
+            action = {
+                TextAction("이전 결과", onHistory)
+                IconButton(onLicenses, Modifier.testTag("openLicenses")) {
+                    Icon(painterResource(R.drawable.ic_info), "라이선스", tint = MaterialTheme.colorScheme.primary)
+                }
+            },
+        )
+        Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp)) {
+            when {
+                running != null -> {
+                    val size = running.job.request.size
+                    CanvasFrame(size.width.toFloat() / size.height) { ProgressCanvas(running) }
+                    Text(
+                        "그리는 동안 화면을 켜 두세요. 화면을 끄거나 다른 앱으로 가면 중단될 수 있습니다.", Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    RowDivider()
+                }
+                importing != null && typing -> CollapsedCanvas(null, "${importTitle(importing)} ${importLabel(importing)}")
+                importing != null -> {
+                    val label = caps?.choices?.find { it.id == importing.modelId }?.label.orEmpty()
+                    CanvasFrame(1f) { ImportCanvas(importing, label, vm::cancelImport) }
+                    Text(
+                        if (importing.downloading) "화면을 끄거나 다른 앱을 써도 계속 받습니다. 멈춰도 받은 만큼은 남습니다."
+                        else "다른 앱을 써도 계속 넣습니다.",
+                        Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    RowDivider()
+                }
+                typing && problem != null -> CollapsedCanvas(
+                    null, problem.title, if (problem.optional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                )
+                typing && latest != null -> CollapsedCanvas(vm.thumbFile(latest), "방금 결과")
+                typing -> Unit
+                problem != null -> {
+                    // 아무 판도 없으면 아래 설정의 '모델' 대신 여기서 고른다.
+                    val picker: (@Composable () -> Unit)? =
+                        if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({ ModelPicker(vm, caps, draft) }) else null
+                    CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true) {
+                        ProblemCanvas(
+                            problem.title, problem.advice, problem.detail, problem.download, problem.onPickModels, problem.onRecheck,
+                            picker, problem.optional,
+                        )
+                    }
+                }
+                models is ImportState.Done ->
+                    CanvasFrame(1f, outlined = true) { ImportedCanvas((models as ImportState.Done).downloaded, vm::dismissImport) }
+                latest != null -> {
+                    CanvasFrame(latest.width.toFloat() / latest.height) {
+                        ResultCanvas(vm.imageFile(latest), latest.info.prompt, lastPreview.takeIf { done }, { lastPreview = null }) { onOpen(latest) }
+                    }
+                    ResultActions(vm, latest) {
+                        TextAction("이 시드로 고정", { vm.fixSeed(latest.info.seed) })
+                        RowValue("${latest.info.timings.values.sum() / 1000}초")
+                    }
+                    if (latest.info.promptCut) CutNotice(latest.info)
+                }
+                // 고른 비율을 따르면 비율을 누를 때마다 아래 설정이 밀린다.
+                else -> CanvasFrame(1f, outlined = true) { EmptyCanvas() }
+            }
+            when {
+                running != null -> RunningSummary(running.job)
+                caps != null -> Form(vm, caps, draft, typing) {
+                    if (caps.modelReady && caps.choices.size > 1) ModelSection(vm, caps, draft, importing, resumable != null, offer)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+        if (typing && running == null && vm.suggestions.tags.isNotEmpty()) TagList(vm.suggestions)
+        GenerateBar(vm, caps, draft, running, importing, failed)
+    }
+}
+
+private class Problem(
+    val title: String,
+    val advice: String,
+    val detail: String? = null,
+    val download: DownloadOffer? = null,
+    val onPickModels: (() -> Unit)? = null,
+    val onRecheck: (() -> Unit)? = null,
+    /** 고른 판이 아직 없다 */
+    val forModel: Boolean = false,
+    /** 다른 판으로는 그릴 수 있다 */
+    val optional: Boolean = false,
+)
+
+/** [offer]는 백엔드가 모델 받기를 지원할 때만 보인다. [resumable]이면 받다가 만 것이 남아 있다. */
+private fun problemOf(
+    vm: MainViewModel, caps: CapsState, draft: Draft, generation: GenState, models: ImportState,
+    offer: DownloadOffer, resumable: Boolean, pickModels: () -> Unit,
+): Problem? {
+    val failed = generation as? GenState.Failed
+    val ready = (caps as? CapsState.Ready)?.caps
+    val model = ready?.chosen(draft)
+    fun of(code: ErrorCode, detail: String?) = Problem(code.title, code.advice, detail)
+    return when {
+        ready?.deviceSupported == false -> of(ErrorCode.UNSUPPORTED_DEVICE, failed?.message)
+        ready != null && model?.ready == false -> {
+            val first = model.id == ready.choices.first().id // 빠진 파일의 이름은 첫 판 것만 안다
+            val recheck = { vm.dismissError(); vm.dismissImport(); vm.refreshCapabilities() }
+            val download = offer.takeIf { ready.modelPage != null }
+            val resuming = resumable && download != null
+            if (models is ImportState.Failed && models.modelId == model.id) {
+                val advice = models.message + if (resuming && models.downloading) " 받은 만큼은 남아 있습니다." else ""
+                Problem(models.title, advice, null, download, pickModels, recheck, forModel = true)
+            } else Problem(
+                when {
+                    ready.modelReady -> "${model.label} 모델이 아직 없습니다"
+                    first && ready.missingBytes < ready.modelBytes -> "모델 파일이 일부 없습니다"
+                    else -> ErrorCode.MODEL_MISSING.title
+                },
+                when {
+                    resuming -> "받은 만큼은 남아 있어 나머지만 받으면 됩니다."
+                    download != null -> "인터넷에서 받거나, 따로 받아 둔 폴더에서 넣으세요. 저장 공간을 ${fileSize(model.missingBytes)}쯤 씁니다."
+                    model.missingBytes > 0 ->
+                        "모델이 든 폴더를 고르면 앱 안으로 복사합니다. 저장 공간을 ${fileSize(model.missingBytes)}쯤 쓰고 1분 안팎 걸립니다."
+                    else -> "모델이 든 폴더를 고르면 앱 안으로 복사합니다. 1분 안팎 걸립니다."
+                } + if (ready.modelReady) " 다른 모델을 고르면 바로 그릴 수 있습니다." else "",
+                listOfNotNull("빠진 파일: ${fileSummary(ready.missingFiles)}".takeIf { first }, ready.modelPage?.let { "받는 곳: ${it.substringAfter("://")}" })
+                    .joinToString("\n"),
+                download, pickModels, recheck, forModel = true, optional = ready.modelReady,
+            )
+        }
+        failed != null -> of(failed.code, failed.message)
+        generation is GenState.Interrupted -> Problem(
+            "그림을 다 만들지 못했습니다",
+            "그리는 중에 앱이 종료됐습니다. 화면을 끄거나 다른 앱으로 가면 이럴 수 있습니다. 프롬프트와 설정은 그대로 있습니다.",
+        )
+        caps is CapsState.Error ->
+            Problem("생성 기능을 확인하지 못했습니다", "잠시 뒤 다시 확인하세요.", caps.message, onRecheck = vm::refreshCapabilities)
+        else -> null
+    }
+}
+
+/** 쓴 만큼 요금이 나올 수 있는 연결에서만 묻는다. */
+@Composable
+private fun MeteredDialog(connection: Connection, bytes: Long, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val by = if (connection == Connection.MOBILE) "모바일 데이터로" else "사용량이 정해진 와이파이로"
+    AlertDialog(
+        onDismissRequest = onDecline,
+        confirmButton = { TextButton(onAccept) { Text("받기") } },
+        dismissButton = { TextButton(onDecline) { Text("취소") } },
+        title = { Text("$by ${fileSize(bytes)}를 받습니다") },
+        text = { Text("요금제에 따라 데이터 요금이 나올 수 있습니다. 취소하고 다른 와이파이에 연결한 뒤 받아도 됩니다.") },
+    )
+}
+
+@Composable
+fun ResultActions(vm: MainViewModel, entry: HistoryEntry, more: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        Arrangement.spacedBy(22.dp), Alignment.CenterVertically,
+    ) {
+        TextAction("저장", { vm.saveToGallery(entry) })
+        TextAction("공유", { vm.shareIntent(entry)?.let(context::startActivity) })
+        more()
+    }
+    RowDivider()
+}
+
+@Composable
+fun CutNotice(info: ResultInfo) {
+    Text(
+        "글이 너무 길어 뒤쪽은 그림에 반영되지 않았습니다." + if (info.negativePrompt.isEmpty()) "" else " 부정 프롬프트의 뒤쪽부터 빠집니다.",
+        Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** 만드는 동안에는 지금 그리는 그림의 설정을 읽기만 한다. */
+@Composable
+private fun RunningSummary(job: GenJob) {
+    WrittenText("프롬프트", job.request.prompt)
+    if (job.request.negativePrompt.isNotEmpty()) WrittenText("부정 프롬프트", job.request.negativePrompt)
+    Spacer(Modifier.height(6.dp))
+    SettingRow("크기") { RowValue(sizeText(job.request.size)) }
+    if (job.modelLabel.isNotEmpty()) SettingRow("모델") { RowValue(job.modelLabel) }
+    SettingRow("속도") { RowValue(job.plan.label) }
+    if (job.refModes.isNotEmpty()) {
+        SettingRow("참조 그림") { RowValue(referenceLabel(job.refModes.map { it.label }, job.request.twoCharacters)) }
+    }
+    job.loras.forEach { SettingRow("LoRA") { RowValue("${it.name}, 강도 ${strengthText(it.strength)}") } }
+    SettingRow("시드") { RowValue(job.request.seed.toString()) }
+}
+
+@Composable
+private fun WrittenText(title: String, text: String) {
+    val colors = MaterialTheme.colorScheme
+    SettingTitle(title, Modifier.padding(top = 12.dp, bottom = 6.dp))
+    Text(
+        text,
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)
+            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small).padding(12.dp, 11.dp),
+        color = colors.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun Form(vm: MainViewModel, caps: Capabilities, draft: Draft, typing: Boolean, modelSection: @Composable () -> Unit) {
+    SettingTitle("프롬프트", Modifier.padding(top = 12.dp, bottom = 6.dp))
+    PromptField(draft.prompt, { vm.draft.value.prompt }, vm::setPrompt, vm.suggestions, "prompt", "프롬프트", typing)
+    SettingTitle("부정 프롬프트", Modifier.padding(top = 12.dp, bottom = 6.dp))
+    PromptField(
+        draft.negativePrompt, { vm.draft.value.negativePrompt }, vm::setNegativePrompt, vm.suggestions, "negative", "부정 프롬프트", typing,
+        hint = "그림에서 빼고 싶은 것 (비워도 됩니다)",
+    )
+    Spacer(Modifier.height(10.dp))
+
+    // 속도나 크기는 고를 것이 하나뿐이면 자리를 차지하지 않는다.
+    if (caps.plans.size > 1) {
+        ChoiceRow("속도", caps.plans, caps.plans.find { it.id == draft.planId }, { it.label }) { vm.setPlan(it.id) }
+    }
+    if (caps.sizeGroups.isNotEmpty()) SizeSection(vm, caps, draft)
+    else if (caps.sizes.size > 1) ChoiceRow("크기", caps.sizes, draft.size, ::sizeText, vm::setSize)
+    if (caps.refModes.isNotEmpty()) ReferenceSection(vm, caps, draft)
+    if (caps.loraRankLimit > 0) LoraSection(vm, caps, draft)
+    modelSection()
+    SeedSection(vm, draft)
+    if (caps.refModes.isEmpty() || caps.loraRankLimit == 0) {
+        val none = listOfNotNull("참조 그림".takeIf { caps.refModes.isEmpty() }, "LoRA".takeIf { caps.loraRankLimit == 0 })
+        Text(
+            "이 기기에서는 ${none.joinToString(", ")} 기능을 쓸 수 없습니다.", Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun fieldColors() = MaterialTheme.colorScheme.surfaceContainerLowest.let {
+    OutlinedTextFieldDefaults.colors(focusedContainerColor = it, unfocusedContainerColor = it)
+}
+
+/** 셋까지는 이름 옆에, 넷부터는 이름 아래에 펼친다. */
+@Composable
+private fun <T> ChoiceRow(title: String, items: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit) {
+    if (items.size <= SEGMENTS_PER_ROW) {
+        SettingRow(title) { Segments(items, selected, label, Modifier.weight(1f), onSelect) }
+        return
+    }
+    SettingTitle(title, Modifier.padding(top = 12.dp, bottom = 8.dp))
+    Segments(items, selected, label, Modifier.fillMaxWidth(), onSelect)
+    Spacer(Modifier.height(12.dp))
+    RowDivider()
+}
+
+private fun sizeText(size: Size) = "${size.width} × ${size.height}"
+
+/** 묶음(그림의 크기)을 고르고 비율을 고른다. 묶음을 바꿔도 비율은 그대로다. */
+@Composable
+private fun SizeSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
+    val group = caps.groupOf(draft.size)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp),
+        Arrangement.SpaceBetween, Alignment.CenterVertically,
+    ) {
+        SettingTitle("크기")
+        RowValue(draft.size?.let(::sizeText).orEmpty(), Modifier.testTag("size"))
+    }
+    if (caps.sizeGroups.size > 1) {
+        // 시간은 지금 입력(참조 그림, LoRA)대로 만들 때의 것이라 생성 단추에 적힌 것과 같다.
+        val seconds = remember(draft, caps) {
+            caps.sizeGroups.associateWith { vm.estimateSeconds(draft.copy(size = caps.moveTo(it, draft.size)), caps).takeIf { s -> s > 0 } ?: it.approxSeconds }
+        }
+        Segments(caps.sizeGroups, group, { "${it.label} (약 ${seconds[it]}초)" }, Modifier.fillMaxWidth()) { vm.setSize(caps.moveTo(it, draft.size)) }
+        Spacer(Modifier.height(8.dp))
+    }
+    for (row in (group ?: caps.sizeGroups.first()).options.chunked(RATIOS_PER_ROW)) {
+        Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(6.dp)) {
+            for (option in row) RatioTile(option, option.size == draft.size) { vm.setSize(option.size) }
+            repeat(RATIOS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    RowDivider()
+}
+
+/** 비율을 글자보다 먼저 모양으로 알아보게 한다. */
+@Composable
+private fun RowScope.RatioTile(option: SizeOption, on: Boolean, onSelect: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    val ink = if (on) colors.primary else colors.onSurface
+    Column(
+        Modifier.weight(1f).clip(shape).background(if (on) colors.primaryContainer else Color.Transparent)
+            .border(1.dp, if (on) colors.primary else colors.outline, shape)
+            .selectable(on, role = Role.RadioButton, onClick = onSelect).testTag("ratio:${option.ratio}").padding(vertical = 9.dp),
+        Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(24.dp), Alignment.Center) {
+            val long = maxOf(option.size.width, option.size.height)
+            Box(Modifier.size(24.dp * option.size.width / long, 24.dp * option.size.height / long).border(1.5.dp, ink, MaterialTheme.shapes.extraSmall))
+        }
+        Text(option.ratio, color = ink, fontWeight = if (on) FontWeight.Bold else null, maxLines = 1)
+    }
+}
+
+private const val RATIOS_PER_ROW = 5
+
+@Composable
+private fun ModelPicker(vm: MainViewModel, caps: Capabilities, draft: Draft, importingId: String? = null) =
+    Segments(
+        caps.choices, caps.chosen(draft),
+        {
+            it.label + when {
+                it.id == importingId -> " (받는 중)"
+                it.ready || !caps.modelReady -> ""
+                else -> " (없음)"
+            }
+        },
+        Modifier.fillMaxWidth().testTag("models"),
+    ) { vm.setModel(it.id) }
+
+/** 쓸 수 있는 판이 하나라도 있을 때. 고른 판을 여기서 받거나 지운다. */
+@Composable
+private fun ModelSection(
+    vm: MainViewModel, caps: Capabilities, draft: Draft, importing: ImportState.Running?, resumable: Boolean, offer: DownloadOffer,
+) {
+    val model = caps.chosen(draft)
+    var deleting by remember { mutableStateOf(false) }
+    val danger = MaterialTheme.colorScheme.error
+    SettingTitle("모델", Modifier.padding(top = 14.dp, bottom = 8.dp))
+    ModelPicker(vm, caps, draft, importing?.modelId)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
+        if (importing != null) {
+            Hint(if (importing.downloading) "다 받은 뒤에 다른 모델을 받거나 지울 수 있습니다." else "다 넣은 뒤에 다른 모델을 받거나 지울 수 있습니다.")
+            return@Row
+        }
+        if (!model.ready && caps.modelPage != null) TextAction(offer.text, offer.onStart, Modifier.testTag("downloadChosen"))
+        if (model.ready) TextAction("지우기 (${fileSize(model.ownBytes)})", { deleting = true }, Modifier.testTag("deleteModel"), danger)
+        else if (resumable) TextAction("받던 것 지우기", { deleting = true }, Modifier.testTag("deleteModel"), danger)
+    }
+    RowDivider()
+    if (!deleting) return
+    AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text(if (model.ready) "${model.label} 모델을 지울까요?" else "받던 ${model.label} 모델을 지울까요?") },
+        text = {
+            Text(
+                (if (model.ready) "저장 공간 ${fileSize(model.ownBytes)}가 비워집니다." else "받은 만큼 지워집니다.") +
+                    " 다시 쓰려면 처음부터 받아야 합니다. 만든 그림과, 다른 모델과 함께 쓰는 파일은 남습니다.",
+            )
+        },
+        confirmButton = { TextButton({ deleting = false; vm.deleteModel(model) }) { Text("지우기", color = danger) } },
+        dismissButton = { TextButton({ deleting = false }) { Text("그대로 두기") } },
+    )
+}
+
+@Composable
+private fun SeedSection(vm: MainViewModel, draft: Draft) {
+    ChoiceRow("시드", listOf(false, true), draft.seedFixed, { if (it) "고정" else "무작위" }, vm::setSeedFixed)
+    if (draft.seedFixed) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            draft.seedText, vm::setSeedText, Modifier.fillMaxWidth().testTag("seed").semantics { contentDescription = "시드 번호" },
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = MaterialTheme.shapes.small, colors = fieldColors(),
+        )
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** 몇 장까지 되는지 처음부터 보이게 칸을 모두 늘어놓는다. 넣은 그림마다 바로 아래에서 따라 할 것을 고른다. */
+@Composable
+private fun ReferenceSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
+    val modes = MainViewModel.modesOf(draft, caps)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp),
+        Arrangement.SpaceBetween, Alignment.CenterVertically,
+    ) {
+        SettingTitle("참조 그림")
+        RowValue("${modes.size} / ${caps.maxReferences}")
+    }
+    Hint(if (modes.isEmpty()) "따라 할 그림을 ${caps.maxReferences}장까지 넣을 수 있습니다." else "그림마다 따라 할 것을 고르세요.")
+    for (row in (0 until caps.maxReferences).chunked(SEGMENTS_PER_ROW)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+            for (slot in row) ReferenceTile(vm, caps, slot, draft.references.getOrNull(slot), if (modes.isEmpty()) 64.dp else 104.dp)
+            repeat(SEGMENTS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    if (caps.twoCharacters != null && modes.any { it.character }) TwoCharactersRow(vm, caps, draft, modes.count { it.character })
+    Spacer(Modifier.height(10.dp))
+    RowDivider()
+}
+
+@Composable
+private fun RowScope.ReferenceTile(vm: MainViewModel, caps: Capabilities, slot: Int, reference: Reference?, height: Dp) {
+    val colors = MaterialTheme.colorScheme
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { vm.setReference(slot, it) }
+    }
+    val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val name = "참조 그림 ${slot + 1}"
+    val frame = Modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)
+    Column(Modifier.weight(1f)) {
+        if (reference == null) {
+            Box(
+                frame.border(1.dp, colors.outline, MaterialTheme.shapes.small)
+                    .clickable(onClickLabel = "그림 고르기", role = Role.Button, onClick = pick).testTag("pick$slot"),
+                contentAlignment = Alignment.Center,
+            ) { Icon(painterResource(R.drawable.ic_add), "$name 넣기", tint = colors.primary) }
+            return@Column
+        }
+        Box {
+            val image by rememberImage(reference.image.path?.let(::File), target = 384)
+            Box(frame.clickable(onClickLabel = "다른 그림 고르기", onClick = pick).testTag("reference$slot")) {
+                image?.let { Image(it, "고른 $name", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            }
+            IconButton({ vm.clearReference(slot) }, Modifier.align(Alignment.TopEnd).testTag("clear$slot")) {
+                Icon(
+                    painterResource(R.drawable.ic_close), "$name 지우기",
+                    Modifier.size(26.dp).background(colors.surface.copy(alpha = 0.88f), CircleShape).padding(5.dp), tint = colors.onSurface,
+                )
+            }
+        }
+        ModePicker(caps.refModes, caps.refModes.find { it.id == reference.mode }, name, Modifier.testTag("mode$slot")) { vm.setRefMode(slot, it.id) }
+    }
+}
+
+/** 칸이 좁아 이름 셋을 늘어놓을 수 없어 눌러서 펼친다. */
+@Composable
+private fun ModePicker(modes: List<RefMode>, selected: RefMode?, name: String, modifier: Modifier, onSelect: (RefMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val accent = MaterialTheme.colorScheme.primary
+    Box {
+        Row(
+            modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                .clickable(enabled = modes.size > 1, onClickLabel = "$name 따라 할 것 고르기", role = Role.DropdownList) { open = true }
+                .heightIn(min = 48.dp),
+            Arrangement.Center, Alignment.CenterVertically,
+        ) {
+            Text(
+                selected?.label.orEmpty(), Modifier.weight(1f, fill = false),
+                color = accent, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+            )
+            if (modes.size > 1) Icon(painterResource(R.drawable.ic_expand), null, Modifier.size(18.dp), tint = accent)
+        }
+        DropdownMenu(open, { open = false }) {
+            modes.forEach {
+                DropdownMenuItem(
+                    { Text(it.label) }, { open = false; onSelect(it) },
+                    leadingIcon = { RadioButton(it == selected, onClick = null) },
+                )
+            }
+        }
+    }
+}
+
+/** 끄면 여러 장을 한 사람으로 읽는다는 것이 이름만으로는 안 보여서, 지금 어떻게 읽는지를 늘 적는다. */
+@Composable
+private fun TwoCharactersRow(vm: MainViewModel, caps: Capabilities, draft: Draft, characters: Int) {
+    val problem = MainViewModel.tooManyCharacters(draft, caps)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            SettingTitle("두 캐릭터")
+            Hint(
+                problem ?: when {
+                    draft.twoCharacters && characters > 1 -> "캐릭터 그림들을 서로 다른 사람으로 읽습니다."
+                    draft.twoCharacters -> "이 그림의 캐릭터와, 프롬프트에 적은 다른 한 사람을 함께 그립니다."
+                    characters > 1 -> "꺼져 있어 캐릭터 그림 ${characters}장을 한 사람의 다른 모습으로 읽습니다. 서로 다른 사람이면 켜세요. 끈 채로 그리면 섞입니다."
+                    else -> "서로 다른 두 사람을 그릴 때 켜세요."
+                },
+                if (problem != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(draft.twoCharacters, vm::setTwoCharacters, Modifier.testTag("two").semantics { contentDescription = "두 캐릭터 켜기" })
+    }
+}
+
+@Composable
+private fun Hint(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+
+@Composable
+private fun LoraSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
+    val limit = MainViewModel.rankLimit(draft, caps) // 참조 그림과 두 캐릭터에 따라 달라진다
+    // 안드로이드에는 safetensors 형식 이름이 없어 모든 파일을 보여 주고, 고른 뒤 백엔드가 확인한다.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::addLora) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
+        Arrangement.SpaceBetween, Alignment.CenterVertically,
+    ) {
+        SettingTitle("LoRA")
+        RowValue("랭크 합 ${draft.enabledRank} / 상한 $limit")
+    }
+    draft.loras.forEach { LoraRow(vm, it, fits = draft.enabledRank + it.rank <= limit) }
+    TextAction("LoRA 파일 추가", { picker.launch(arrayOf("*/*")) })
+    RowDivider()
+}
+
+@Composable
+private fun LoraRow(vm: MainViewModel, item: LoraItem, fits: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.testTag("lora:${item.name}")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                item.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                color = if (item.enabled) colors.onSurface else colors.onSurfaceVariant,
+            )
+            if (item.rank > 0) {
+                Text(
+                    "랭크 ${item.rank}", Modifier.padding(horizontal = 10.dp),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+            }
+            Switch(
+                item.enabled, { vm.setLoraEnabled(item.file, it) },
+                Modifier.semantics { contentDescription = "${item.name} 켜기" },
+                enabled = item.enabled || (item.supported && fits),
+            )
+            IconButton({ vm.removeLora(item.file) }) {
+                Icon(painterResource(R.drawable.ic_close), "${item.name} 목록에서 빼기", tint = colors.onSurfaceVariant)
+            }
+        }
+        val warning = when {
+            !item.supported -> item.reason ?: "이 모델에서 쓸 수 없는 LoRA입니다."
+            !item.enabled && !fits -> "이 LoRA를 켜면 랭크 상한을 넘습니다."
+            else -> null
+        }
+        if (warning != null) Text(warning, style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
+        if (item.enabled) StrengthSlider(item) { vm.setLoraStrength(item.file, it) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
+    // 끄는 동안에는 화면 값만 바꾸고 손을 떼면 저장한다.
+    var value by remember(item.strength) { mutableStateOf(item.strength) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("강도")
+        Slider(
+            value, { value = (it * 20).roundToInt() / 20f },
+            Modifier.weight(1f).padding(horizontal = 14.dp)
+                .semantics { contentDescription = "${item.name} 강도"; stateDescription = strengthText(value) },
+            onValueChangeFinished = { onSet(value) },
+            valueRange = 0f..2f,
+            thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
+            track = {
+                SliderDefaults.Track(
+                    it, Modifier.height(4.dp), thumbTrackGapSize = 0.dp, drawStopIndicator = null,
+                    colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
+        )
+        Text(strengthText(value))
+    }
+}
+
+@Composable
+private fun GenerateBar(
+    vm: MainViewModel, caps: Capabilities?, draft: Draft, running: GenState.Running?, importing: ImportState.Running?, failed: Boolean,
+) {
+    val focus = LocalFocusManager.current
+    // 권한 창이 앱을 가린 채로 그리면 시스템이 앱을 종료한다(실측). 그래서 대답을 받은 뒤에 시작한다.
+    // 거절하거나 창을 닫아도 생성은 되고, 이미 정해졌으면 창 없이 곧바로 대답이 온다.
+    val askThenGenerate = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.generate() }
+    BottomBar {
+        if (running != null) {
+            OutlinedButton(
+                vm::cancel, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("cancel"),
+                enabled = !running.cancelling, shape = MaterialTheme.shapes.medium,
+            ) { Text(if (running.cancelling) "취소하는 중" else "취소", color = MaterialTheme.colorScheme.onSurface) }
+            return@BottomBar
+        }
+        val reason = when {
+            importing != null -> "모델을 다 ${if (importing.downloading) "받으면" else "넣으면"} 생성할 수 있습니다."
+            caps == null -> "생성 기능을 확인하는 중입니다."
+            else -> MainViewModel.blockedReason(draft, caps)
+        }
+        if (reason != null) {
+            Text(
+                reason, Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val seconds = remember(draft, caps) { if (caps != null && reason == null) vm.estimateSeconds(draft, caps) else 0 }
+        val verb = if (failed) "다시 생성" else "생성"
+        PrimaryButton(
+            if (reason == null && seconds > 0) "$verb (약 ${seconds}초)" else verb,
+            {
+                focus.clearFocus()
+                askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS)
+            },
+            Modifier.testTag("generate"), enabled = reason == null,
+        )
+    }
+}
+
+/** 가짜 백엔드일 때만 보인다. 진짜로 그린 그림으로 오해하지 않게 늘 표시하고, 누르면 상황을 고른다. */
+@Composable
+private fun FakeTag(vm: MainViewModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val scenario by vm.scenario.collectAsStateWithLifecycle()
+    val warning = MaterialTheme.colorScheme.tertiary
+    Box(
+        Modifier.padding(start = 8.dp).minimumInteractiveComponentSize()
+            .clickable(onClickLabel = "시험할 상황 고르기") { open = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            if (scenario == FakeScenario.NORMAL) "시험용" else "시험용: ${scenario.label}",
+            Modifier.border(1.dp, warning, MaterialTheme.shapes.extraSmall).padding(horizontal = 6.dp, vertical = 1.dp),
+            color = warning, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+        )
+    }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton({ open = false }) { Text("닫기") } },
+        title = { Text("시험용 가짜 백엔드") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                Text("NPU를 쓰지 않고 미리 넣어 둔 그림을 돌려줍니다. 시험할 상황을 고르세요.", Modifier.padding(bottom = 8.dp))
+                FakeScenario.entries.forEach {
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                            .selectable(it == scenario, role = Role.RadioButton) { vm.setScenario(it); open = false }
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(it == scenario, onClick = null, Modifier.padding(horizontal = 8.dp))
+                        Text(it.label)
+                    }
+                }
+            }
+        },
+    )
+}

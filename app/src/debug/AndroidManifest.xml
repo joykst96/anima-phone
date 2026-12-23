@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 시험용(암호화 안 된 접속은 이 폰 자신에게만 허용한다). adb에서만 부른다(셸만 가진 DUMP 권한이 있어야 열린다). 쓰는 법은 uni/probe.sh -->
+    <application android:networkSecurityConfig="@xml/network_debug">
+        <activity android:name=".ProbeActivity" android:exported="true" android:permission="android.permission.DUMP" android:theme="@style/Theme.Anima" />
+    </application>
+</manifest>

@@ -1,0 +1,100 @@
+MIT License
+
+Copyright (c) 2026 joykst96
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+NOTE: This MIT license covers only the code in this repository. It does NOT
+cover the Anima model weights or any converted/quantized derivatives thereof,
+which remain subject to the CircleStone Labs Non-Commercial License and the
+NVIDIA Open Model License, nor the Qualcomm and ONNX Runtime libraries included
+in the released APK. See README.md.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+THIRD-PARTY NOTICES
+================================================================================
+
+The spectral progressive sampling (SPEED) in the engine is a C++ port of the following MIT-licensed projects, after Xiao et al., "Spectral Progressive Diffusion for Efficient Image and Video Generation" (arXiv:2605.18736).
+
+ComfyUI-Spectrum-KSampler — https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler
+
+MIT License
+
+Copyright (c) 2026 sorryhyun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+ComfyUI-SPEED — https://github.com/ruwwww/ComfyUI-SPEED
+
+MIT License
+
+Copyright (c) 2026 A. Izzuddin Al Faruq
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+SnapRef - https://github.com/ArcAnima/SnapRef
+
+Apache License 2.0 (full text: app/src/main/assets/licenses/apache-2.0.txt)
+
+The reference-image feature (runner/core.h, runner/engine.cpp, runner/prep.h)
+follows the computation of the SnapRef ComfyUI node. It has been modified:
+rewritten in C++ for NPU graphs. Any portion derived from SnapRef remains under
+the Apache License, Version 2.0.
+
+--------------------------------------------------------------------------------
+Tag data (app/src/main/assets/tags.tsv) - https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr
+
+The Korean localization contributions are licensed under CC BY-SA 4.0. Modified:
+descriptions removed, only the Korean keywords kept, sorted by post count. The
+modified file is shared under CC BY-SA 4.0 as well. Full attribution:
+app/src/main/assets/licenses/danbooru-tags-kr.txt
