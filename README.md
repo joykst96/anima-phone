@@ -8,7 +8,7 @@ CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
 
 ## 되는 폰
 
-**Snapdragon 8 Gen 2** 폰의 안드로이드 13 이상. Galaxy S23+에서만 시험했습니다. 모델이 이 칩의 NPU에 맞춰 컴파일되어 있어 다른 칩에서는 돌지 않습니다.
+**Snapdragon 8 Gen 2** 폰의 안드로이드 13 이상. Galaxy S23+에서만 시험했습니다. 모델이 이 칩의 NPU에 맞춰 컴파일되어 있어 다른 칩에서는 돌지 않습니다. 다른 스냅드래곤이나 다른 Anima 모델로 옮겨 보려면 [PORTING.md](PORTING.md)를 보세요.
 
 ## 설치
 

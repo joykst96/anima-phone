@@ -4,6 +4,7 @@
 !/.gitattributes
 !/README.md
 !/MAINTENANCE.md
+!/PORTING.md
 !/LICENSE
 !/app/
 !/runner/
