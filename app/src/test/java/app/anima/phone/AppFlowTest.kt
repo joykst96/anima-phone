@@ -7,6 +7,8 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.Capabilities
 import app.anima.phone.backend.FakeBackend
@@ -85,10 +88,12 @@ abstract class AppTest {
         }
     }
 
+    /** 옆으로 넘겨 보기는 이웃한 장을 화면에 놓지 않은 채 미리 만들어 둔다. 그것은 보이는 것이 아니다. */
+    protected val placed = SemanticsMatcher("화면에 놓임") { it.layoutInfo.isPlaced }
     protected fun shows(text: String) =
-        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
-    protected fun showsTag(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
-    protected fun tapText(text: String) = compose.onNodeWithText(text).performClick().also { settle() }
+        compose.onAllNodes(hasText(text, substring = true) and placed).fetchSemanticsNodes().isNotEmpty()
+    protected fun showsTag(tag: String) = compose.onAllNodes(hasTestTag(tag) and placed).fetchSemanticsNodes().isNotEmpty()
+    protected fun tapText(text: String) = compose.onNode(hasText(text) and placed).performClick().also { settle() }
 
     protected fun choose(scenario: FakeScenario) {
         compose.onNodeWithText("시험용", substring = true).performClick()
@@ -593,6 +598,27 @@ class AppInputTest : AppTest() {
         pickReference(0)
         startGenerating()
         waitFor("안내") { shows("참조 그림을 읽지 못했습니다") }
+    }
+
+    @Test fun `LoRA 강도는 끄는 동안 화면만 바뀌고 손을 떼면 저장된다`() {
+        addLora(safetensors("face", 40))
+        waitFor("LoRA") { shows("랭크 합 40 / 상한 64") }
+        val slider = compose.onNodeWithContentDescription("face 강도").performScrollTo()
+        fun shown() = slider.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        fun saved() = app.drafts.load().loras.single().strength
+        assertEquals("1.0", shown())
+        slider.performTouchInput { down(center); repeat(5) { moveBy(Offset(width * 0.05f, 0f)) } }
+        settle()
+        val moving = shown().toFloat()
+        assertTrue("오른쪽으로 끌면 커진다: $moving", moving > 1.2f && moving < 1.8f)
+        assertEquals("0.05씩 움직인다", 0f, (moving * 20) % 1, 0.001f)
+        assertEquals("손을 떼기 전에는 저장하지 않는다", 1f, saved())
+        slider.performTouchInput { up() }
+        waitFor("저장") { saved() == moving }
+        slider.performTouchInput { down(center); moveBy(Offset(width * 2f, 0f)); up() }
+        waitFor("끝까지") { shown() == "2.0" && saved() == 2f }
+        slider.performTouchInput { down(center); moveBy(Offset(-width * 2f, 0f)); up() }
+        waitFor("처음까지") { shown() == "0.0" && saved() == 0f }
     }
 
     @Test fun `LoRA는 랭크 상한 안에서만 켜진다`() {

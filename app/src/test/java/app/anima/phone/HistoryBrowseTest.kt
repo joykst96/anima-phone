@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithTag
@@ -135,7 +136,7 @@ class HistoryBrowseTest : AppTest() {
     @Test fun `확대하는 동안에는 넘어가지 않고 두 번 두드리면 다시 넘길 수 있다`() {
         openHistory(4)
         open(2)
-        val picture = compose.onNodeWithTag("detail")
+        val picture = compose.onNode(hasTestTag("detail") and placed)
         val original = look()
         // 한 손가락만 옆으로 움직여 벌린다. 옆으로 미는 것과 가장 헷갈리는 모양이다.
         picture.performTouchInput {
@@ -170,7 +171,7 @@ class HistoryBrowseTest : AppTest() {
         }
         settle(1000)
         waitForPicture(2)
-        assertEquals(0f, compose.onNodeWithTag("detail").fetchSemanticsNode().positionInRoot.x)
+        assertEquals(0f, compose.onNode(hasTestTag("detail") and placed).fetchSemanticsNode().positionInRoot.x)
     }
 
     @Test fun `화면을 다시 만들어도 넘겨 간 그림에 있다`() {
