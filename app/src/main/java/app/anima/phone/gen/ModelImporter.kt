@@ -5,8 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.SaidException
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.ImportEvent
+import app.anima.phone.msg
+import app.anima.phone.said
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -38,7 +43,7 @@ sealed interface ImportState {
     }
 
     data class Done(val modelId: String, val downloaded: Boolean) : ImportState
-    data class Failed(val modelId: String, val message: String, val downloading: Boolean) : ImportState
+    data class Failed(val modelId: String, val message: Msg, val downloading: Boolean) : ImportState
     data class Cancelled(val downloading: Boolean) : ImportState
 }
 
@@ -76,7 +81,7 @@ class ModelImporter(
             val watch = launch {
                 while (true) {
                     delay(1000)
-                    if (!allowMetered && connection().metered) throw IOException("와이파이가 끊겨 모바일 데이터를 쓰게 되어 멈췄습니다.")
+                    if (!allowMetered && connection().metered) throw SaidException(msg(R.string.import_metered))
                     update { it.copy(bytesPerSecond = speed.at(SystemClock.elapsedRealtime())) }
                 }
             }
@@ -110,13 +115,13 @@ class ModelImporter(
         running = scope.launch {
             try {
                 work()
-                if (active) _state.value = ImportState.Failed(modelId, "결과 없이 끝났습니다.", downloading)
+                if (active) _state.value = ImportState.Failed(modelId, msg(R.string.import_no_result), downloading)
             } catch (e: CancellationException) {
                 if (active) _state.value = ImportState.Cancelled(downloading)
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "모델 준비 실패", e)
-                _state.value = ImportState.Failed(modelId, e.message ?: e.javaClass.simpleName, downloading)
+                _state.value = ImportState.Failed(modelId, e.said(), downloading)
             }
         }
     }

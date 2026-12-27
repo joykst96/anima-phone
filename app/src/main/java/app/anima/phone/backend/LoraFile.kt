@@ -11,7 +11,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** safetensors 머리말을 읽어, 엔진이 쓸 표(블록·모듈마다 A·B의 위치와 랭크, alpha)를 만든다. */
-internal class LoraFile private constructor(val table: String, val rank: Int, val problem: String?) {
+internal class LoraFile private constructor(val table: String, val rank: Int, val problem: LoraProblem?) {
     private class Tensor(val type: String, val shape: List<Long>, val offset: Long)
     private class Parts(var down: Tensor? = null, var up: Tensor? = null, var alpha: Tensor? = null)
 
@@ -90,10 +90,10 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
             }
             val usable = parts.filterValues { it.down != null || it.up != null }
             val rank = usable.values.maxOfOrNull { it.down?.shape?.firstOrNull()?.toInt() ?: 0 } ?: 0
-            fun no(why: String) = LoraFile("", rank, why)
-            if (usable.isEmpty()) return no("이 모델(Anima 2B)에 맞는 LoRA 가중치가 없습니다.")
-            if (foreign) return no("이 모델(Anima 2B)과 층 구조가 다르거나, 일반 LoRA가 아닌 형식입니다.")
-            if (adaln) return no("adaln 층까지 학습한 LoRA는 아직 쓸 수 없습니다.")
+            fun no(why: LoraProblem) = LoraFile("", rank, why)
+            if (usable.isEmpty()) return no(LoraProblem.NO_WEIGHTS)
+            if (foreign) return no(LoraProblem.OTHER_LAYERS)
+            if (adaln) return no(LoraProblem.ADALN)
             val table = StringBuilder()
             for ((at, p) in usable) {
                 val (block, module) = at
@@ -101,9 +101,9 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
                 val b = p.up
                 val r = a?.shape?.firstOrNull() ?: 0
                 if (a == null || b == null || r < 1 || a.shape != listOf(r, INPUTS[module].toLong()) || b.shape != listOf(OUTPUTS[module].toLong(), r)) {
-                    return no("LoRA 가중치의 크기가 이 모델과 맞지 않습니다.")
+                    return no(LoraProblem.SHAPE)
                 }
-                if (listOf(a, b).any { it.type !in setOf("F32", "F16", "BF16") }) return no("이 LoRA의 자료형은 읽을 수 없습니다.")
+                if (listOf(a, b).any { it.type !in setOf("F32", "F16", "BF16") }) return no(LoraProblem.TYPE)
                 val alpha = p.alpha?.let(scalar) ?: r.toFloat()
                 table.append("$block $module ${a.type} ${a.offset} ${b.type} ${b.offset} $r $alpha\n")
             }

@@ -1,6 +1,7 @@
 package app.anima.phone.ui
 
 import android.content.ActivityNotFoundException
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,16 +28,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.anima.phone.R
 import app.anima.phone.data.Credit
 import app.anima.phone.data.Licenses
 
 /** [file]이 있으면 그 전문, 없으면 목록. 전문을 보고 돌아와도 목록에서 보던 자리가 남게 한곳에서 다룬다. */
 @Composable
 fun LicenseScreens(vm: MainViewModel, file: String?, onOpen: (String) -> Unit, onBack: () -> Unit) {
-    val licenses by produceState<Licenses?>(null) { value = vm.licenses.load() }
+    val language = stringResource(R.string.language)
+    val licenses by produceState<Licenses?>(null, language) { value = vm.licenses.load(language) }
     val list = rememberLazyListState()
     if (file == null) LicenseList(vm, licenses, list, onOpen, onBack)
     else LicenseText(vm, file, licenses?.titles?.get(file).orEmpty(), onBack)
@@ -45,7 +49,7 @@ fun LicenseScreens(vm: MainViewModel, file: String?, onOpen: (String) -> Unit, o
 @Composable
 private fun LicenseList(vm: MainViewModel, licenses: Licenses?, state: LazyListState, onOpen: (String) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopBar("라이선스", onBack)
+        TopBar(stringResource(R.string.licenses), onBack)
         if (licenses == null) return
         LazyColumn(Modifier.testTag("licenses"), state, contentPadding = pagePadding()) {
             item {
@@ -53,9 +57,9 @@ private fun LicenseList(vm: MainViewModel, licenses: Licenses?, state: LazyListS
                 Text(licenses.credit, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
             }
             item { Notice(licenses.noticeTitle, licenses.notice) }
-            credits(vm, "모델", licenses.models, licenses.titles, onOpen)
-            credits(vm, "소프트웨어", licenses.software, licenses.titles, onOpen)
-            credits(vm, "감사", licenses.thanks, licenses.titles, onOpen)
+            credits(vm, R.string.credits_models, licenses.models, licenses.titles, onOpen)
+            credits(vm, R.string.credits_software, licenses.software, licenses.titles, onOpen)
+            credits(vm, R.string.credits_thanks, licenses.thanks, licenses.titles, onOpen)
         }
     }
 }
@@ -75,9 +79,9 @@ private fun Notice(title: String, text: String) {
     }
 }
 
-private fun LazyListScope.credits(vm: MainViewModel, title: String, credits: List<Credit>, titles: Map<String, String>, onOpen: (String) -> Unit) {
+private fun LazyListScope.credits(vm: MainViewModel, @StringRes title: Int, credits: List<Credit>, titles: Map<String, String>, onOpen: (String) -> Unit) {
     item {
-        Text(title, Modifier.padding(top = 26.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(title), Modifier.padding(top = 26.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
     }
     items(credits) { CreditItem(vm, it, titles, onOpen) }
 }
@@ -88,13 +92,13 @@ private fun CreditItem(vm: MainViewModel, credit: Credit, titles: Map<String, St
     Column(Modifier.testTag("credit:${credit.name}")) {
         Column(Modifier.padding(top = 14.dp), Arrangement.spacedBy(3.dp)) {
             SettingTitle(credit.name)
-            Small("만든 곳: ${credit.by}")
-            if (credit.license.isNotEmpty()) Small("라이선스: ${credit.license}")
-            if (credit.change.isNotEmpty()) Small("바꾼 점: ${credit.change}")
+            Small(stringResource(R.string.credit_by, credit.by))
+            if (credit.license.isNotEmpty()) Small(stringResource(R.string.credit_license, credit.license))
+            if (credit.change.isNotEmpty()) Small(stringResource(R.string.credit_change, credit.change))
             if (credit.text.isNotEmpty()) Small(credit.text)
         }
-        credit.files.forEach { file -> TextAction("${titles[file] ?: file} 전문", { onOpen(file) }) }
-        TextAction("출처 열기", {
+        credit.files.forEach { file -> TextAction(stringResource(R.string.credit_text, titles[file] ?: file), { onOpen(file) }) }
+        TextAction(stringResource(R.string.credit_open), {
             val intent = vm.linkIntent(credit.url)
             if (intent != null) try {
                 context.startActivity(intent)

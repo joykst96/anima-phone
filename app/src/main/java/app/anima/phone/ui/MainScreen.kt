@@ -68,6 +68,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,13 +81,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.anima.phone.Msg
 import app.anima.phone.R
 import app.anima.phone.backend.Capabilities
 import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.FakeScenario
+import app.anima.phone.backend.LoraProblem
+import app.anima.phone.backend.Names
 import app.anima.phone.backend.RefMode
 import app.anima.phone.backend.Reference
 import app.anima.phone.backend.SizeOption
+import app.anima.phone.counted
 import app.anima.phone.data.Draft
 import app.anima.phone.data.HistoryEntry
 import app.anima.phone.data.LoraItem
@@ -95,6 +101,10 @@ import app.anima.phone.gen.GenJob
 import app.anima.phone.gen.GenQueue
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
+import app.anima.phone.join
+import app.anima.phone.msg
+import app.anima.phone.sentences
+import app.anima.phone.text
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -127,7 +137,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
     val resumable = model?.leftOf(unfinished)
     val left = resumable ?: model?.missingBytes ?: 0
     val offer = DownloadOffer(
-        if (resumable != null) "이어 받기 (남은 ${fileSize(left)})" else "모델 받기 (${fileSize(left)})", { download(false) }, onLicenses,
+        msg(if (resumable != null) R.string.download_resume else R.string.download_model, fileSize(left)), { download(false) }, onLicenses,
     )
     val problem = problemOf(vm, capsState, draft, generation, models, offer, resumable != null) { pickModels.launch(null) }
     askMetered?.let { MeteredDialog(it, left, onAccept = { download(true) }, onDecline = vm::declineMetered) }
@@ -153,43 +163,42 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
             "Anima",
             tag = { if (vm.isFake) FakeTag(vm) },
             action = {
-                TextAction("이전 결과", onHistory)
+                TextAction(stringResource(R.string.history), onHistory)
                 IconButton(onSettings, Modifier.testTag("openSettings")) {
-                    Icon(painterResource(R.drawable.ic_settings), "설정", tint = MaterialTheme.colorScheme.primary)
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings), tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onLicenses, Modifier.testTag("openLicenses")) {
-                    Icon(painterResource(R.drawable.ic_info), "라이선스", tint = MaterialTheme.colorScheme.primary)
+                    Icon(painterResource(R.drawable.ic_info), stringResource(R.string.licenses), tint = MaterialTheme.colorScheme.primary)
                 }
             },
         )
         Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp)) {
             when {
-                running != null && typing -> CollapsedCanvas(null, queueTitle(progressLabel(running), queue))
+                running != null && typing -> CollapsedCanvas(null, queueTitle(progressLabel(running), queue).text())
                 running != null -> {
                     val size = running.job.request.size
                     CanvasFrame(size.width.toFloat() / size.height) { ProgressCanvas(running) }
                     Text(
-                        "그리는 동안 화면을 켜 두세요. 화면을 끄거나 다른 앱으로 가면 중단될 수 있습니다.", Modifier.padding(vertical = 12.dp),
+                        stringResource(R.string.keep_screen_on), Modifier.padding(vertical = 12.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     RowDivider()
                 }
-                importing != null && typing -> CollapsedCanvas(null, "${importTitle(importing)} ${importLabel(importing)}")
+                importing != null && typing -> CollapsedCanvas(null, sentences(importTitle(importing), importLabel(importing)).text())
                 importing != null -> {
-                    val label = caps?.choices?.find { it.id == importing.modelId }?.label.orEmpty()
+                    val label = caps?.choices?.find { it.id == importing.modelId }?.takeIf { it.id.isNotEmpty() }?.label
                     CanvasFrame(1f) { ImportCanvas(importing, label, vm::cancelImport) }
                     Text(
-                        if (importing.downloading) "화면을 끄거나 다른 앱을 써도 계속 받습니다. 멈춰도 받은 만큼은 남습니다."
-                        else "다른 앱을 써도 계속 넣습니다.",
+                        stringResource(if (importing.downloading) R.string.downloading_note else R.string.adding_note),
                         Modifier.padding(vertical = 12.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     RowDivider()
                 }
                 typing && problem != null -> CollapsedCanvas(
-                    null, problem.title, if (problem.optional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    null, problem.title.text(), if (problem.optional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
-                typing && latest != null -> CollapsedCanvas(vm.thumbFile(latest), "방금 결과")
+                typing && latest != null -> CollapsedCanvas(vm.thumbFile(latest), stringResource(R.string.latest_result))
                 typing -> Unit
                 problem != null -> {
                     // 아무 판도 없으면 아래 설정의 '모델' 대신 여기서 고른다.
@@ -197,7 +206,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                         if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({ ModelPicker(vm, caps, draft) }) else null
                     CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true) {
                         ProblemCanvas(
-                            problem.title, problem.advice, problem.detail, problem.download, problem.onPickModels, problem.onRecheck,
+                            problem.title.text(), problem.advice.text(), problem.detail?.text(), problem.download, problem.onPickModels, problem.onRecheck,
                             picker, problem.optional,
                         )
                     }
@@ -209,8 +218,8 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                         ResultCanvas(vm.imageFile(latest), latest.info.prompt, lastPreview.takeIf { done }, { lastPreview = null }) { onOpen(latest) }
                     }
                     ResultActions(vm, latest) {
-                        TextAction("이 시드로 고정", { vm.fixSeed(latest.info.seed) })
-                        RowValue("${latest.info.timings.values.sum() / 1000}초")
+                        TextAction(stringResource(R.string.fix_seed), { vm.fixSeed(latest.info.seed) })
+                        RowValue(stringResource(R.string.time_seconds, latest.info.timings.values.sum() / 1000))
                     }
                     if (latest.info.promptCut) CutNotice(latest.info)
                 }
@@ -225,7 +234,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                 caps != null -> Form(vm, caps, draft, typing) {
                     // 그리는 동안에는 모델을 받거나 지울 수 없어 고르기만 한다
                     if (running != null && caps.choices.size > 1) {
-                        SettingTitle("모델", Modifier.padding(top = 14.dp, bottom = 8.dp))
+                        SettingTitle(stringResource(R.string.model), Modifier.padding(top = 14.dp, bottom = 8.dp))
                         ModelPicker(vm, caps, draft)
                         Spacer(Modifier.height(12.dp))
                         RowDivider()
@@ -240,9 +249,9 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
 }
 
 private class Problem(
-    val title: String,
-    val advice: String,
-    val detail: String? = null,
+    val title: Msg,
+    val advice: Msg,
+    val detail: Msg? = null,
     val download: DownloadOffer? = null,
     val onPickModels: (() -> Unit)? = null,
     val onRecheck: (() -> Unit)? = null,
@@ -260,7 +269,7 @@ private fun problemOf(
     val failed = generation as? GenState.Failed
     val ready = (caps as? CapsState.Ready)?.caps
     val model = ready?.chosen(draft)
-    fun of(code: ErrorCode, detail: String?) = Problem(code.title, code.advice, detail)
+    fun of(code: ErrorCode, detail: Msg?) = Problem(code.title, code.advice, detail)
     return when {
         ready?.deviceSupported == false -> of(ErrorCode.UNSUPPORTED_DEVICE, failed?.message)
         ready != null && model?.ready == false -> {
@@ -269,34 +278,37 @@ private fun problemOf(
             val download = offer.takeIf { ready.modelPage != null }
             val resuming = resumable && download != null
             if (models is ImportState.Failed && models.modelId == model.id) {
-                val advice = models.message + if (resuming && models.downloading) " 받은 만큼은 남아 있습니다." else ""
+                val advice = sentences(models.message, if (resuming && models.downloading) msg(R.string.download_kept) else null)
                 Problem(models.title, advice, null, download, pickModels, recheck, forModel = true)
             } else Problem(
                 when {
-                    ready.modelReady -> "${model.label} 모델이 아직 없습니다"
-                    first && ready.missingBytes < ready.modelBytes -> "모델 파일이 일부 없습니다"
+                    ready.modelReady -> msg(R.string.model_absent, model.label)
+                    first && ready.missingBytes < ready.modelBytes -> msg(R.string.model_partial)
                     else -> ErrorCode.MODEL_MISSING.title
                 },
-                when {
-                    resuming -> "받은 만큼은 남아 있어 나머지만 받으면 됩니다."
-                    download != null -> "인터넷에서 받거나, 따로 받아 둔 폴더에서 넣으세요. 저장 공간을 ${fileSize(model.missingBytes)}쯤 씁니다."
-                    model.missingBytes > 0 ->
-                        "모델이 든 폴더를 고르면 앱 안으로 복사합니다. 저장 공간을 ${fileSize(model.missingBytes)}쯤 쓰고 1분 안팎 걸립니다."
-                    else -> "모델이 든 폴더를 고르면 앱 안으로 복사합니다. 1분 안팎 걸립니다."
-                } + if (ready.modelReady) " 다른 모델을 고르면 바로 그릴 수 있습니다." else "",
-                listOfNotNull("빠진 파일: ${fileSummary(ready.missingFiles)}".takeIf { first }, ready.modelPage?.let { "받는 곳: ${it.substringAfter("://")}" })
-                    .joinToString("\n"),
+                sentences(
+                    when {
+                        resuming -> msg(R.string.advice_resume)
+                        download != null -> msg(R.string.advice_download, fileSize(model.missingBytes))
+                        model.missingBytes > 0 -> msg(R.string.advice_folder_size, fileSize(model.missingBytes))
+                        else -> msg(R.string.advice_folder)
+                    },
+                    if (ready.modelReady) msg(R.string.advice_other_model) else null,
+                ),
+                listOfNotNull(
+                    msg(R.string.missing_files, fileSummary(ready.missingFiles)).takeIf { first },
+                    ready.modelPage?.let { msg(R.string.download_page, it.substringAfter("://")) },
+                ).join("\n"),
                 download, pickModels, recheck, forModel = true, optional = ready.modelReady,
             )
         }
         failed != null -> of(failed.code, failed.message)
         generation is GenState.Interrupted -> Problem(
-            "그림을 다 만들지 못했습니다",
-            "그리는 중에 앱이 종료됐습니다. 화면을 끄거나 다른 앱으로 가면 이럴 수 있습니다. 프롬프트와 설정은 그대로 있습니다." +
-                if (vm.lost > 0) " 기다리던 ${vm.lost}장은 사라졌습니다." else "",
+            msg(R.string.interrupted),
+            sentences(msg(R.string.interrupted_advice), if (vm.lost > 0) counted(R.plurals.interrupted_lost, vm.lost) else null),
         )
         caps is CapsState.Error ->
-            Problem("생성 기능을 확인하지 못했습니다", "잠시 뒤 다시 확인하세요.", caps.message, onRecheck = vm::refreshCapabilities)
+            Problem(msg(R.string.caps_failed), msg(R.string.caps_failed_advice), caps.message, onRecheck = vm::refreshCapabilities)
         else -> null
     }
 }
@@ -304,13 +316,13 @@ private fun problemOf(
 /** 쓴 만큼 요금이 나올 수 있는 연결에서만 묻는다. */
 @Composable
 private fun MeteredDialog(connection: Connection, bytes: Long, onAccept: () -> Unit, onDecline: () -> Unit) {
-    val by = if (connection == Connection.MOBILE) "모바일 데이터로" else "사용량이 정해진 와이파이로"
+    val title = if (connection == Connection.MOBILE) R.string.metered_mobile else R.string.metered_wifi
     AlertDialog(
         onDismissRequest = onDecline,
-        confirmButton = { TextButton(onAccept) { Text("받기") } },
-        dismissButton = { TextButton(onDecline) { Text("취소") } },
-        title = { Text("$by ${fileSize(bytes)}를 받습니다") },
-        text = { Text("요금제에 따라 데이터 요금이 나올 수 있습니다. 취소하고 다른 와이파이에 연결한 뒤 받아도 됩니다.") },
+        confirmButton = { TextButton(onAccept) { Text(stringResource(R.string.download)) } },
+        dismissButton = { TextButton(onDecline) { Text(stringResource(R.string.cancel)) } },
+        title = { Text(stringResource(title, fileSize(bytes))) },
+        text = { Text(stringResource(R.string.metered_text)) },
     )
 }
 
@@ -321,8 +333,8 @@ fun ResultActions(vm: MainViewModel, entry: HistoryEntry, more: @Composable andr
         Modifier.fillMaxWidth().padding(vertical = 2.dp),
         Arrangement.spacedBy(22.dp), Alignment.CenterVertically,
     ) {
-        TextAction("저장", { vm.saveToGallery(entry) })
-        TextAction("공유", { vm.shareIntent(entry)?.let(context::startActivity) })
+        TextAction(stringResource(R.string.save), { vm.saveToGallery(entry) })
+        TextAction(stringResource(R.string.share), { vm.shareIntent(entry)?.let(context::startActivity) })
         more()
     }
     RowDivider()
@@ -331,7 +343,7 @@ fun ResultActions(vm: MainViewModel, entry: HistoryEntry, more: @Composable andr
 @Composable
 fun CutNotice(info: ResultInfo) {
     Text(
-        "글이 너무 길어 뒤쪽은 그림에 반영되지 않았습니다." + if (info.negativePrompt.isEmpty()) "" else " 부정 프롬프트의 뒤쪽부터 빠집니다.",
+        sentences(msg(R.string.cut_notice), if (info.negativePrompt.isEmpty()) null else msg(R.string.cut_notice_negative)).text(),
         Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -344,8 +356,8 @@ private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: Ge
         val jobs = queue.batches.flatMap { it.jobs }
         val now = running.job.seconds * (1 - (running.progress?.fraction ?: 0f))
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            SettingTitle("${queue.total}장 중 ${queue.started}번째", Modifier.testTag("queue"))
-            if (running.job.seconds > 0) RowValue("약 ${roughTime((now + jobs.sumOf { it.seconds }).roundToInt())} 남음")
+            SettingTitle(stringResource(R.string.queue_position, queue.total, queue.started), Modifier.testTag("queue"))
+            if (running.job.seconds > 0) RowValue(msg(R.string.time_left, roughTime((now + jobs.sumOf { it.seconds }).roundToInt())).text())
         }
     }
     for (batch in queue.batches) {
@@ -353,28 +365,28 @@ private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: Ge
         val prompt = job.source?.prompt ?: job.request.prompt
         Row(Modifier.fillMaxWidth().testTag("batch"), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Text(prompt.replace('\n', ' '), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = muted)
-            Text("${batch.jobs.size}장", color = muted)
-            IconButton({ vm.removeBatch(batch.id) }) { Icon(painterResource(R.drawable.ic_close), "대기열에서 빼기", tint = muted) }
+            Text(stringResource(R.string.count_short, batch.jobs.size), color = muted)
+            IconButton({ vm.removeBatch(batch.id) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.queue_remove), tint = muted) }
         }
     }
-    TextAction("다른 그림 추가", { vm.setAdding(true) }, Modifier.testTag("addMore"))
+    TextAction(stringResource(R.string.queue_add_more), { vm.setAdding(true) }, Modifier.testTag("addMore"))
     RowDivider()
 }
 
 /** 만드는 동안에는 지금 그리는 그림의 설정을 읽기만 한다. */
 @Composable
 private fun RunningSummary(job: GenJob) {
-    WrittenText("프롬프트", job.request.prompt)
-    if (job.request.negativePrompt.isNotEmpty()) WrittenText("부정 프롬프트", job.request.negativePrompt)
+    WrittenText(stringResource(R.string.prompt), job.request.prompt)
+    if (job.request.negativePrompt.isNotEmpty()) WrittenText(stringResource(R.string.negative_prompt), job.request.negativePrompt)
     Spacer(Modifier.height(6.dp))
-    SettingRow("크기") { RowValue(sizeText(job.request.size)) }
-    if (job.modelLabel.isNotEmpty()) SettingRow("모델") { RowValue(job.modelLabel) }
-    SettingRow("속도") { RowValue(job.plan.label) }
+    SettingRow(stringResource(R.string.size)) { RowValue(sizeText(job.request.size)) }
+    if (job.request.modelId.isNotEmpty()) SettingRow(stringResource(R.string.model)) { RowValue(Names.model(job.request.modelId, job.modelLabel).text()) }
+    SettingRow(stringResource(R.string.speed)) { RowValue(job.plan.label.text()) }
     if (job.refModes.isNotEmpty()) {
-        SettingRow("참조 그림") { RowValue(referenceLabel(job.refModes.map { it.label }, job.request.twoCharacters)) }
+        SettingRow(stringResource(R.string.reference_images)) { RowValue(referenceLabel(job.refModes.map { it.label }, job.request.twoCharacters).text()) }
     }
-    job.loras.forEach { SettingRow("LoRA") { RowValue("${it.name}, 강도 ${strengthText(it.strength)}") } }
-    SettingRow("시드") { RowValue(job.request.seed.toString()) }
+    job.loras.forEach { SettingRow("LoRA") { RowValue(stringResource(R.string.lora_with_strength, it.name, strengthText(it.strength))) } }
+    SettingRow(stringResource(R.string.seed)) { RowValue(job.request.seed.toString()) }
 }
 
 @Composable
@@ -391,29 +403,29 @@ private fun WrittenText(title: String, text: String) {
 
 @Composable
 private fun Form(vm: MainViewModel, caps: Capabilities, draft: Draft, typing: Boolean, modelSection: @Composable () -> Unit) {
-    SettingTitle("프롬프트", Modifier.padding(top = 12.dp, bottom = 6.dp))
-    PromptField(draft.prompt, { vm.draft.value.prompt }, vm::setPrompt, vm.suggestions, "prompt", "프롬프트", typing)
-    SettingTitle("부정 프롬프트", Modifier.padding(top = 12.dp, bottom = 6.dp))
+    SettingTitle(stringResource(R.string.prompt), Modifier.padding(top = 12.dp, bottom = 6.dp))
+    PromptField(draft.prompt, { vm.draft.value.prompt }, vm::setPrompt, vm.suggestions, "prompt", stringResource(R.string.prompt), typing)
+    SettingTitle(stringResource(R.string.negative_prompt), Modifier.padding(top = 12.dp, bottom = 6.dp))
     PromptField(
-        draft.negativePrompt, { vm.draft.value.negativePrompt }, vm::setNegativePrompt, vm.suggestions, "negative", "부정 프롬프트", typing,
-        hint = "그림에서 빼고 싶은 것 (비워도 됩니다)",
+        draft.negativePrompt, { vm.draft.value.negativePrompt }, vm::setNegativePrompt, vm.suggestions, "negative",
+        stringResource(R.string.negative_prompt), typing, hint = stringResource(R.string.negative_hint),
     )
     Spacer(Modifier.height(10.dp))
 
     // 속도나 크기는 고를 것이 하나뿐이면 자리를 차지하지 않는다.
     if (caps.plans.size > 1) {
-        ChoiceRow("속도", caps.plans, caps.plans.find { it.id == draft.planId }, { it.label }) { vm.setPlan(it.id) }
+        ChoiceRow(stringResource(R.string.speed), caps.plans, caps.plans.find { it.id == draft.planId }, { it.label.text() }) { vm.setPlan(it.id) }
     }
     if (caps.sizeGroups.isNotEmpty()) SizeSection(vm, caps, draft)
-    else if (caps.sizes.size > 1) ChoiceRow("크기", caps.sizes, draft.size, ::sizeText, vm::setSize)
+    else if (caps.sizes.size > 1) ChoiceRow(stringResource(R.string.size), caps.sizes, draft.size, { sizeText(it) }, vm::setSize)
     if (caps.refModes.isNotEmpty()) ReferenceSection(vm, caps, draft)
     if (caps.loraRankLimit > 0) LoraSection(vm, caps, draft)
     modelSection()
     SeedSection(vm, draft)
     if (caps.refModes.isEmpty() || caps.loraRankLimit == 0) {
-        val none = listOfNotNull("참조 그림".takeIf { caps.refModes.isEmpty() }, "LoRA".takeIf { caps.loraRankLimit == 0 })
+        val none = listOfNotNull(stringResource(R.string.reference_images).takeIf { caps.refModes.isEmpty() }, "LoRA".takeIf { caps.loraRankLimit == 0 })
         Text(
-            "이 기기에서는 ${none.joinToString(", ")} 기능을 쓸 수 없습니다.", Modifier.padding(top = 12.dp),
+            stringResource(R.string.not_on_device, none.joinToString(", ")), Modifier.padding(top = 12.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -426,7 +438,7 @@ fun fieldColors() = MaterialTheme.colorScheme.surfaceContainerLowest.let {
 
 /** 셋까지는 이름 옆에, 넷부터는 이름 아래에 펼친다. */
 @Composable
-private fun <T> ChoiceRow(title: String, items: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> ChoiceRow(title: String, items: List<T>, selected: T?, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     if (items.size <= SEGMENTS_PER_ROW) {
         SettingRow(title) { Segments(items, selected, label, Modifier.weight(1f), onSelect) }
         return
@@ -447,7 +459,7 @@ private fun SizeSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
         Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        SettingTitle("크기")
+        SettingTitle(stringResource(R.string.size))
         RowValue(draft.size?.let(::sizeText).orEmpty(), Modifier.testTag("size"))
     }
     if (caps.sizeGroups.size > 1) {
@@ -455,7 +467,7 @@ private fun SizeSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
         val seconds = remember(draft, caps) {
             caps.sizeGroups.associateWith { vm.estimateSeconds(draft.copy(size = caps.moveTo(it, draft.size)), caps).takeIf { s -> s > 0 } ?: it.approxSeconds }
         }
-        Segments(caps.sizeGroups, group, { "${it.label} (약 ${seconds[it]}초)" }, Modifier.fillMaxWidth()) { vm.setSize(caps.moveTo(it, draft.size)) }
+        Segments(caps.sizeGroups, group, { msg(R.string.size_group_time, it.label, seconds.getValue(it)).text() }, Modifier.fillMaxWidth()) { vm.setSize(caps.moveTo(it, draft.size)) }
         Spacer(Modifier.height(8.dp))
     }
     for (row in (group ?: caps.sizeGroups.first()).options.chunked(RATIOS_PER_ROW)) {
@@ -495,11 +507,11 @@ private fun ModelPicker(vm: MainViewModel, caps: Capabilities, draft: Draft, imp
     Segments(
         caps.choices, caps.chosen(draft),
         {
-            it.label + when {
-                it.id == importingId -> " (받는 중)"
-                it.ready || !caps.modelReady -> ""
-                else -> " (없음)"
-            }
+            when {
+                it.id == importingId -> msg(R.string.model_downloading, it.label)
+                it.ready || !caps.modelReady -> it.label
+                else -> msg(R.string.model_missing, it.label)
+            }.text()
         },
         Modifier.fillMaxWidth().testTag("models"),
     ) { vm.setModel(it.id) }
@@ -512,44 +524,47 @@ private fun ModelSection(
     val model = caps.chosen(draft)
     var deleting by remember { mutableStateOf(false) }
     val danger = MaterialTheme.colorScheme.error
-    SettingTitle("모델", Modifier.padding(top = 14.dp, bottom = 8.dp))
+    SettingTitle(stringResource(R.string.model), Modifier.padding(top = 14.dp, bottom = 8.dp))
     ModelPicker(vm, caps, draft, importing?.modelId)
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
         if (importing != null) {
-            Hint(if (importing.downloading) "다 받은 뒤에 다른 모델을 받거나 지울 수 있습니다." else "다 넣은 뒤에 다른 모델을 받거나 지울 수 있습니다.")
+            Hint(stringResource(if (importing.downloading) R.string.busy_downloading else R.string.busy_adding))
             return@Row
         }
-        if (!model.ready && caps.modelPage != null) TextAction(offer.text, offer.onStart, Modifier.testTag("downloadChosen"))
-        if (model.ready) TextAction("지우기 (${fileSize(model.ownBytes)})", { deleting = true }, Modifier.testTag("deleteModel"), danger)
-        else if (resumable) TextAction("받던 것 지우기", { deleting = true }, Modifier.testTag("deleteModel"), danger)
+        if (!model.ready && caps.modelPage != null) TextAction(offer.text.text(), offer.onStart, Modifier.testTag("downloadChosen"))
+        if (model.ready) TextAction(stringResource(R.string.delete_model_size, fileSize(model.ownBytes)), { deleting = true }, Modifier.testTag("deleteModel"), danger)
+        else if (resumable) TextAction(stringResource(R.string.delete_partial), { deleting = true }, Modifier.testTag("deleteModel"), danger)
     }
     RowDivider()
     if (!deleting) return
     AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text(if (model.ready) "${model.label} 모델을 지울까요?" else "받던 ${model.label} 모델을 지울까요?") },
+        title = { Text(msg(if (model.ready) R.string.delete_model_ask else R.string.delete_partial_ask, model.label).text()) },
         text = {
             Text(
-                (if (model.ready) "저장 공간 ${fileSize(model.ownBytes)}가 비워집니다." else "받은 만큼 지워집니다.") +
-                    " 다시 쓰려면 처음부터 받아야 합니다. 만든 그림과, 다른 모델과 함께 쓰는 파일은 남습니다.",
+                sentences(
+                    if (model.ready) msg(R.string.delete_model_frees, fileSize(model.ownBytes)) else msg(R.string.delete_partial_text),
+                    msg(R.string.delete_model_again),
+                ).text(),
             )
         },
-        confirmButton = { TextButton({ deleting = false; vm.deleteModel(model) }) { Text("지우기", color = danger) } },
-        dismissButton = { TextButton({ deleting = false }) { Text("그대로 두기") } },
+        confirmButton = { TextButton({ deleting = false; vm.deleteModel(model) }) { Text(stringResource(R.string.delete_model), color = danger) } },
+        dismissButton = { TextButton({ deleting = false }) { Text(stringResource(R.string.keep)) } },
     )
 }
 
 @Composable
 private fun SeedSection(vm: MainViewModel, draft: Draft) {
-    ChoiceRow("시드", listOf(false, true), draft.seedFixed, { if (it) "고정" else "무작위" }, vm::setSeedFixed)
+    ChoiceRow(stringResource(R.string.seed), listOf(false, true), draft.seedFixed, { stringResource(if (it) R.string.seed_fixed_choice else R.string.seed_random_choice) }, vm::setSeedFixed)
     if (draft.seedFixed) {
+        val name = stringResource(R.string.seed_number)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            draft.seedText, vm::setSeedText, Modifier.fillMaxWidth().testTag("seed").semantics { contentDescription = "시드 번호" },
+            draft.seedText, vm::setSeedText, Modifier.fillMaxWidth().testTag("seed").semantics { contentDescription = name },
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = MaterialTheme.shapes.small, colors = fieldColors(),
         )
-        if (draft.count > 1) Hint("장마다 시드를 1씩 늘려 서로 다른 그림을 만듭니다.")
+        if (draft.count > 1) Hint(stringResource(R.string.seed_step))
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -562,10 +577,10 @@ private fun ReferenceSection(vm: MainViewModel, caps: Capabilities, draft: Draft
         Modifier.fillMaxWidth().padding(top = 14.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        SettingTitle("참조 그림")
+        SettingTitle(stringResource(R.string.reference_images))
         RowValue("${modes.size} / ${caps.maxReferences}")
     }
-    Hint(if (modes.isEmpty()) "따라 할 그림을 ${caps.maxReferences}장까지 넣을 수 있습니다." else "그림마다 따라 할 것을 고르세요.")
+    Hint(if (modes.isEmpty()) stringResource(R.string.references_empty, caps.maxReferences) else stringResource(R.string.references_choose))
     for (row in (0 until caps.maxReferences).chunked(SEGMENTS_PER_ROW)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
             for (slot in row) ReferenceTile(vm, caps, slot, draft.references.getOrNull(slot), if (modes.isEmpty()) 64.dp else 104.dp)
@@ -584,47 +599,46 @@ private fun RowScope.ReferenceTile(vm: MainViewModel, caps: Capabilities, slot: 
         uri?.let { vm.setReference(slot, it) }
     }
     val pick = { if (vm.mayPick()) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    val name = "참조 그림 ${slot + 1}"
     val frame = Modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)
     Column(Modifier.weight(1f)) {
         if (reference == null) {
             Box(
                 frame.border(1.dp, colors.outline, MaterialTheme.shapes.small)
-                    .clickable(onClickLabel = "그림 고르기", role = Role.Button, onClick = pick).testTag("pick$slot"),
+                    .clickable(onClickLabel = stringResource(R.string.reference_pick), role = Role.Button, onClick = pick).testTag("pick$slot"),
                 contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_add), "$name 넣기", tint = colors.primary) }
+            ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.reference_add, slot + 1), tint = colors.primary) }
             return@Column
         }
         Box {
             val image by rememberImage(reference.image.path?.let(::File), target = 384)
-            Box(frame.clickable(onClickLabel = "다른 그림 고르기", onClick = pick).testTag("reference$slot")) {
-                image?.let { Image(it, "고른 $name", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+            Box(frame.clickable(onClickLabel = stringResource(R.string.reference_pick_other), onClick = pick).testTag("reference$slot")) {
+                image?.let { Image(it, stringResource(R.string.reference_chosen, slot + 1), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
             IconButton({ vm.clearReference(slot) }, Modifier.align(Alignment.TopEnd).testTag("clear$slot")) {
                 Icon(
-                    painterResource(R.drawable.ic_close), "$name 지우기",
+                    painterResource(R.drawable.ic_close), stringResource(R.string.reference_remove, slot + 1),
                     Modifier.size(26.dp).background(colors.surface.copy(alpha = 0.88f), CircleShape).padding(5.dp), tint = colors.onSurface,
                 )
             }
         }
-        ModePicker(caps.refModes, caps.refModes.find { it.id == reference.mode }, name, Modifier.testTag("mode$slot")) { vm.setRefMode(slot, it.id) }
+        ModePicker(caps.refModes, caps.refModes.find { it.id == reference.mode }, slot, Modifier.testTag("mode$slot")) { vm.setRefMode(slot, it.id) }
     }
 }
 
 /** 칸이 좁아 이름 셋을 늘어놓을 수 없어 눌러서 펼친다. */
 @Composable
-private fun ModePicker(modes: List<RefMode>, selected: RefMode?, name: String, modifier: Modifier, onSelect: (RefMode) -> Unit) {
+private fun ModePicker(modes: List<RefMode>, selected: RefMode?, slot: Int, modifier: Modifier, onSelect: (RefMode) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val accent = MaterialTheme.colorScheme.primary
     Box {
         Row(
             modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-                .clickable(enabled = modes.size > 1, onClickLabel = "$name 따라 할 것 고르기", role = Role.DropdownList) { open = true }
+                .clickable(enabled = modes.size > 1, onClickLabel = stringResource(R.string.reference_mode, slot + 1), role = Role.DropdownList) { open = true }
                 .heightIn(min = 48.dp),
             Arrangement.Center, Alignment.CenterVertically,
         ) {
             Text(
-                selected?.label.orEmpty(), Modifier.weight(1f, fill = false),
+                selected?.label?.text().orEmpty(), Modifier.weight(1f, fill = false),
                 color = accent, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
             )
             if (modes.size > 1) Icon(painterResource(R.drawable.ic_expand), null, Modifier.size(18.dp), tint = accent)
@@ -632,7 +646,7 @@ private fun ModePicker(modes: List<RefMode>, selected: RefMode?, name: String, m
         DropdownMenu(open, { open = false }) {
             modes.forEach {
                 DropdownMenuItem(
-                    { Text(it.label) }, { open = false; onSelect(it) },
+                    { Text(it.label.text()) }, { open = false; onSelect(it) },
                     leadingIcon = { RadioButton(it == selected, onClick = null) },
                 )
             }
@@ -646,18 +660,19 @@ private fun TwoCharactersRow(vm: MainViewModel, caps: Capabilities, draft: Draft
     val problem = MainViewModel.tooManyCharacters(draft, caps)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            SettingTitle("두 캐릭터")
+            SettingTitle(stringResource(R.string.two_characters))
             Hint(
-                problem ?: when {
-                    draft.twoCharacters && characters > 1 -> "캐릭터 그림들을 서로 다른 사람으로 읽습니다."
-                    draft.twoCharacters -> "이 그림의 캐릭터와, 프롬프트에 적은 다른 한 사람을 함께 그립니다."
-                    characters > 1 -> "꺼져 있어 캐릭터 그림 ${characters}장을 한 사람의 다른 모습으로 읽습니다. 서로 다른 사람이면 켜세요. 끈 채로 그리면 섞입니다."
-                    else -> "서로 다른 두 사람을 그릴 때 켜세요."
+                problem?.text() ?: when {
+                    draft.twoCharacters && characters > 1 -> stringResource(R.string.two_apart)
+                    draft.twoCharacters -> stringResource(R.string.two_with_prompt)
+                    characters > 1 -> stringResource(R.string.two_same, characters)
+                    else -> stringResource(R.string.two_hint)
                 },
                 if (problem != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(draft.twoCharacters, vm::setTwoCharacters, Modifier.testTag("two").semantics { contentDescription = "두 캐릭터 켜기" })
+        val turnOn = stringResource(R.string.two_switch)
+        Switch(draft.twoCharacters, vm::setTwoCharacters, Modifier.testTag("two").semantics { contentDescription = turnOn })
     }
 }
 
@@ -675,15 +690,15 @@ private fun LoraSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
         SettingTitle("LoRA")
-        RowValue("랭크 합 ${draft.enabledRank} / 상한 $limit")
+        RowValue(stringResource(R.string.lora_rank_sum, draft.enabledRank, limit))
     }
-    draft.loras.forEach { LoraRow(vm, it, fits = draft.enabledRank + it.rank <= limit) }
-    TextAction("LoRA 파일 추가", { if (vm.mayPick()) picker.launch(arrayOf("*/*")) })
+    draft.loras.forEach { LoraRow(vm, it, caps.loraRankLimit, fits = draft.enabledRank + it.rank <= limit) }
+    TextAction(stringResource(R.string.lora_add), { if (vm.mayPick()) picker.launch(arrayOf("*/*")) })
     RowDivider()
 }
 
 @Composable
-private fun LoraRow(vm: MainViewModel, item: LoraItem, fits: Boolean) {
+private fun LoraRow(vm: MainViewModel, item: LoraItem, rankLimit: Int, fits: Boolean) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.testTag("lora:${item.name}")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -693,22 +708,23 @@ private fun LoraRow(vm: MainViewModel, item: LoraItem, fits: Boolean) {
             )
             if (item.rank > 0) {
                 Text(
-                    "랭크 ${item.rank}", Modifier.padding(horizontal = 10.dp),
+                    stringResource(R.string.lora_rank, item.rank), Modifier.padding(horizontal = 10.dp),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 )
             }
+            val turnOn = stringResource(R.string.lora_switch, item.name)
             Switch(
                 item.enabled, { vm.setLoraEnabled(item.file, it) },
-                Modifier.semantics { contentDescription = "${item.name} 켜기" },
+                Modifier.semantics { contentDescription = turnOn },
                 enabled = item.enabled || (item.supported && fits),
             )
             IconButton({ vm.removeLora(item.file) }) {
-                Icon(painterResource(R.drawable.ic_close), "${item.name} 목록에서 빼기", tint = colors.onSurfaceVariant)
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.lora_remove, item.name), tint = colors.onSurfaceVariant)
             }
         }
         val warning = when {
-            !item.supported -> item.reason ?: "이 모델에서 쓸 수 없는 LoRA입니다."
-            !item.enabled && !fits -> "이 LoRA를 켜면 랭크 상한을 넘습니다."
+            !item.supported -> (LoraProblem.entries.find { it.name == item.reason }?.msg(rankLimit) ?: item.reason?.let(Msg::Raw) ?: msg(R.string.lora_unusable)).text()
+            !item.enabled && !fits -> stringResource(R.string.lora_over_limit)
             else -> null
         }
         if (warning != null) Text(warning, style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
@@ -721,12 +737,13 @@ private fun LoraRow(vm: MainViewModel, item: LoraItem, fits: Boolean) {
 private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
     // 끄는 동안에는 화면 값만 바꾸고 손을 떼면 저장한다.
     val state = remember(item.strength) { SliderState(item.strength, trackRange = 0f..2f) }
+    val name = stringResource(R.string.lora_strength, item.name)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("강도")
+        Text(stringResource(R.string.strength))
         Slider(
             state, { state.value = (it * 20).roundToInt() / 20f },
             Modifier.weight(1f).padding(horizontal = 14.dp)
-                .semantics { contentDescription = "${item.name} 강도"; stateDescription = strengthText(state.value) },
+                .semantics { contentDescription = name; stateDescription = strengthText(state.value) },
             onValueChangeFinished = { onSet(state.value) },
             thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
             track = {
@@ -752,45 +769,46 @@ private fun GenerateBar(
     val filling by vm.filling.collectAsStateWithLifecycle()
     BottomBar {
         if (filling?.error == null && filling != null) {
-            BarNote("와일드카드를 받는 중입니다.")
+            BarNote(stringResource(R.string.wait_filling))
             OutlinedButton(
                 vm::cancelFilling, Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("cancelFilling"), shape = MaterialTheme.shapes.medium,
                 border = buttonBorder(),
-            ) { Text("취소", color = MaterialTheme.colorScheme.onSurface) }
+            ) { Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurface) }
             return@BottomBar
         }
         if (running != null && !adding) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (queue.waiting > 0) SideButton("이 장만 취소", vm::skip, Modifier.weight(1f).testTag("skip"), enabled = !running.cancelling)
+                if (queue.waiting > 0) SideButton(stringResource(R.string.queue_skip), vm::skip, Modifier.weight(1f).testTag("skip"), enabled = !running.cancelling)
                 SideButton(
-                    if (queue.waiting > 0) "모두 취소" else if (running.cancelling) "취소하는 중" else "취소",
+                    stringResource(if (queue.waiting > 0) R.string.cancel_all else if (running.cancelling) R.string.cancelling else R.string.cancel),
                     vm::cancel, Modifier.weight(1f).testTag("cancel"), enabled = !running.cancelling || queue.waiting > 0,
                 )
             }
             return@BottomBar
         }
         val reason = when {
-            importing != null -> "모델을 다 ${if (importing.downloading) "받으면" else "넣으면"} 생성할 수 있습니다."
-            caps == null -> "생성 기능을 확인하는 중입니다."
+            importing != null -> msg(if (importing.downloading) R.string.wait_download else R.string.wait_add)
+            caps == null -> msg(R.string.wait_caps)
             else -> MainViewModel.blockedReason(draft, caps)
         }
         val error = filling?.error
-        if (reason != null) BarNote(reason) else if (error != null) BarNote(error, MaterialTheme.colorScheme.error)
+        if (reason != null) BarNote(reason.text()) else if (error != null) BarNote(error.text(), MaterialTheme.colorScheme.error)
         if (running == null && importing == null && queue.waiting > 0) {
             Row(Modifier.fillMaxWidth().testTag("stopped"), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-                Text("기다리던 그림 ${queue.waiting}장", Modifier.weight(1f))
-                TextAction("비우기", vm::clearQueue)
-                TextAction("이어서 만들기", vm::resumeQueue)
+                Text(pluralStringResource(R.plurals.queue_stopped, queue.waiting, queue.waiting), Modifier.weight(1f))
+                TextAction(stringResource(R.string.queue_clear), vm::clearQueue)
+                TextAction(stringResource(R.string.queue_resume), vm::resumeQueue)
             }
         }
         val seconds = remember(draft, caps) { if (caps != null && reason == null) vm.estimateSeconds(draft, caps) else 0 }
-        val verb = if (running != null) "대기열에 추가" else if (failed) "다시 생성" else "생성"
-        val text = if (draft.count > 1) "${draft.count}장 $verb" else verb
+        val text = if (draft.count > 1) msg(
+            if (running != null) R.string.generate_queue_count else if (failed) R.string.generate_again_count else R.string.generate_count, draft.count,
+        ) else msg(if (running != null) R.string.generate_queue else if (failed) R.string.generate_again else R.string.generate)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (running != null) SideButton("닫기", { vm.setAdding(false) }, Modifier.testTag("closeAdding"))
+            if (running != null) SideButton(stringResource(R.string.close), { vm.setAdding(false) }, Modifier.testTag("closeAdding"))
             CountPicker(draft.count, vm::setCount)
             PrimaryButton(
-                if (reason == null && seconds > 0 && running == null) "$text (약 ${roughTime(seconds * draft.count)})" else text,
+                (if (reason == null && seconds > 0 && running == null) msg(R.string.generate_time, text, roughTime(seconds * draft.count)) else text).text(),
                 {
                     focus.clearFocus()
                     if (running != null) vm.generate() else askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -814,11 +832,12 @@ private fun SideButton(text: String, onClick: () -> Unit, modifier: Modifier = M
 @Composable
 private fun CountPicker(count: Int, onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.count_description, count)
     Box {
-        SideButton("${count}장", { open = true }, Modifier.testTag("count").semantics { contentDescription = "한 번에 만들 장수 ${count}장" })
+        SideButton(stringResource(R.string.count_short, count), { open = true }, Modifier.testTag("count").semantics { contentDescription = description })
         DropdownMenu(open, { open = false }) {
             COUNTS.forEach {
-                DropdownMenuItem({ Text("${it}장") }, { open = false; onSelect(it) }, leadingIcon = { RadioButton(it == count, onClick = null) })
+                DropdownMenuItem({ Text(stringResource(R.string.count_short, it)) }, { open = false; onSelect(it) }, leadingIcon = { RadioButton(it == count, onClick = null) })
             }
         }
     }
@@ -831,7 +850,7 @@ private fun BarNote(text: String, color: Color = MaterialTheme.colorScheme.onSur
     text, Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = color,
 )
 
-/** 가짜 백엔드일 때만 보인다. 진짜로 그린 그림으로 오해하지 않게 늘 표시하고, 누르면 상황을 고른다. */
+/** 가짜 백엔드일 때만 보인다. 개발할 때만 보는 글이라 옮기지 않는다. 진짜로 그린 그림으로 오해하지 않게 늘 표시하고, 누르면 상황을 고른다. */
 @Composable
 private fun FakeTag(vm: MainViewModel) {
     var open by rememberSaveable { mutableStateOf(false) }

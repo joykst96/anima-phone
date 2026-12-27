@@ -1,5 +1,6 @@
 package app.anima.phone.backend
 
+import app.anima.phone.shown
 import java.io.File
 import java.net.ServerSocket
 import java.net.Socket
@@ -19,7 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ModelDownloadTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -36,7 +40,7 @@ class ModelDownloadTest {
     private fun http(base: String = server.base) = ModelDownload(base, pause = { pauses += it })
     private fun download(base: String = server.base) = runBlocking { withTimeout(20_000) { store.download(http(base)).toList() } }
     private fun parts() = dir.walk().filter { it.name.endsWith(".part") }.toList()
-    private fun failure(events: List<ImportEvent>) = (events.last() as ImportEvent.Failed).message
+    private fun failure(events: List<ImportEvent>) = (events.last() as ImportEvent.Failed).message.shown
 
     private fun assertComplete(events: List<ImportEvent>) {
         assertEquals(ImportEvent.Done, events.last())

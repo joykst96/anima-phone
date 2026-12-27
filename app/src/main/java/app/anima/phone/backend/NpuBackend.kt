@@ -12,6 +12,9 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import android.util.Size
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.msg
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -46,13 +49,13 @@ class NpuBackend(private val context: Context) : AnimaBackend {
 
     override suspend fun capabilities(): Capabilities = withContext(Dispatchers.IO) {
         val missing = store.missing()
-        val models = store.models.map { ModelChoice(it, LABELS[it] ?: it, store.missing(it).isEmpty(), store.missing(it).sumOf { f -> f.size }, store.ownBytes(it)) }
+        val models = store.models.map { ModelChoice(it, Names.model(it), store.missing(it).isEmpty(), store.missing(it).sumOf { f -> f.size }, store.ownBytes(it)) }
         Capabilities(
             sizes = SIZES.flatMap { g -> g.options.map { it.size } },
-            plans = listOf(Plan("sp8", "기본", 8, 24)),
+            plans = listOf(Plan("sp8", Names.plan("sp8"), 8, 24)),
             deviceSupported = Build.SOC_MODEL in SOCS,
             refModes = MODES.map { it.mode },
-            loraRankLimit = 64,
+            loraRankLimit = RANK_LIMIT,
             modelReady = models.any { it.ready },
             missingFiles = missing.map { it.path },
             modelBytes = store.totalBytes(),
@@ -72,28 +75,28 @@ class NpuBackend(private val context: Context) : AnimaBackend {
         } catch (e: Exception) { // 제공 앱이 SecurityException 등을 내기도 한다
             if (e is CancellationException) throw e
             Log.w(TAG, "LoRA를 읽지 못함", e)
-            return@withContext LoraInfo(name, 0, false, "safetensors 형식의 LoRA 파일이 아닙니다.")
+            return@withContext LoraInfo(name, 0, false, LoraProblem.NOT_SAFETENSORS)
         }
         when {
             lora.problem != null -> LoraInfo(name, lora.rank, false, lora.problem)
-            lora.rank > 64 -> LoraInfo(name, lora.rank, false, "랭크가 상한 64보다 큽니다.")
+            lora.rank > RANK_LIMIT -> LoraInfo(name, lora.rank, false, LoraProblem.RANK)
             else -> LoraInfo(name, lora.rank, true, null)
         }
     }
 
     override fun generate(req: GenRequest): Flow<GenEvent> = flow {
         if (!busy.compareAndSet(false, true)) {
-            emit(GenEvent.Failed(ErrorCode.INTERNAL, "이미 다른 그림을 만들고 있습니다."))
+            emit(GenEvent.Failed(ErrorCode.INTERNAL, msg(R.string.fail_busy)))
             return@flow
         }
         var engine: EngineProcess? = null
         try {
             val caps = capabilities()
-            if (!caps.deviceSupported) throw Failure(ErrorCode.UNSUPPORTED_DEVICE, "이 기기(${Build.SOC_MODEL})의 NPU는 지원하지 않습니다.")
+            if (!caps.deviceSupported) throw Failure(ErrorCode.UNSUPPORTED_DEVICE, msg(R.string.fail_npu, Build.SOC_MODEL))
             val model = req.modelId.ifEmpty { ModelStore.FIRST }
-            val choice = caps.models.find { it.id == model } ?: throw Failure(ErrorCode.INTERNAL, "모르는 모델입니다: $model")
-            if (!choice.ready) throw Failure(ErrorCode.MODEL_MISSING, "${choice.label} 모델 파일이 없습니다.")
-            if (req.size !in caps.sizes) throw Failure(ErrorCode.INTERNAL, "그릴 수 없는 크기입니다: ${req.size}")
+            val choice = caps.models.find { it.id == model } ?: throw Failure(ErrorCode.INTERNAL, msg(R.string.fail_model, model))
+            if (!choice.ready) throw Failure(ErrorCode.MODEL_MISSING, msg(R.string.fail_model_files, choice.label))
+            if (req.size !in caps.sizes) throw Failure(ErrorCode.INTERNAL, msg(R.string.fail_size, req.size))
             val clock = Fraction(req)
             var last = GenEvent.Progress(Stage.TEXT, 0, 0, 0f)
             emit(last)
@@ -104,9 +107,9 @@ class NpuBackend(private val context: Context) : AnimaBackend {
             var cut = false
             while (true) {
                 val line = try {
-                    withTimeoutOrNull(SILENCE_MILLIS) { e.lines.receive() } ?: throw Failure(ErrorCode.INTERNAL, "엔진이 응답하지 않아 멈췄습니다.")
+                    withTimeoutOrNull(SILENCE_MILLIS) { e.lines.receive() } ?: throw Failure(ErrorCode.INTERNAL, msg(R.string.fail_silent))
                 } catch (_: ClosedReceiveChannelException) {
-                    throw Failure(ErrorCode.LOW_MEMORY, "그리는 중에 엔진이 종료됐습니다.")
+                    throw Failure(ErrorCode.LOW_MEMORY, msg(R.string.fail_died))
                 }
                 val word = line.split(' ', limit = 4)
                 when (word[0]) {
@@ -126,7 +129,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
                     }
                     "@cut" -> cut = true
                     "@t" -> timings.merge(Stage.valueOf(word[1]), word[2].toLong(), Long::plus)
-                    "@fail" -> throw Failure(ErrorCode.valueOf(word[1]), line.substringAfter("${word[1]} "))
+                    "@fail" -> throw Failure(ErrorCode.valueOf(word[1]), engineMsg(context, line.substringAfter("${word[1]} ")))
                     "@done" -> {
                         emit(GenEvent.Done(withContext(Dispatchers.IO) { readImage(req.size) }, req.seed, timings, cut))
                         return@flow
@@ -165,7 +168,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
     }
 
     private fun putModels(work: () -> Flow<ImportEvent>): Flow<ImportEvent> = flow {
-        if (!busy.compareAndSet(false, true)) return@flow emit(ImportEvent.Failed("그림을 만들거나 모델을 넣는 중에는 할 수 없습니다."))
+        if (!busy.compareAndSet(false, true)) return@flow emit(ImportEvent.Failed(msg(R.string.import_busy)))
         try {
             emitAll(work())
         } finally {
@@ -175,10 +178,10 @@ class NpuBackend(private val context: Context) : AnimaBackend {
 
     private fun writeJob(req: GenRequest): File {
         work.mkdirs()
-        val modes = req.references.map { r -> MODES.find { it.mode.id == r.mode } ?: throw Failure(ErrorCode.INTERNAL, "모르는 참조 방식입니다: ${r.mode}") }
+        val modes = req.references.map { r -> MODES.find { it.mode.id == r.mode } ?: throw Failure(ErrorCode.INTERNAL, msg(R.string.fail_reference_mode, r.mode)) }
         val two = req.twoCharacters && modes.any { it.mode.character }
-        if (modes.size > RefPlan.MAX_IMAGES) throw Failure(ErrorCode.INTERNAL, "참조 그림은 ${RefPlan.MAX_IMAGES}장까지입니다.")
-        if (two && modes.count { it.mode.character } > RefPlan.MAX_CHARACTERS) throw Failure(ErrorCode.INTERNAL, "두 캐릭터를 켜면 캐릭터 그림은 ${RefPlan.MAX_CHARACTERS}장까지입니다.")
+        if (modes.size > RefPlan.MAX_IMAGES) throw Failure(ErrorCode.INTERNAL, msg(R.string.fail_references, RefPlan.MAX_IMAGES))
+        if (two && modes.count { it.mode.character } > RefPlan.MAX_CHARACTERS) throw Failure(ErrorCode.INTERNAL, msg(R.string.two_limit, RefPlan.MAX_CHARACTERS))
         val base = if (modes.isEmpty()) "g_none" else if (two) "g_duo" else "g_tgt"
         val lines = mutableListOf(
             "seed ${req.seed}", "size ${req.size.width} ${req.size.height}",
@@ -193,14 +196,14 @@ class NpuBackend(private val context: Context) : AnimaBackend {
             val (file, id) = try {
                 localLora(use.file)
             } catch (e: Exception) {
-                throw Failure(ErrorCode.LORA_UNSUPPORTED, "LoRA 파일을 열지 못했습니다: ${displayName(use.file)}")
+                throw Failure(ErrorCode.LORA_UNSUPPORTED, msg(R.string.lora_open_failed, displayName(use.file)))
             }
             val lora = try {
                 LoraFile.read(file)
             } catch (_: IOException) {
-                throw Failure(ErrorCode.LORA_UNSUPPORTED, "safetensors 형식의 LoRA 파일이 아닙니다.")
+                throw Failure(ErrorCode.LORA_UNSUPPORTED, LoraProblem.NOT_SAFETENSORS.msg(RANK_LIMIT))
             }
-            lora.problem?.let { throw Failure(ErrorCode.LORA_UNSUPPORTED, it) }
+            lora.problem?.let { throw Failure(ErrorCode.LORA_UNSUPPORTED, it.msg(RANK_LIMIT)) }
             val table = File(work, "lora$i.tab").apply { writeText(lora.table) }
             lines += "lora $file $table ${use.strength}"
             file to "$id:${use.strength}"
@@ -212,7 +215,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
             try {
                 writeRgb(ref.image, out)
             } catch (e: IOException) {
-                throw Failure(ErrorCode.BAD_IMAGE, if (modes.size > 1) "참조 그림 ${i + 1}을 읽지 못했습니다." else "참조 그림을 읽지 못했습니다.")
+                throw Failure(ErrorCode.BAD_IMAGE, if (modes.size > 1) msg(R.string.fail_reference_nth, i + 1) else msg(R.string.fail_reference))
             }
             val mode = modes[i]
             // 두 캐릭터: 캐릭터용 변조값이 옷과 눈 색을 더 잘 지킨다. 읽는 블록은 원본 SnapRef처럼 줄이지 않는다
@@ -314,7 +317,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
     private fun hash(text: String) =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
 
-    private class Failure(val code: ErrorCode, val text: String) : Exception(text)
+    private class Failure(val code: ErrorCode, val text: Msg) : Exception(text.toString())
 
     /** 단계마다 걸리는 시간(실측)으로 전체에서 얼마나 왔는지를 어림한다. 건너뛴 단계는 뛰어넘을 뿐, 뒤로 가지는 않는다. */
     private class Fraction(req: GenRequest) {
@@ -346,6 +349,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
 
     private companion object {
         const val TAG = "AnimaEngine"
+        const val RANK_LIMIT = 64
         const val LORA_COPIES = 6
         const val MAX_SIDE = 4096
 
@@ -360,23 +364,22 @@ class NpuBackend(private val context: Context) : AnimaBackend {
          * 768급은 큰 그래프를 써야 해서 1024급보다 빠르지 않아 넣지 않았고, 1280급은 6,400토큰짜리 그래프가 따로 있어야 한다.
          */
         val SIZES = listOf(
-            SizeGroup("1024", "1024급", 29, listOf(
+            SizeGroup("1024", msg(R.string.size_group, "1024"), 29, listOf(
                 SizeOption("1:1", Size(1024, 1024)), SizeOption("2:3", Size(832, 1216)), SizeOption("3:2", Size(1216, 832)),
                 SizeOption("9:16", Size(768, 1344)), SizeOption("16:9", Size(1344, 768)),
             )),
-            SizeGroup("512", "512급", 15, listOf(
+            SizeGroup("512", msg(R.string.size_group, "512"), 15, listOf(
                 SizeOption("1:1", Size(512, 512)), SizeOption("2:3", Size(384, 576)), SizeOption("3:2", Size(576, 384)),
                 SizeOption("9:16", Size(384, 672)), SizeOption("16:9", Size(672, 384)),
             )),
         )
-        val LABELS = mapOf("turbo-v0.2" to "터보 0.2", "turbo-v1.1" to "터보 1.1", "turbo-v1.2" to "터보 1.2", "turbo-v1.2b" to "터보 1.2b")
 
         /** NPU 세대가 HTP v73인 칩. 컴파일해 둔 모델이 이 세대 전용이다. */
         val SOCS = setOf("SM8550")
         val MODES = listOf(
-            Mode(RefMode("char", "캐릭터", true, 64), "refmods_char.bin", "r_ref", "char"),
-            Mode(RefMode("char_style", "캐릭터+스타일", true, 64), "refmods_cs.bin", "r_ref", "all"),
-            Mode(RefMode("style", "스타일", false, 64), "refmods_style.bin", "r_style", "all"),
+            Mode(RefMode("char", Names.mode("char"), true, RANK_LIMIT), "refmods_char.bin", "r_ref", "char"),
+            Mode(RefMode("char_style", Names.mode("char_style"), true, RANK_LIMIT), "refmods_cs.bin", "r_ref", "all"),
+            Mode(RefMode("style", Names.mode("style"), false, RANK_LIMIT), "refmods_style.bin", "r_style", "all"),
         )
     }
 }

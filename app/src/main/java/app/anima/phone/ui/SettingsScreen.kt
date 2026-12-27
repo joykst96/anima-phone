@@ -1,6 +1,9 @@
 package app.anima.phone.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,12 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.anima.phone.R
+import app.anima.phone.counted
+import app.anima.phone.msg
+import app.anima.phone.sentences
+import app.anima.phone.text
 import app.anima.phone.wildcard.WildcardList
 import app.anima.phone.wildcard.Wildcards
 import kotlinx.coroutines.delay
@@ -44,12 +53,16 @@ import kotlinx.coroutines.delay
 fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().imePadding()) {
-        TopBar("설정", onBack)
+        TopBar(stringResource(R.string.settings), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp)) {
-            SettingTitle("와카아카 와일드카드", Modifier.padding(top = 12.dp))
-            Note("와카아카에 만들어 둔 와일드카드를 프롬프트에서 \${이름}으로 불러 씁니다. 공개된 것만 읽으므로 로그인하지 않습니다.")
+            SettingRow(stringResource(R.string.language_title)) {
+                RowValue(stringResource(R.string.language_name))
+                TextAction(stringResource(R.string.language_change), { vm.languageIntent()?.let { openLanguage(context, it) } }, Modifier.testTag("language"))
+            }
+            SettingTitle(stringResource(R.string.wildcards), Modifier.padding(top = 12.dp))
+            Note(stringResource(R.string.wildcards_note))
             WakaakaUser(vm)
-            TextAction("와카아카 열기", {
+            TextAction(stringResource(R.string.wakaaka_open), {
                 val intent = vm.linkIntent(Wildcards.SITE)
                 if (intent != null) try {
                     context.startActivity(intent)
@@ -58,16 +71,23 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 }
             })
             RowDivider()
-            SettingTitle("프롬프트에 쓰는 법", Modifier.padding(top = 14.dp, bottom = 4.dp))
-            Usage("{smile|frown}", "생성할 때마다 하나를 고릅니다.")
-            Usage("{3*smile|frown}", "smile을 세 배 자주 고릅니다.")
-            Usage("\${이름}", "와일드카드에서 하나를 가져옵니다. \${까지 치면 이름 목록이 나옵니다.")
-            Usage("# 메모", "#으로 시작하는 줄은 그림에 쓰지 않습니다.")
-            Usage("\\{ \\} \\#", "문법이 아니라 글자로 쓸 때 앞에 \\를 붙입니다.")
-            Note("시드를 고정하면 같은 조합이 나옵니다. 프롬프트는 폰 안에서만 펼치고, 와카아카에는 유저 아이디와 와일드카드 ID만 보냅니다.")
+            SettingTitle(stringResource(R.string.usage), Modifier.padding(top = 14.dp, bottom = 4.dp))
+            Usage("{smile|frown}", stringResource(R.string.usage_choice))
+            Usage("{3*smile|frown}", stringResource(R.string.usage_weight))
+            Usage(stringResource(R.string.usage_name_example), stringResource(R.string.usage_name))
+            Usage(stringResource(R.string.usage_note_example), stringResource(R.string.usage_note))
+            Usage("\\{ \\} \\#", stringResource(R.string.usage_escape))
+            Note(stringResource(R.string.usage_seed))
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** 앱마다 언어를 고르는 시스템 화면이 없는 기기에서는 앱 정보를 연다. */
+private fun openLanguage(context: Context, intent: Intent) = try {
+    context.startActivity(intent)
+} catch (_: ActivityNotFoundException) {
+    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.data))
 }
 
 @Composable
@@ -80,25 +100,26 @@ private fun WakaakaUser(vm: MainViewModel) {
         if (user.isNotEmpty()) delay(PAUSE_MILLIS) // 치는 도중의 아이디로 서버를 부르지 않는다
         list = vm.wildcardList(fresh = true)
     }
+    val name = stringResource(R.string.wakaaka_user)
     OutlinedTextField(
         user, { user = it.trim(); vm.wakaakaUser = user },
-        Modifier.fillMaxWidth().padding(top = 8.dp).testTag("wakaakaUser").semantics { contentDescription = "와카아카 유저 아이디" },
-        placeholder = { Text("유저 아이디") }, singleLine = true,
+        Modifier.fillMaxWidth().padding(top = 8.dp).testTag("wakaakaUser").semantics { contentDescription = name },
+        placeholder = { Text(stringResource(R.string.wakaaka_user_hint)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         shape = MaterialTheme.shapes.small, colors = fieldColors(),
     )
     val now = list
     val (text, bad) = when (now?.state) {
-        null -> "확인하는 중" to false
-        WildcardList.State.NO_USER -> "아이디를 넣으면 그 유저의 와일드카드를 이름으로 쓸 수 있습니다." to false
-        WildcardList.State.BAD_USER -> "유저 아이디는 영문, 숫자, _, -로 된 3~32자입니다." to true
-        WildcardList.State.NOT_FOUND -> "와카아카에 그런 유저가 없습니다." to true
-        WildcardList.State.OK -> (if (now.items.isEmpty()) "아직 만든 와일드카드가 없습니다." else "와일드카드 ${now.items.size}개를 쓸 수 있습니다.") to false
+        null -> msg(R.string.wakaaka_checking) to false
+        WildcardList.State.NO_USER -> msg(R.string.wakaaka_no_user) to false
+        WildcardList.State.BAD_USER -> msg(R.string.wakaaka_bad_user) to true
+        WildcardList.State.NOT_FOUND -> msg(R.string.wakaaka_not_found) to true
+        WildcardList.State.OK -> (if (now.items.isEmpty()) msg(R.string.wakaaka_empty) else counted(R.plurals.wakaaka_count, now.items.size)) to false
         WildcardList.State.OFFLINE ->
-            ("와카아카 서버에 연결할 수 없습니다." + if (now.items.isEmpty()) "" else " 전에 받은 목록 ${now.items.size}개를 씁니다.") to true
+            sentences(msg(R.string.wakaaka_offline), if (now.items.isEmpty()) null else counted(R.plurals.wakaaka_kept, now.items.size)) to true
     }
-    Note(text, Modifier.testTag("wakaakaStatus"), bad)
+    Note(text.text(), Modifier.testTag("wakaakaStatus"), bad)
 }
 
 @Composable

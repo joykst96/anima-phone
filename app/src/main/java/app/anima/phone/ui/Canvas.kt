@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.liveRegion
@@ -54,10 +55,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.anima.phone.Msg
+import app.anima.phone.R
 import app.anima.phone.backend.GenEvent
 import app.anima.phone.backend.Stage
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
+import app.anima.phone.msg
+import app.anima.phone.sentences
+import app.anima.phone.text
 import java.io.File
 import kotlinx.coroutines.delay
 
@@ -84,7 +90,7 @@ fun maxPictureHeight(): Dp = (LocalConfiguration.current.screenHeightDp * 0.62f)
 @Composable
 fun EmptyCanvas() {
     Text(
-        "아래에 프롬프트를 쓰고 생성을 누르면\n여기에 그림이 나옵니다",
+        stringResource(R.string.empty_canvas),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
@@ -98,8 +104,8 @@ fun ResultCanvas(file: File, prompt: String, preview: Bitmap? = null, onLoaded: 
     if (image == null && preview != null) PreviewImage(preview)
     image?.let {
         Image(
-            it, "만든 그림: $prompt",
-            Modifier.fillMaxSize().clickable(onClickLabel = "크게 보기", onClick = onOpen).testTag("result"),
+            it, stringResource(R.string.made_image, prompt),
+            Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.view_large), onClick = onOpen).testTag("result"),
             contentScale = ContentScale.Fit,
         )
     }
@@ -143,13 +149,13 @@ private fun Modifier.progressFrame(fraction: Float): Modifier {
 
 /** 모델을 받거나 앱 안으로 복사하는 동안 */
 @Composable
-fun ImportCanvas(state: ImportState.Running, label: String, onCancel: () -> Unit) {
+fun ImportCanvas(state: ImportState.Running, label: Msg?, onCancel: () -> Unit) {
     Column(Modifier.fillMaxSize().progressFrame(state.fraction).testTag("importing").padding(horizontal = 32.dp, vertical = 30.dp)) {
-        Text(importTitle(state, label), style = MaterialTheme.typography.headlineSmall)
-        Text(importLabel(state), Modifier.padding(top = 9.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        paceLabel(state)?.let { Text(it, Modifier.testTag("pace"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(importTitle(state, label).text(), style = MaterialTheme.typography.headlineSmall)
+        Text(importLabel(state).text(), Modifier.padding(top = 9.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        paceLabel(state)?.let { Text(it.text(), Modifier.testTag("pace"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Spacer(Modifier.weight(1f))
-        if (!state.cancelling) TextAction("취소", onCancel)
+        if (!state.cancelling) TextAction(stringResource(R.string.cancel), onCancel)
     }
 }
 
@@ -165,9 +171,9 @@ fun ProgressCanvas(state: GenState.Running) {
     }
 
     val time = when {
-        state.cancelling -> "취소하는 중"
-        state.job.seconds > 0 -> "${elapsed / 1000}초 지남, 전체 약 ${state.job.seconds}초"
-        else -> "${elapsed / 1000}초 지남"
+        state.cancelling -> stringResource(R.string.cancelling)
+        state.job.seconds > 0 -> stringResource(R.string.elapsed_of, elapsed / 1000, state.job.seconds)
+        else -> stringResource(R.string.elapsed, elapsed / 1000)
     }
     val preview = state.progress?.preview
 
@@ -181,7 +187,7 @@ fun ProgressCanvas(state: GenState.Running) {
             Modifier.align(Alignment.CenterStart).padding(horizontal = 32.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                progressLabel(state.copy(cancelling = false)), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                progressLabel(state.copy(cancelling = false)).text(), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(time, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,7 +203,7 @@ fun ProgressCanvas(state: GenState.Running) {
 @Composable
 private fun PreviewImage(preview: Bitmap) {
     Image(
-        remember(preview) { preview.asImageBitmap() }, "그리는 중인 그림",
+        remember(preview) { preview.asImageBitmap() }, stringResource(R.string.preview_image),
         Modifier.fillMaxSize().testTag("preview"), contentScale = ContentScale.Fit,
     )
 }
@@ -212,7 +218,7 @@ private fun PreviewCaption(progress: GenEvent.Progress, time: String, modifier: 
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Text(
-            stageLabel(progress), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            stageLabel(progress).text(), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.titleMedium, color = colors.onSurface,
         )
         Text(time, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
@@ -238,15 +244,15 @@ private fun StageList(state: GenState.Running) {
                     Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                     Arrangement.SpaceBetween, Alignment.CenterVertically,
                 ) {
-                    Text(stage.label, style = MaterialTheme.typography.headlineSmall)
+                    Text(stage.label.text(), style = MaterialTheme.typography.headlineSmall)
                     if (stage == Stage.SAMPLE) {
                         Text("${progress.step}/${progress.totalSteps}", style = MaterialTheme.typography.headlineSmall)
                     }
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text(stage.label, color = muted)
-                    if (progress != null && stage < progress.stage) Text("끝", color = muted)
+                    Text(stage.label.text(), color = muted)
+                    if (progress != null && stage < progress.stage) Text(stringResource(R.string.stage_done), color = muted)
                 }
             }
         }
@@ -274,14 +280,14 @@ private fun ContentDrawScope.drawFrame(fraction: Float, color: Color) {
 @Composable
 fun ImportedCanvas(downloaded: Boolean, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(28.dp).testTag("imported"), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-        Text(if (downloaded) "모델을 다 받았습니다" else "모델을 다 넣었습니다", style = MaterialTheme.typography.titleLarge)
-        Text("이제 그림을 만들 수 있습니다." + if (downloaded) "" else " 앱 안에 따로 복사해 두었으니, 골랐던 폴더는 지워도 됩니다.")
-        TextAction("확인", onClose)
+        Text(stringResource(if (downloaded) R.string.downloaded_model else R.string.added_model), style = MaterialTheme.typography.titleLarge)
+        Text(sentences(msg(R.string.can_generate), if (downloaded) null else msg(R.string.folder_removable)).text())
+        TextAction(stringResource(R.string.ok), onClose)
     }
 }
 
 /** 모델을 인터넷에서 받는 단추. [text]에 크기까지 적는다. */
-class DownloadOffer(val text: String, val onStart: () -> Unit, val onLicenses: () -> Unit)
+class DownloadOffer(val text: Msg, val onStart: () -> Unit, val onLicenses: () -> Unit)
 
 /**
  * 무엇이 잘못됐고 무엇을 하면 되는지. [detail]은 백엔드가 준 원문이나 파일 이름, [onPickModels]가 있으면 모델 폴더를 고르게 한다.
@@ -311,19 +317,19 @@ fun ProblemCanvas(
         if (!detail.isNullOrBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = muted)
         picker?.invoke()
         if (download != null) {
-            Text("Anima 모델은 비상업 용도로만 쓸 수 있습니다.")
-            PrimaryButton(download.text, download.onStart, Modifier.testTag("downloadModels"))
+            Text(stringResource(R.string.non_commercial))
+            PrimaryButton(download.text.text(), download.onStart, Modifier.testTag("downloadModels"))
         }
         if (onPickModels != null) {
             val tag = Modifier.testTag("pickModels")
-            if (download == null) PrimaryButton("모델 폴더 고르기", onPickModels, tag)
+            if (download == null) PrimaryButton(stringResource(R.string.pick_folder), onPickModels, tag)
             else OutlinedButton(onPickModels, tag.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium, border = buttonBorder()) {
-                Text("받아 둔 폴더 고르기", color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.pick_downloaded_folder), color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            if (download != null) TextAction("라이선스 보기", download.onLicenses)
-            if (onRecheck != null) TextAction("다시 확인", onRecheck)
+            if (download != null) TextAction(stringResource(R.string.see_licenses), download.onLicenses)
+            if (onRecheck != null) TextAction(stringResource(R.string.check_again), onRecheck)
         }
     }
 }

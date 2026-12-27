@@ -99,6 +99,15 @@ adb install -r build/outputs/apk/release/anima-phone-release.apk
 - 주소에 커밋이 적혀 있어, 모델 저장소를 고쳐도 이미 나간 앱은 자기에게 맞는 파일을 받습니다. 모델을 바꾸면 두 파일을 함께 고쳐야 합니다.
 - 받은 파일은 앱의 `files/models`에 있습니다. 앱을 지우면 함께 지워집니다.
 
+## 화면의 글과 언어
+
+- 글은 `app/src/main/res/values/strings.xml`(영어)과 `values-ko/strings.xml`(한국어)에 있습니다. 한쪽에만 넣거나 `%1$s` 같은 자리가 서로 다르면 `lintDebug`가 실패합니다. 한국어가 아닌 폰에서는 영어로 보입니다.
+- 화면 밖(백엔드, 대기열)에서는 문장 대신 `Msg`를 넘기고, 보일 때 그 언어의 글로 바꿉니다.
+- 모델, 속도, 참조 방식의 이름은 id로 찾습니다(`backend/Names.kt`).
+- 엔진은 실패한 까닭을 한국어로 알리고, 앱이 같은 한국어 문구를 찾아 옮깁니다. 엔진의 글을 고치거나 더하면 두 `strings.xml`과 `backend/EngineWords.kt`도 고칩니다. `WordsTest`가 빠진 것을 찾습니다.
+- 언어를 더하면 `values-<언어>/`, `res/xml/locales_config.xml`, `build.gradle.kts`의 `localeFilters`, 라이선스 목록(`legal/build.py`)에 넣습니다.
+- 시험용 가짜 백엔드의 글은 개발할 때만 보여서 한국어로만 있습니다.
+
 ## 태그 자료와 라이선스 고지
 
 만들어진 결과가 저장소에 있으니, 내용을 바꿀 때만 필요합니다.

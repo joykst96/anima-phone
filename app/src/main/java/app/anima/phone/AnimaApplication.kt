@@ -1,6 +1,7 @@
 package app.anima.phone
 
 import android.app.Application
+import android.content.res.Configuration
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.BackendProvider
 import app.anima.phone.data.DraftStore
@@ -50,5 +51,11 @@ open class AnimaApplication : Application() {
         super.onCreate()
         GenerationService.createChannels(this)
         scope.launch { history.load() }
+    }
+
+    /** 시스템 설정에 보이는 알림 채널의 이름도 바뀐 언어를 따르게 한다. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        GenerationService.createChannels(this)
     }
 }

@@ -34,11 +34,25 @@ index = dict(
     thanks=[dict(name="NegPiP", by="hako-mikan", text="부정 프롬프트 방식의 아이디어", url="https://github.com/hako-mikan/sd-webui-negpip")])
 titles = {"notice.txt": "모델 고지", "circlestone-1.2.txt": "CircleStone Labs Non-Commercial License v1.2", "circlestone-1.0.txt": "CircleStone Labs Non-Commercial License v1.0", "nvidia-open-model.txt": "NVIDIA Open Model License Agreement",
           "apache-2.0.txt": "Apache License 2.0", "snapref-notice.txt": "SnapRef v3 NOTICE", "pixel-decoder-notice.txt": "Anima Pixel Decoder NOTICE", "speed-mit.txt": "SPEED License (MIT)", "danbooru-tags-kr.txt": "danbooru-tags-kr License and Attribution", "onnxruntime-mit.txt": "ONNX Runtime License (MIT)", "onnxruntime-third-party.txt": "ONNX Runtime Third Party Notices", "qualcomm-notice.txt": "Qualcomm NOTICE"}
+EN = {  # 영어 화면의 글(index.en.json). 전문은 두 언어에서 같은 파일을 쓴다
+    index["summary"]: "This is an unofficial app that uses modified Anima models. It is not made or endorsed by CircleStone Labs. The models are for non-commercial use only. Images you generate may also be used commercially, within the limits of the license.",
+    CS + " v1.2, NVIDIA Open Model License": "CircleStone Non-Commercial License v1.2, NVIDIA Open Model License",
+    CS + " v1.0": "CircleStone Non-Commercial License v1.0", CS + " v1.2": "CircleStone Non-Commercial License v1.2",
+    "가중치 " + CS + " v1.2, 코드 Apache 2.0": "CircleStone Non-Commercial License v1.2 (weights), Apache 2.0 (code)",
+    "int8로 줄이고 NPU용으로 변환": "Quantized to int8 and converted for the NPU", "Anima에 합침": "Merged into Anima", "NPU용으로 변환": "Converted for the NPU",
+    "합치고 int8로 줄임": "Merged and quantized to int8", "ONNX로 변환하고 int8로 줄임": "Converted to ONNX and quantized to int8", "인코더만 ONNX로 변환": "Converted only the encoder to ONNX",
+    "T5 토크나이저": "T5 tokenizer", "낱말 표를 한 파일로 묶음": "Packed the vocabulary into one file", "Qualcomm 독점 라이선스": "Qualcomm proprietary license",
+    "Android Jetpack (Compose 등)": "Android Jetpack (Compose and others)", "C++로 옮김": "Ported to C++",
+    "danbooru-tags-kr (태그 자동완성 자료)": "danbooru-tags-kr (tag suggestion data)", "한글화 기여분 CC BY-SA 4.0": "Korean localization: CC BY-SA 4.0",
+    "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)": "Removed the descriptions, kept the Korean keywords and sorted by usage (the modified data is also CC BY-SA 4.0)",
+    "부정 프롬프트 방식의 아이디어": "The idea behind the negative prompt method", "모델 고지": "Model notices"}
 used = {"notice.txt"} | {f for g in ("models", "software") for x in index[g] for f in x["files"]}; assert used == set(titles) == set(T) | {"notice.txt"}
 index["titles"] = titles
+def en(x): return {k: en(v) for k, v in x.items()} if isinstance(x, dict) else [en(v) for v in x] if isinstance(x, list) else EN.get(x, x)
+english = json.dumps(en(index), ensure_ascii=False, indent=1) + "\n"; assert not re.search("[가-힣]", english), re.findall('.*[가-힣].*', english)
 shutil.rmtree(A, ignore_errors=True); A.mkdir(parents=True); w = lambda p, t: p.write_text(t, encoding="utf-8", newline="\n")
 for k, v in {**T, "notice.txt": notice}.items(): w(A / k, v)
-w(A / "index.json", json.dumps(index, ensure_ascii=False, indent=1) + "\n"); print("앱:", len(list(A.iterdir())), "개,", sum(f.stat().st_size for f in A.iterdir()) // 1024, "KB")
+w(A / "index.json", json.dumps(index, ensure_ascii=False, indent=1) + "\n"); w(A / "index.en.json", english); print("앱:", len(list(A.iterdir())), "개,", sum(f.stat().st_size for f in A.iterdir()) // 1024, "KB")
 if sys.argv[1:] == ["hf"]:
     H = R / "work/hf"; shutil.rmtree(H, ignore_errors=True); H.mkdir(parents=True); by = {}
     for d in ("work", "text"):

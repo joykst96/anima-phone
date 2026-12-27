@@ -3,11 +3,14 @@ package app.anima.phone.ui
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.util.Log
 import android.util.Size
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.anima.phone.AnimaApplication
+import app.anima.phone.Msg
+import app.anima.phone.R
 import app.anima.phone.backend.Capabilities
 import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.FakeBackend
@@ -18,6 +21,7 @@ import app.anima.phone.backend.MAX_SEED
 import app.anima.phone.backend.ModelChoice
 import app.anima.phone.backend.RefMode
 import app.anima.phone.backend.Reference
+import app.anima.phone.counted
 import app.anima.phone.data.Draft
 import app.anima.phone.data.HistoryEntry
 import app.anima.phone.data.ImageExporter
@@ -29,6 +33,10 @@ import app.anima.phone.gen.GenJob
 import app.anima.phone.gen.GenQueue
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.ImportState
+import app.anima.phone.join
+import app.anima.phone.msg
+import app.anima.phone.said
+import app.anima.phone.sentences
 import app.anima.phone.wildcard.Filled
 import app.anima.phone.wildcard.Template
 import app.anima.phone.wildcard.WildcardException
@@ -49,11 +57,11 @@ import kotlinx.coroutines.launch
 sealed interface CapsState {
     data object Loading : CapsState
     data class Ready(val caps: Capabilities) : CapsState
-    data class Error(val message: String) : CapsState
+    data class Error(val message: Msg) : CapsState
 }
 
 /** 생성하기 전에 와일드카드를 받아 펼치는 중. [error]가 있으면 그러다 실패한 것 */
-data class Filling(val error: String? = null)
+data class Filling(val error: Msg? = null)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as AnimaApplication
@@ -100,7 +108,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _scenario = MutableStateFlow(fake?.scenario ?: FakeScenario.NORMAL)
     val scenario = _scenario.asStateFlow()
 
-    private val _messages = Channel<String>(Channel.BUFFERED)
+    private val _messages = Channel<Msg>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
     init {
@@ -111,13 +119,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (it !is GenState.Running) _adding.value = false // 적던 것은 그대로 생성 화면에 남는다
                 when (it) {
                     is GenState.Cancelled -> {
-                        say("생성을 취소했습니다")
+                        say(msg(R.string.said_cancelled))
                         controller.acknowledge()
                     }
                     is GenState.Failed -> {
                         if (it.code == ErrorCode.MODEL_MISSING || it.code == ErrorCode.UNSUPPORTED_DEVICE) refreshCapabilities()
                     }
-                    is GenState.Done -> queue.value.failed.let { n -> if (n > 0) say("${n}장은 만들지 못했습니다") }
+                    is GenState.Done -> queue.value.failed.let { n -> if (n > 0) say(counted(R.plurals.said_failed_some, n)) }
                     else -> Unit
                 }
             }
@@ -127,8 +135,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 when (it) {
                     is ImportState.Cancelled -> {
                         say(
-                            if (!it.downloading) "모델 넣기를 멈췄습니다. 다음에 남은 것부터 이어집니다."
-                            else "모델 받기를 멈췄습니다. 받은 만큼은 남아 있습니다.",
+                            if (!it.downloading) msg(R.string.said_add_stopped)
+                            else msg(R.string.said_download_stopped),
                         )
                         importer.acknowledge()
                         refreshCapabilities()
@@ -136,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     is ImportState.Done -> refreshCapabilities()
                     is ImportState.Failed -> {
                         // 받는 동안 다른 판을 골랐으면 그림 자리에는 이 실패가 나오지 않는다.
-                        if (readyCaps()?.chosen(_draft.value)?.id != it.modelId) say("${it.title}. ${it.message}")
+                        if (readyCaps()?.chosen(_draft.value)?.id != it.modelId) say(listOf(it.title, it.message).join(". "))
                         refreshCapabilities()
                     }
                     else -> Unit
@@ -158,7 +166,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val model = readyCaps()?.chosen(_draft.value) ?: return false
         val connection = Connection.now(app)
         when {
-            connection == Connection.NONE -> say("인터넷에 연결돼 있지 않습니다. 연결한 뒤 다시 누르세요.")
+            connection == Connection.NONE -> say(msg(R.string.said_offline))
             connection.metered && !allowMetered -> _askMetered.value = connection
             else -> {
                 controller.acknowledge()
@@ -174,11 +182,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteModel(model: ModelChoice) {
         viewModelScope.launch {
-            if (!app.backend.deleteModel(model.id)) return@launch say("그림을 그리거나 모델을 받는 중에는 지울 수 없습니다")
+            if (!app.backend.deleteModel(model.id)) return@launch say(msg(R.string.said_delete_busy))
             importer.forget(model.id)
             importer.acknowledge()
             edit { if (it.modelId == model.id) it.copy(modelId = null) else it } // 남은 판이 있으면 그것을 쓴다
-            say("${model.label} 모델을 지웠습니다")
+            say(msg(R.string.said_model_deleted, model.label))
             refreshCapabilities()
         }
     }
@@ -193,7 +201,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.e("AnimaUi", "capabilities 실패", e)
-                CapsState.Error(e.message ?: e.javaClass.simpleName)
+                CapsState.Error(e.said())
             }
         }
     }
@@ -232,7 +240,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setSeedText(text: String) = edit { it.copy(seedText = text.filter(Char::isDigit).take(SEED_DIGITS)) }
     fun fixSeed(seed: Long) {
         edit { it.copy(seedFixed = true, seedText = seed.toString()) }
-        say("시드를 $seed(으)로 고정했습니다")
+        say(msg(R.string.said_seed_fixed, seed))
     }
 
     /** [slot]번째(0부터) 그림을 바꾼다(따라 할 것은 그대로). 빈칸이면 맨 뒤에 넣는다. */
@@ -248,7 +256,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dropOldReferences()
             } catch (e: IOException) {
                 Log.w("AnimaUi", "참조 그림 읽기 실패", e)
-                say("이 파일은 그림으로 읽을 수 없습니다. 다른 그림을 고르세요.")
+                say(msg(R.string.said_bad_image))
             }
         }
     }
@@ -265,7 +273,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addLora(file: Uri) {
-        if (_draft.value.loras.any { it.file == file }) return say("이미 목록에 있는 LoRA입니다")
+        if (_draft.value.loras.any { it.file == file }) return say(msg(R.string.lora_duplicate))
         viewModelScope.launch {
             try {
                 // 앱을 다시 켜도 읽을 수 있게 권한을 붙잡아 둔다.
@@ -279,9 +287,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Exception) {
                 Log.w("AnimaUi", "LoRA 확인 실패", e)
-                return@launch say("LoRA 파일을 읽지 못했습니다")
+                return@launch say(msg(R.string.lora_unreadable))
             }
-            val item = LoraItem(file, info.name, info.rank, info.supported, info.reason)
+            val item = LoraItem(file, info.name, info.rank, info.supported, info.reason?.name)
             edit { it.copy(loras = it.loras + item) }
             if (info.supported) setLoraEnabled(file, true)
         }
@@ -321,11 +329,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val filled = app.wildcards.fill(d.prompt, d.negativePrompt, seeds, d.wildcards)
                 // 앱이 뒤에 있으면 시스템이 그리기를 막거나 앱을 종료한다
-                if (!app.inForeground && !controller.active) throw WildcardException("앱을 벗어나 있어서 시작하지 않았습니다. 다시 누르세요.")
+                if (!app.inForeground && !controller.active) throw WildcardException(msg(R.string.said_left_app))
                 _filling.value = null
                 start(d, caps, seeds, filled)
             } catch (e: WildcardException) {
-                _filling.value = Filling(e.message)
+                _filling.value = Filling(e.text)
             }
         }
     }
@@ -341,14 +349,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun start(d: Draft, caps: Capabilities, seeds: List<Long>, filled: List<Filled>) {
         val jobs = seeds.zip(filled).filter { (_, text) -> text.prompt.isNotBlank() }.map { (seed, text) -> jobOf(d, caps, seed, text) }
         if (jobs.isEmpty()) {
-            _filling.value = Filling("고른 보기가 모두 비어 프롬프트가 없습니다. 프롬프트나 시드를 바꾸세요.")
+            _filling.value = Filling(msg(R.string.said_empty_prompt))
             return
         }
         importer.acknowledge()
         suggestions.release() // 그리는 동안에는 메모리가 빠듯하다
         val dropped = seeds.size - jobs.size
-        val notes = listOfNotNull("대기열에 ${jobs.size}장을 넣었습니다".takeIf { controller.active }, "빈 글이 나온 ${dropped}장은 뺐습니다".takeIf { dropped > 0 })
-        if (notes.isNotEmpty()) say(notes.joinToString(". "))
+        val notes = listOfNotNull(
+            if (controller.active) counted(R.plurals.queue_added, jobs.size) else null,
+            if (dropped > 0) counted(R.plurals.queue_dropped, dropped) else null,
+        )
+        if (notes.isNotEmpty()) say(notes.join(". "))
         setAdding(false)
         controller.start(jobs)
     }
@@ -384,7 +395,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             twoCharacters = usesTwo(d, caps),
             modelId = model.id,
         )
-        return GenJob(request, plan, modesOf(d, caps), loras.map { UsedLora(it.name, it.strength) }, seconds = 0, model.label)
+        return GenJob(request, plan, modesOf(d, caps), loras.map { UsedLora(it.name, it.strength) }, seconds = 0, model.label.get(app.resources), planLabel = plan.label.get(app.resources))
     }
 
     fun cancel() = controller.cancel()
@@ -402,10 +413,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** 다른 창을 열어도 되면 true. 그리는 중에 다른 창이 앱을 가리면 시스템이 앱을 종료할 수 있다. */
     fun mayPick(): Boolean {
-        if (controller.active) say("그리는 중에는 파일을 고를 수 없습니다. 다 그린 뒤에 고르세요.")
+        if (controller.active) say(msg(R.string.said_busy_pick))
         return !controller.active
     }
-    fun warnLeaving() = say(LEAVE_WARNING)
+    fun warnLeaving() = say(msg(R.string.said_leaving))
     fun dismissError() = controller.acknowledge()
 
     fun saveToGallery(entry: HistoryEntry) = saveToGallery(listOf(entry))
@@ -424,10 +435,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             say(
                 when {
-                    saved == 0 -> "저장하지 못했습니다. 저장 공간을 확인하세요."
-                    saved < entries.size -> "${entries.size}장 중 ${saved}장만 저장했습니다. 저장 공간을 확인하세요."
-                    saved == 1 -> "갤러리의 ${ImageExporter.ALBUM} 앨범에 저장했습니다"
-                    else -> "${saved}장을 갤러리의 ${ImageExporter.ALBUM} 앨범에 저장했습니다"
+                    saved == 0 -> msg(R.string.said_save_failed)
+                    saved < entries.size -> msg(R.string.said_saved_some, entries.size, saved)
+                    saved == 1 -> msg(R.string.said_saved, ImageExporter.ALBUM)
+                    else -> counted(R.plurals.said_saved_many, saved, ImageExporter.ALBUM)
                 },
             )
         }
@@ -436,17 +447,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** 그리는 중에는 null. 공유 창이 앱을 가리면 시스템이 앱을 종료할 수 있다. */
     fun shareIntent(entry: HistoryEntry): Intent? {
         if (!controller.active) return app.exporter.shareIntent(entry)
-        say("그리는 중에는 공유할 수 없습니다. 다 그린 뒤에 공유하세요.")
+        say(msg(R.string.said_busy_share))
         return null
     }
 
     /** 출처를 브라우저로 연다. 공유와 같은 이유로 그리는 중에는 null */
     fun linkIntent(url: String): Intent? {
         if (!controller.active) return Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        say("그리는 중에는 링크를 열 수 없습니다. 다 그린 뒤에 여세요.")
+        say(msg(R.string.said_busy_link))
         return null
     }
-    fun linkFailed(url: String) = say("링크를 열 앱이 없습니다. 주소: $url")
+
+    /** 이 앱의 언어를 고르는 시스템 화면. 고르면 화면이 새로 만들어지므로 역시 그리는 중에는 null */
+    fun languageIntent(): Intent? {
+        if (!controller.active) return Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", app.packageName, null))
+        say(msg(R.string.said_busy_language))
+        return null
+    }
+    fun linkFailed(url: String) = say(msg(R.string.said_no_browser, url))
     val licenses get() = app.licenses
 
     fun imageFile(entry: HistoryEntry) = app.history.imageFile(entry.id)
@@ -455,7 +473,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun delete(entries: List<HistoryEntry>) {
         viewModelScope.launch {
             entries.forEach { app.history.delete(it.id) }
-            say(if (entries.size == 1) "삭제했습니다" else "${entries.size}장을 삭제했습니다")
+            say(if (entries.size == 1) msg(R.string.said_deleted) else counted(R.plurals.said_deleted_many, entries.size))
         }
     }
 
@@ -479,13 +497,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 modelId = model?.id ?: d.modelId, // 아직 없는 판이어도 고른다. 다른 판으로 그리면 다른 그림이 나온다
             )
         }
-        val again = listOfNotNull("참조 그림".takeIf { entry.info.refModes.isNotEmpty() }, "LoRA".takeIf { entry.info.loras.isNotEmpty() })
-        val lost = listOfNotNull("크기".takeIf { size == null }, "모델".takeIf { model == null })
+        val again = listOfNotNull(msg(R.string.reference_images).takeIf { entry.info.refModes.isNotEmpty() }, Msg.Raw("LoRA").takeIf { entry.info.loras.isNotEmpty() })
+        val lost = listOfNotNull(msg(R.string.size).takeIf { size == null }, msg(R.string.model).takeIf { model == null })
         say(
-            (if (source == null) "프롬프트와 설정을 불러왔습니다." else "적은 글과 설정을 불러왔습니다. 시드가 무작위라 새 조합이 나옵니다.") +
-                (if (lost.isEmpty()) "" else " 이제 쓸 수 없는 ${lost.joinToString(", ")}: 지금 값을 그대로 씁니다.") +
-                (if (model?.ready == false) " ${model.label} 모델은 받아야 그릴 수 있습니다." else "") +
-                if (again.isEmpty()) "" else " 따로 고를 것: ${again.joinToString(", ")}",
+            sentences(
+                msg(if (source == null) R.string.said_reused else R.string.said_reused_written),
+                if (lost.isEmpty()) null else msg(R.string.said_reused_lost, lost.join(", ")),
+                if (model?.ready == false) msg(R.string.said_reused_model, model.label) else null,
+                if (again.isEmpty()) null else msg(R.string.said_reused_again, again.join(", ")),
+            ),
         )
     }
 
@@ -498,12 +518,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun readyCaps() = (_caps.value as? CapsState.Ready)?.caps
-    private fun say(text: String) {
+    private fun say(text: Msg) {
         _messages.trySend(text)
     }
 
     companion object {
-        const val LEAVE_WARNING = "지금 나가면 그림이 중단될 수 있습니다. 나가려면 한 번 더 누르세요."
         private const val SEED_DIGITS = 18 // Long 범위 안
         private fun randomSeed() = Random.nextLong(MAX_SEED + 1)
 
@@ -516,12 +535,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             d.twoCharacters && caps.twoCharacters != null && modesOf(d, caps).any { it.character }
 
         /** '두 캐릭터'를 켰는데 캐릭터 그림이 너무 많을 때의 안내. 괜찮으면 null */
-        fun tooManyCharacters(d: Draft, caps: Capabilities): String? {
+        fun tooManyCharacters(d: Draft, caps: Capabilities): Msg? {
             val max = caps.twoCharacters?.maxImages ?: return null
             if (!usesTwo(d, caps) || modesOf(d, caps).count { it.character } <= max) return null
             val other = caps.refModes.find { !it.character }
-            return "두 캐릭터를 켜면 캐릭터 그림은 ${max}장까지입니다. " +
-                if (other != null) "남는 그림은 ${other.label}만 따라 하게 바꾸세요." else "남는 그림을 지우세요."
+            return sentences(
+                msg(R.string.two_limit, max),
+                if (other != null) msg(R.string.two_limit_follow, other.label) else msg(R.string.two_limit_remove),
+            )
         }
 
         /** 새로 넣는 그림의 모드. 두 캐릭터의 자리가 다 찼으면 바로 막히지 않게 캐릭터가 아닌 것으로 한다. */
@@ -539,23 +560,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         /** 생성할 수 없는 이유. 없으면 null */
-        fun blockedReason(d: Draft, caps: Capabilities): String? = when {
-            !caps.deviceSupported -> "이 기기에서는 생성할 수 없습니다."
-            !caps.modelReady -> "모델 파일이 있어야 생성할 수 있습니다."
-            !caps.chosen(d).ready -> "${caps.chosen(d).label} 모델을 받거나 다른 모델을 고르세요."
-            d.size == null || caps.plans.none { it.id == d.planId } -> "크기나 속도를 고를 수 없습니다."
-            stripCommentLines(d.prompt).isBlank() -> "프롬프트를 입력하세요."
-            Template.problem(d.prompt) != null -> "프롬프트: ${Template.problem(d.prompt)}."
-            Template.problem(d.negativePrompt) != null -> "부정 프롬프트: ${Template.problem(d.negativePrompt)}."
-            d.seedFixed && d.seedText.isEmpty() -> "고정할 시드를 입력하세요."
-            d.seedFixed && d.seedText.toLong() > MAX_SEED -> "시드는 0부터 ${MAX_SEED}까지 쓸 수 있습니다."
+        fun blockedReason(d: Draft, caps: Capabilities): Msg? = when {
+            !caps.deviceSupported -> msg(R.string.blocked_device)
+            !caps.modelReady -> msg(R.string.blocked_model)
+            !caps.chosen(d).ready -> msg(R.string.blocked_chosen_model, caps.chosen(d).label)
+            d.size == null || caps.plans.none { it.id == d.planId } -> msg(R.string.blocked_size)
+            stripCommentLines(d.prompt).isBlank() -> msg(R.string.blocked_prompt)
+            Template.problem(d.prompt) != null -> msg(R.string.blocked_prompt_syntax, Template.problem(d.prompt)!!)
+            Template.problem(d.negativePrompt) != null -> msg(R.string.blocked_negative_syntax, Template.problem(d.negativePrompt)!!)
+            d.seedFixed && d.seedText.isEmpty() -> msg(R.string.blocked_seed)
+            d.seedFixed && d.seedText.toLong() > MAX_SEED -> msg(R.string.blocked_seed_max, MAX_SEED)
             tooManyCharacters(d, caps) != null -> tooManyCharacters(d, caps)
             caps.loraRankLimit > 0 && d.enabledRank > rankLimit(d, caps) ->
-                "켠 LoRA의 랭크 합이 상한을 넘습니다. " + when {
-                    d.enabledRank <= rankLimit(d.copy(twoCharacters = false), caps) -> "LoRA나 두 캐릭터를 끄세요."
-                    d.enabledRank <= caps.loraRankLimit -> "LoRA를 끄거나 참조 그림을 바꾸세요."
-                    else -> "LoRA를 끄세요."
-                }
+                sentences(
+                    msg(R.string.blocked_rank),
+                    when {
+                        d.enabledRank <= rankLimit(d.copy(twoCharacters = false), caps) -> msg(R.string.blocked_rank_two)
+                        d.enabledRank <= caps.loraRankLimit -> msg(R.string.blocked_rank_references)
+                        else -> msg(R.string.blocked_rank_loras)
+                    },
+                )
             else -> null
         }
     }

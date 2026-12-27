@@ -35,8 +35,9 @@ data class Licenses(
 
 /** assets/licenses의 고지 자료. legal/build.py가 만든 것이라 여기서는 읽기만 한다. */
 class LicenseStore(private val assets: AssetManager) {
-    suspend fun load(): Licenses = withContext(Dispatchers.IO) {
-        val o = JSONObject(read("index.json"))
+    /** [language] = R.string.language. 전문은 어느 언어에서나 원문 그대로다. */
+    suspend fun load(language: String): Licenses = withContext(Dispatchers.IO) {
+        val o = JSONObject(read(if (language == "ko") "index.json" else "index.$language.json"))
         val titles = o.getJSONObject("titles")
         val notice = o.getString("notice")
         Licenses(

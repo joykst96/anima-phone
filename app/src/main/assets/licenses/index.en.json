@@ -1,0 +1,177 @@
+{
+ "summary": "This is an unofficial app that uses modified Anima models. It is not made or endorsed by CircleStone Labs. The models are for non-commercial use only. Images you generate may also be used commercially, within the limits of the license.",
+ "credit": "Built on NVIDIA Cosmos",
+ "notice": "notice.txt",
+ "models": [
+  {
+   "name": "Anima base v1.0",
+   "by": "CircleStone Labs",
+   "license": "CircleStone Non-Commercial License v1.2, NVIDIA Open Model License",
+   "change": "Quantized to int8 and converted for the NPU",
+   "url": "https://huggingface.co/circlestone-labs/Anima",
+   "files": [
+    "circlestone-1.2.txt",
+    "nvidia-open-model.txt"
+   ]
+  },
+  {
+   "name": "Anima Turbo LoRA v0.2",
+   "by": "CircleStone Labs",
+   "license": "CircleStone Non-Commercial License v1.0",
+   "change": "Merged into Anima",
+   "url": "https://huggingface.co/circlestone-labs/Anima-Official-LoRAs",
+   "files": [
+    "circlestone-1.0.txt"
+   ]
+  },
+  {
+   "name": "Anima Turbo v1.1, v1.2, v1.2b",
+   "by": "CircleStone Labs",
+   "license": "CircleStone Non-Commercial License v1.2, NVIDIA Open Model License",
+   "change": "Quantized to int8 and converted for the NPU",
+   "url": "https://huggingface.co/circlestone-labs/Anima",
+   "files": [
+    "circlestone-1.2.txt",
+    "nvidia-open-model.txt"
+   ]
+  },
+  {
+   "name": "Anima Pixel Decoder",
+   "by": "sorryhyun",
+   "license": "CircleStone Non-Commercial License v1.2",
+   "change": "Converted for the NPU",
+   "url": "https://huggingface.co/sorryhyun/anima-pixel-decoder",
+   "files": [
+    "pixel-decoder-notice.txt",
+    "circlestone-1.2.txt"
+   ]
+  },
+  {
+   "name": "SnapRef v3",
+   "by": "ArcAnima",
+   "license": "CircleStone Non-Commercial License v1.2 (weights), Apache 2.0 (code)",
+   "change": "Merged and quantized to int8",
+   "url": "https://github.com/ArcAnima/SnapRef",
+   "files": [
+    "snapref-notice.txt",
+    "circlestone-1.2.txt",
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "Qwen3-0.6B-Base",
+   "by": "Alibaba Cloud",
+   "license": "Apache 2.0",
+   "change": "Converted to ONNX and quantized to int8",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "T5 tokenizer",
+   "by": "Google",
+   "license": "Apache 2.0",
+   "change": "Packed the vocabulary into one file",
+   "url": "https://huggingface.co/google-t5/t5-base",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "Qwen-Image VAE",
+   "by": "Alibaba Cloud",
+   "license": "Apache 2.0",
+   "change": "Converted only the encoder to ONNX",
+   "url": "https://huggingface.co/Qwen/Qwen-Image",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  }
+ ],
+ "software": [
+  {
+   "name": "ONNX Runtime",
+   "by": "Microsoft",
+   "license": "MIT",
+   "change": "",
+   "url": "https://github.com/microsoft/onnxruntime",
+   "files": [
+    "onnxruntime-mit.txt",
+    "onnxruntime-third-party.txt"
+   ]
+  },
+  {
+   "name": "Qualcomm AI Engine Direct",
+   "by": "Qualcomm Technologies, Inc.",
+   "license": "Qualcomm proprietary license",
+   "change": "",
+   "url": "https://www.qualcomm.com/developer/software/qualcomm-ai-engine-direct-sdk",
+   "files": [
+    "qualcomm-notice.txt"
+   ]
+  },
+  {
+   "name": "Android Jetpack (Compose and others)",
+   "by": "The Android Open Source Project",
+   "license": "Apache 2.0",
+   "change": "",
+   "url": "https://developer.android.com/jetpack",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "SPEED(ComfyUI-Spectrum-KSampler, ComfyUI-SPEED)",
+   "by": "sorryhyun, A. Izzuddin Al Faruq",
+   "license": "MIT",
+   "change": "Ported to C++",
+   "url": "https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler",
+   "files": [
+    "speed-mit.txt"
+   ]
+  },
+  {
+   "name": "danbooru-tags-kr (tag suggestion data)",
+   "by": "mengod-hf",
+   "license": "Korean localization: CC BY-SA 4.0",
+   "change": "Removed the descriptions, kept the Korean keywords and sorted by usage (the modified data is also CC BY-SA 4.0)",
+   "url": "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr",
+   "files": [
+    "danbooru-tags-kr.txt"
+   ]
+  },
+  {
+   "name": "Kotlin, kotlinx.coroutines",
+   "by": "JetBrains",
+   "license": "Apache 2.0",
+   "change": "",
+   "url": "https://github.com/Kotlin",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  }
+ ],
+ "thanks": [
+  {
+   "name": "NegPiP",
+   "by": "hako-mikan",
+   "text": "The idea behind the negative prompt method",
+   "url": "https://github.com/hako-mikan/sd-webui-negpip"
+  }
+ ],
+ "titles": {
+  "notice.txt": "Model notices",
+  "circlestone-1.2.txt": "CircleStone Labs Non-Commercial License v1.2",
+  "circlestone-1.0.txt": "CircleStone Labs Non-Commercial License v1.0",
+  "nvidia-open-model.txt": "NVIDIA Open Model License Agreement",
+  "apache-2.0.txt": "Apache License 2.0",
+  "snapref-notice.txt": "SnapRef v3 NOTICE",
+  "pixel-decoder-notice.txt": "Anima Pixel Decoder NOTICE",
+  "speed-mit.txt": "SPEED License (MIT)",
+  "danbooru-tags-kr.txt": "danbooru-tags-kr License and Attribution",
+  "onnxruntime-mit.txt": "ONNX Runtime License (MIT)",
+  "onnxruntime-third-party.txt": "ONNX Runtime Third Party Notices",
+  "qualcomm-notice.txt": "Qualcomm NOTICE"
+ }
+}

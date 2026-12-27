@@ -240,7 +240,7 @@ class TagSuggestionsTest : AppTest() {
         assertFalse(loaded)
     }
 
-    @Test @Config(qualifiers = "w360dp-h780dp", fontScale = 1.5f) fun `좁고 글자가 큰 폰에서도 쓰던 줄이 보인다`() {
+    @Test @Config(qualifiers = "ko-w360dp-h780dp", fontScale = 1.5f) fun `좁고 글자가 큰 폰에서도 쓰던 줄이 보인다`() {
         write()
         type("school uniform, cherry blossoms, outdoors, blue sky, cloud, scenery, tree, flower, building, street, long h")
         waitTag("long hair")

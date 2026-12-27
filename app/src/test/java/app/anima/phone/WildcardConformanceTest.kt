@@ -156,7 +156,7 @@ class WildcardConformanceTest {
         }
         assertEquals("{a} $\\", Template("\\{a\\} \\$\\").expand(1))
         assertNull(Template.problem("{a|{b|c}} \${이름}"))
-        assertTrue(Template.problem("{a|b")!!.contains("닫히지 않은"))
+        assertTrue(Template.problem("{a|b")!!.shown.contains("닫히지 않은"))
     }
 
     @Test fun `escape한 글은 어느 자리에서든 글자 그대로 나온다`() {

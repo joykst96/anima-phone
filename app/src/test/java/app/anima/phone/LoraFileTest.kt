@@ -1,6 +1,7 @@
 package app.anima.phone
 
 import app.anima.phone.backend.LoraFile
+import app.anima.phone.backend.LoraProblem
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -78,6 +79,6 @@ class LoraFileTest {
             assertEquals(rows(File(dir, "$name.tab").readText()), rows(LoraFile.read(File(dir, "$name.safetensors")).table))
         }
         val adaln = File("F:/ComfyUI/models/loras/anima/suoming_anima_v2.safetensors")
-        if (adaln.exists()) assertEquals("adaln 층까지 학습한 LoRA는 아직 쓸 수 없습니다.", LoraFile.read(adaln).problem)
+        if (adaln.exists()) assertEquals(LoraProblem.ADALN, LoraFile.read(adaln).problem)
     }
 }

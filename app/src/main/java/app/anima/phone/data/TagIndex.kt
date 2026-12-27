@@ -1,6 +1,8 @@
 package app.anima.phone.data
 
 import android.content.res.AssetManager
+import androidx.annotation.StringRes
+import app.anima.phone.R
 import app.anima.phone.wildcard.escape
 import app.anima.phone.wildcard.escaped
 import app.anima.phone.wildcard.lineStart
@@ -13,7 +15,9 @@ import kotlinx.coroutines.withContext
 
 /** 자동완성 후보 하나. [keywords]는 한글 별명, [count]는 Danbooru에서 쓰인 수 */
 data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: List<String>) {
-    enum class Kind(val label: String) { GENERAL("일반"), ARTIST("작가"), WORK("작품"), CHARACTER("캐릭터"), META("메타") }
+    enum class Kind(@param:StringRes val label: Int) {
+        GENERAL(R.string.tag_general), ARTIST(R.string.tag_artist), WORK(R.string.tag_work), CHARACTER(R.string.tag_character), META(R.string.tag_meta)
+    }
 
     /** 프롬프트에 넣을 글. Anima는 작가 앞에 @가 있어야 하고, 이름의 괄호는 가중치 문법과 헷갈리지 않게 \를 붙인다. */
     val text get() = (if (kind == Kind.ARTIST) "@" else "") + name.replace("(", "\\(").replace(")", "\\)")

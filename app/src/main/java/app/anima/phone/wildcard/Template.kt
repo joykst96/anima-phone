@@ -1,5 +1,8 @@
 package app.anima.phone.wildcard
 
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.msg
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,23 +36,23 @@ class Template(text: String) {
         private const val ROOT = "root" // 해시는 늘 12자라 겹치지 않는다
 
         /** 잘못 적은 곳이 있으면 고칠 수 있게 알려 줄 글, 없으면 null */
-        fun problem(text: String): String? = try {
+        fun problem(text: String): Msg? = try {
             Template(text)
             null
         } catch (e: ExpandError) {
             explain(e)
         }
 
-        fun explain(e: ExpandError) = when (e.code) {
-            "E_UNCLOSED_CHOICE" -> "닫히지 않은 {가 있습니다. 글자로 쓰려면 \\{로 적으세요"
-            "E_UNMATCHED_CLOSE" -> "짝이 없는 }가 있습니다. 글자로 쓰려면 \\}로 적으세요"
-            "E_UNCLOSED_REF" -> "닫히지 않은 \${가 있습니다"
-            "E_REF_EMPTY" -> "이름이 빈 \${}가 있습니다"
-            "E_REF_INVALID", "E_REF_RESERVED" -> "\${} 안에 쓸 수 없는 글자가 있습니다"
-            "E_NESTING" -> "{가 너무 깊게 겹쳤습니다"
-            "E_CHOICE_WEIGHT" -> "{3*a|b}의 숫자는 0~1000000의 정수여야 하고 모두 0이면 안 됩니다"
-            "E_DEPTH", "E_BUDGET" -> "와일드카드가 너무 커서 펼칠 수 없습니다"
-            else -> "와일드카드에 문제가 있어 펼칠 수 없습니다 (${e.message})"
+        fun explain(e: ExpandError): Msg = when (e.code) {
+            "E_UNCLOSED_CHOICE" -> msg(R.string.syntax_unclosed_choice)
+            "E_UNMATCHED_CLOSE" -> msg(R.string.syntax_unmatched_close)
+            "E_UNCLOSED_REF" -> msg(R.string.syntax_unclosed_name)
+            "E_REF_EMPTY" -> msg(R.string.syntax_empty_name)
+            "E_REF_INVALID", "E_REF_RESERVED" -> msg(R.string.syntax_bad_name)
+            "E_NESTING" -> msg(R.string.syntax_nesting)
+            "E_CHOICE_WEIGHT" -> msg(R.string.syntax_weight)
+            "E_DEPTH", "E_BUDGET" -> msg(R.string.syntax_too_big)
+            else -> msg(R.string.syntax_other, e.message.orEmpty())
         }
     }
 }

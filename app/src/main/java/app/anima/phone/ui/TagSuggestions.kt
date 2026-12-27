@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -35,9 +36,13 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.anima.phone.Msg
+import app.anima.phone.R
 import app.anima.phone.data.Tag
 import app.anima.phone.data.TagSlot
 import app.anima.phone.data.TagStore
+import app.anima.phone.msg
+import app.anima.phone.text
 import app.anima.phone.wildcard.RefSlot
 import app.anima.phone.wildcard.WildcardList
 import app.anima.phone.wildcard.WildcardName
@@ -61,7 +66,7 @@ class TagSuggestions(
         private set
 
     /** 이름 후보를 보여 줄 수 없는 이유 */
-    var notice by mutableStateOf<String?>(null)
+    var notice by mutableStateOf<Msg?>(null)
         private set
     val open get() = tags.isNotEmpty() || names.isNotEmpty() || notice != null
     private var onName: (WildcardName) -> Unit = {}
@@ -96,9 +101,9 @@ class TagSuggestions(
             val list = wildcards.list()
             names = list.search(query)
             notice = when (list.state) {
-                WildcardList.State.NO_USER -> "설정에서 와카아카 유저 아이디를 넣으면 이름 목록이 나옵니다."
-                WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> "와카아카에 그런 유저가 없습니다. 설정에서 확인하세요."
-                WildcardList.State.OFFLINE -> "와카아카 서버에 연결할 수 없습니다.".takeIf { list.items.isEmpty() }
+                WildcardList.State.NO_USER -> msg(R.string.names_no_user)
+                WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> msg(R.string.names_not_found)
+                WildcardList.State.OFFLINE -> msg(R.string.wakaaka_offline).takeIf { list.items.isEmpty() }
                 WildcardList.State.OK -> null
             }
         }
@@ -200,15 +205,19 @@ fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             suggestions.notice?.let {
                 Text(
-                    it, Modifier.fillMaxWidth().clickable { suggestions.close(); onSettings() }.heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 14.dp)
+                    it.text(), Modifier.fillMaxWidth().clickable { suggestions.close(); onSettings() }.heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 14.dp)
                         .testTag("wildcardNotice"),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall,
                 )
             }
+            val aliases = stringResource(R.string.language) == "ko" // 별명은 한글뿐이다
             key(tags, names) { // 새 후보는 맨 위부터
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows).testTag("tags")) {
-                    items(tags) { SuggestionRow(it.name, it.keywords.joinToString(", "), "${it.kind.label} ${countText(it.count)}") { suggestions.pick(it) } }
-                    items(names) { SuggestionRow(it.name, "", "와일드카드") { suggestions.pick(it) } }
+                    items(tags) {
+                        val detail = if (aliases) it.keywords.joinToString(", ") else ""
+                        SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}") { suggestions.pick(it) }
+                    }
+                    items(names) { SuggestionRow(it.name, "", stringResource(R.string.tag_wildcard)) { suggestions.pick(it) } }
                 }
             }
         }

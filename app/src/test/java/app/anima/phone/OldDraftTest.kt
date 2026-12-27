@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 
 /** 초안 7까지의 '두 캐릭터' 입력이 남은 채로 새 앱을 열었을 때. 좁은 폰과 큰 글자에서의 모양도 여기서 본다. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = TestApplication::class, qualifiers = "w360dp-h780dp")
+@Config(application = TestApplication::class, qualifiers = "ko-w360dp-h780dp")
 class OldDraftTest {
     private val compose = createAndroidComposeRule<MainActivity>()
 

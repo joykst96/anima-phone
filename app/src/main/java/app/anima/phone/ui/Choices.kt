@@ -1,6 +1,7 @@
 package app.anima.phone.ui
 
 import android.util.Size
+import app.anima.phone.Msg
 import app.anima.phone.backend.Capabilities
 import app.anima.phone.backend.ModelChoice
 import app.anima.phone.backend.SizeGroup
@@ -8,7 +9,7 @@ import app.anima.phone.data.Draft
 
 /** 고를 수 있는 판. 판이 하나뿐인 백엔드도 같은 모양으로 다룬다. */
 val Capabilities.choices: List<ModelChoice>
-    get() = models.ifEmpty { listOf(ModelChoice("", "", modelReady, missingBytes, ownBytes = 0)) }
+    get() = models.ifEmpty { listOf(ModelChoice("", Msg.NONE, modelReady, missingBytes, ownBytes = 0)) }
 
 /** 그릴 판. 고른 적이 없으면 바로 쓸 수 있는 첫 판이고, 고른 판이 아직 없으면 없는 그대로 돌려준다. */
 fun Capabilities.chosen(d: Draft): ModelChoice =

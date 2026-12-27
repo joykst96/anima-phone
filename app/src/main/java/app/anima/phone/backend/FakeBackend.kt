@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Size
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.msg
 import java.io.DataInputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -112,7 +115,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
                 done += part
                 emit(ImportEvent.Progress(done, total))
                 if (scenario == FakeScenario.IMPORT_FAILS && done > total / 2) {
-                    return@putModels emit(ImportEvent.Failed("파일이 손상됐거나 다른 판입니다: ${file.path}"))
+                    return@putModels emit(ImportEvent.Failed(msg(R.string.import_corrupt, file.path)))
                 }
             }
             imported += file.path
@@ -122,7 +125,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
 
     /** 2분에 걸쳐 받는 척한다. 진짜처럼 파일 중간부터 이어지고, [FakeScenario.DOWNLOAD_FAILS]에서는 절반을 넘긴 뒤 한 번만 끊긴다. */
     override fun downloadModels(modelId: String): Flow<ImportEvent> = putModels {
-        if (scenario == FakeScenario.NO_DOWNLOAD) return@putModels emit(ImportEvent.Failed("이 백엔드는 모델을 받을 수 없습니다."))
+        if (scenario == FakeScenario.NO_DOWNLOAD) return@putModels emit(ImportEvent.Failed(msg(R.string.import_no_download)))
         val need = missing(modelId.ifEmpty { ModelStore.FIRST })
         val total = need.sumOf { it.size }
         var done = need.sumOf { parts[it.path] ?: 0 }
@@ -138,7 +141,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
                 emit(ImportEvent.Progress(done, total))
                 if (scenario == FakeScenario.DOWNLOAD_FAILS && !dropped && done > total / 2) {
                     dropped = true
-                    return@putModels emit(ImportEvent.Failed("인터넷 연결이 끊겼습니다. 다시 누르면 받던 데서 이어집니다."))
+                    return@putModels emit(ImportEvent.Failed(msg(R.string.import_disconnected)))
                 }
             }
             parts -= file.path
@@ -148,7 +151,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
     }
 
     private fun putModels(work: suspend FlowCollector<ImportEvent>.() -> Unit): Flow<ImportEvent> = flow {
-        if (!busy.compareAndSet(false, true)) return@flow emit(ImportEvent.Failed("그림을 만들거나 모델을 넣는 중에는 할 수 없습니다."))
+        if (!busy.compareAndSet(false, true)) return@flow emit(ImportEvent.Failed(msg(R.string.import_busy)))
         try {
             work()
         } finally {
@@ -161,34 +164,34 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
 
     override fun generate(req: GenRequest): Flow<GenEvent> = flow {
         if (!busy.compareAndSet(false, true)) {
-            emit(GenEvent.Failed(ErrorCode.INTERNAL, "이미 다른 그림을 만들고 있습니다."))
+            emit(GenEvent.Failed(ErrorCode.INTERNAL, msg(R.string.fail_busy)))
             return@flow
         }
         try {
             when (scenario) {
                 FakeScenario.UNSUPPORTED_DEVICE -> {
-                    emit(GenEvent.Failed(ErrorCode.UNSUPPORTED_DEVICE, "HTP v73 NPU를 찾을 수 없습니다."))
+                    emit(GenEvent.Failed(ErrorCode.UNSUPPORTED_DEVICE, Msg.Raw("HTP v73 NPU를 찾을 수 없습니다.")))
                     return@flow
                 }
                 else -> Unit
             }
             val model = req.modelId.ifEmpty { ModelStore.FIRST }
             if (model !in MODELS || missing(model).isNotEmpty()) {
-                emit(GenEvent.Failed(ErrorCode.MODEL_MISSING, "${MODELS[model] ?: model} 모델 파일이 없습니다."))
+                emit(GenEvent.Failed(ErrorCode.MODEL_MISSING, msg(R.string.fail_model_files, Names.model(model))))
                 return@flow
             }
             if (SIZES.none { g -> g.options.any { it.size == req.size } }) {
-                emit(GenEvent.Failed(ErrorCode.INTERNAL, "그릴 수 없는 크기입니다: ${req.size}"))
+                emit(GenEvent.Failed(ErrorCode.INTERNAL, msg(R.string.fail_size, req.size)))
                 return@flow
             }
             val slices = timeline(req)
             if (slices == null) {
-                emit(GenEvent.Failed(ErrorCode.INTERNAL, "모르는 속도 모드입니다: ${req.planId}"))
+                emit(GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("모르는 속도 모드입니다: ${req.planId}")))
                 return@flow
             }
             val modes = req.references.map { r -> REF_MODES.find { it.id == r.mode } }
             if (null in modes || modes.size > MAX_REFERENCES || req.twoCharacters && modes.count { it!!.character } > TWO.maxImages) {
-                emit(GenEvent.Failed(ErrorCode.INTERNAL, "참조 그림의 수나 방식이 맞지 않습니다."))
+                emit(GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("참조 그림의 수나 방식이 맞지 않습니다.")))
                 return@flow
             }
             val total = slices.sumOf { it.millis }.toFloat()
@@ -231,13 +234,13 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
 
     private suspend fun failureAt(s: Slice, req: GenRequest): GenEvent.Failed? = when {
         s.stage == Stage.LOAD && s.step == 2 && scenario == FakeScenario.LOW_MEMORY ->
-            GenEvent.Failed(ErrorCode.LOW_MEMORY, "모델 2번째 묶음을 올리지 못했습니다(오류 1002).")
+            GenEvent.Failed(ErrorCode.LOW_MEMORY, Msg.Raw("모델 2번째 묶음을 올리지 못했습니다(오류 1002)."))
         s.stage == Stage.REFERENCE && (scenario == FakeScenario.BAD_IMAGE || !canDecode(req.references[s.step - 1].image)) ->
-            GenEvent.Failed(ErrorCode.BAD_IMAGE, "참조 그림의 형식을 알 수 없습니다.")
+            GenEvent.Failed(ErrorCode.BAD_IMAGE, Msg.Raw("참조 그림의 형식을 알 수 없습니다."))
         s.stage == Stage.LORA && scenario == FakeScenario.LORA_UNSUPPORTED ->
-            GenEvent.Failed(ErrorCode.LORA_UNSUPPORTED, "LoRA의 층 구조가 이 모델과 맞지 않습니다.")
+            GenEvent.Failed(ErrorCode.LORA_UNSUPPORTED, Msg.Raw("LoRA의 층 구조가 이 모델과 맞지 않습니다."))
         s.stage == Stage.SAMPLE && s.step == 4 && scenario == FakeScenario.INTERNAL ->
-            GenEvent.Failed(ErrorCode.INTERNAL, "NPU가 4번째 스텝에서 응답하지 않았습니다.")
+            GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("NPU가 4번째 스텝에서 응답하지 않았습니다."))
         else -> null
     }
 
@@ -287,12 +290,12 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
         val rank = try {
             readRank(file)
         } catch (_: Exception) {
-            return@withContext LoraInfo(name, 0, false, "safetensors 형식의 LoRA 파일이 아닙니다.")
+            return@withContext LoraInfo(name, 0, false, LoraProblem.NOT_SAFETENSORS)
         }
         val limit = capabilities().loraRankLimit
         when {
-            rank == 0 -> LoraInfo(name, 0, false, "파일 안에 LoRA 가중치가 없습니다.")
-            rank > limit -> LoraInfo(name, rank, false, "랭크가 상한 ${limit}보다 큽니다.")
+            rank == 0 -> LoraInfo(name, 0, false, LoraProblem.NO_WEIGHTS)
+            rank > limit -> LoraInfo(name, rank, false, LoraProblem.RANK)
             else -> LoraInfo(name, rank, true, null)
         }
     }
@@ -330,14 +333,14 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
         const val MAX_HEADER = 32L * 1024 * 1024
         val DOWN_SUFFIXES = listOf("lora_down.weight", "lora_A.weight", "lora_A.default.weight")
         val REF_MODES = listOf(
-            RefMode("char", "캐릭터", true, 64),
-            RefMode("char_style", "캐릭터+스타일", true, 64),
-            RefMode("style", "스타일", false, 64),
+            RefMode("char", Names.mode("char"), true, 64),
+            RefMode("char_style", Names.mode("char_style"), true, 64),
+            RefMode("style", Names.mode("style"), false, 64),
         )
         const val MAX_REFERENCES = 3
         val TWO = TwoCharacters(maxImages = 2, loraRankLimit = 32)
         val PLANS = listOf(
-            Plan("sp8", "기본", 8, 24),
+            Plan("sp8", Names.plan("sp8"), 8, 24),
         )
 
         // S23+ 실측: 512² 스텝 1.2초, 1024² 스텝 5.6초
@@ -346,13 +349,13 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
         )
         val SMALL_STEP_MILLIS = mapOf("sp8" to List(8) { 950L })
 
-        val MODELS = linkedMapOf(ModelStore.FIRST to "터보 0.2", "turbo-v1.1" to "터보 1.1", "turbo-v1.2" to "터보 1.2", "turbo-v1.2b" to "터보 1.2b")
+        val MODELS = Names.MODELS
         val SIZES = listOf(
-            SizeGroup("1024", "1024급", 36, listOf(
+            SizeGroup("1024", msg(R.string.size_group, "1024"), 36, listOf(
                 SizeOption("1:1", Size(1024, 1024)), SizeOption("2:3", Size(832, 1216)), SizeOption("3:2", Size(1216, 832)),
                 SizeOption("9:16", Size(768, 1344)), SizeOption("16:9", Size(1344, 768)),
             )),
-            SizeGroup("512", "512급", 21, listOf(
+            SizeGroup("512", msg(R.string.size_group, "512"), 21, listOf(
                 SizeOption("1:1", Size(512, 512)), SizeOption("2:3", Size(384, 576)), SizeOption("3:2", Size(576, 384)),
                 SizeOption("9:16", Size(384, 672)), SizeOption("16:9", Size(672, 384)),
             )),

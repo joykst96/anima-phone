@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import app.anima.phone.backend.Names
 import app.anima.phone.backend.Reference
 import app.anima.phone.data.Draft
 import app.anima.phone.data.DraftStore
@@ -62,8 +63,12 @@ class StoreTest {
 
     @Test fun `예전 결과의 참조 방식을 읽는다`() = runBlocking {
         val dir = File(context.filesDir, "store-old")
-        val info = ResultInfo("a", "", 7, "sp8", "기본", listOf("캐릭터", "스타일"), emptyList(), mapOf(Stage.SAMPLE to 5L), twoCharacters = true)
+        val info = ResultInfo("a", "", 7, "sp8", "기본", listOf("char", "style"), emptyList(), mapOf(Stage.SAMPLE to 5L), twoCharacters = true)
         val saved = HistoryStore(dir).add(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888), info)
+        // 0.2까지는 id 대신 이름을 남겼다
+        val names = File(dir, "${saved.id}.json").run { JSONObject(readText()).put("refModes", JSONArray(listOf("캐릭터", "캐릭터+스타일", "스타일", "이제 없는 것"))).also { writeText(it.toString()) } }
+        assertEquals(listOf("char", "char_style", "style", "이제 없는 것"), HistoryStore(dir).apply { load() }.entries.value.single().info.refModes)
+        File(dir, "${saved.id}.json").writeText(names.put("refModes", JSONArray(info.refModes)).toString())
         suspend fun old(mode: String?): Pair<List<String>, Boolean> {
             val file = File(dir, "${saved.id}.json")
             val o = JSONObject(file.readText()).putOpt("refMode", mode)
@@ -74,14 +79,14 @@ class StoreTest {
             return HistoryStore(dir).apply { load() }.entries.value.single().info.let { it.refModes to it.twoCharacters }
         }
         assertEquals(info, HistoryStore(dir).apply { load() }.entries.value.single().info)
-        assertEquals(listOf("캐릭터", "캐릭터") to true, old("두 캐릭터"))
-        assertEquals(listOf("스타일") to false, old("스타일"))
+        assertEquals(listOf("char", "char") to true, old("두 캐릭터"))
+        assertEquals(listOf("style") to false, old("스타일"))
         assertEquals(emptyList<String>() to false, old(null))
     }
 
     @Test fun `결과를 저장하고 예전 결과도 읽는다`() = runBlocking {
         val dir = File(context.filesDir, "store-test")
-        val info = ResultInfo("a", "lowres", 7, "sp8", "기본", listOf("캐릭터"), listOf(UsedLora("face", 0.8f)), mapOf(Stage.SAMPLE to 5L), promptCut = true, modelId = "turbo-v1.2b", modelLabel = "터보 1.2b")
+        val info = ResultInfo("a", "lowres", 7, "sp8", "기본", listOf("char"), listOf(UsedLora("face", 0.8f)), mapOf(Stage.SAMPLE to 5L), promptCut = true, modelId = "turbo-v1.2b", modelLabel = "터보 1.2b")
         val saved = HistoryStore(dir).add(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888), info)
         suspend fun reload() = HistoryStore(dir).apply { load() }.entries.value.single()
         assertEquals(saved, reload())
@@ -93,6 +98,7 @@ class StoreTest {
         assertTrue(old.remove("modelId") != null && old.remove("modelLabel") != null)
         old.put("seed", (3L shl 32) + 7) // 32비트를 넘는 예전 시드는 엔진이 실제로 쓴 값으로 읽는다
         file.writeText(old.toString())
-        assertEquals(saved.copy(info = info.copy(negativePrompt = "", promptCut = false, modelId = "turbo-v0.2", modelLabel = "터보 0.2")), reload())
+        assertEquals(saved.copy(info = info.copy(negativePrompt = "", promptCut = false, modelId = "turbo-v0.2", modelLabel = "")), reload())
+        assertEquals("터보 0.2", Names.model("turbo-v0.2").shown)
     }
 }

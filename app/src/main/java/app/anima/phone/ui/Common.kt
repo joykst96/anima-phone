@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -37,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,7 +77,7 @@ fun TopBar(
     ) {
         if (onBack != null) {
             IconButton(onBack) {
-                if (closes) Icon(painterResource(R.drawable.ic_close), "선택 끝내기") else Icon(painterResource(R.drawable.ic_back), "뒤로")
+                if (closes) Icon(painterResource(R.drawable.ic_close), stringResource(R.string.select_end)) else Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
             }
         }
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -137,18 +141,18 @@ fun RowScope.RowValue(text: String, modifier: Modifier = Modifier) = Text(
 @Composable
 fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-/** 하나만 고르는 붙은 칸들. 넷이면 둘씩, 더 많으면 셋씩 줄을 바꾼다. */
+/** 하나만 고르는 붙은 칸들. 넷이면 둘씩, 더 많으면 셋씩 줄을 바꾼다. 글자를 크게 쓰면 한 칸이 두 줄이 될 수 있어 옆 칸도 같이 높인다. */
 @Composable
-fun <T> Segments(items: List<T>, selected: T?, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+fun <T> Segments(items: List<T>, selected: T?, label: @Composable (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val perRow = if (items.size == 4) 2 else SEGMENTS_PER_ROW
     Column(modifier.clip(MaterialTheme.shapes.small).border(1.dp, colors.outline, MaterialTheme.shapes.small).selectableGroup()) {
         items.chunked(perRow).forEach { row ->
-            Row {
+            Row(Modifier.height(IntrinsicSize.Min)) {
                 row.forEach { item ->
                     val on = item == selected
                     Box(
-                        Modifier.weight(1f).heightIn(min = 44.dp)
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp)
                             .background(if (on) colors.primaryContainer else Color.Transparent)
                             .selectable(on, role = Role.RadioButton) { onSelect(item) }
                             .padding(horizontal = 4.dp),
@@ -158,7 +162,7 @@ fun <T> Segments(items: List<T>, selected: T?, label: (T) -> String, modifier: M
                             label(item),
                             color = if (on) colors.primary else colors.onSurface,
                             fontWeight = if (on) FontWeight.Bold else null,
-                            maxLines = 1,
+                            maxLines = 2, textAlign = TextAlign.Center,
                         )
                     }
                 }

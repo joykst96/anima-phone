@@ -43,7 +43,7 @@ class GenerationMarkTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val mark = File(context.filesDir, "generating")
     private val backend = FakeBackend(context)
-    private val job = GenJob(GenRequest("a", 1, Size(1024, 1024), "sp8", emptyList(), emptyList()), Plan("sp8", "기본", 8, 24), emptyList(), emptyList(), 0)
+    private val job = GenJob(GenRequest("a", 1, Size(1024, 1024), "sp8", emptyList(), emptyList()), Plan("sp8", Msg.Raw("기본"), 8, 24), emptyList(), emptyList(), 0)
 
     private fun TestScope.controller() = GenerationController(backgroundScope, backend as AnimaBackend, HistoryStore(File(context.filesDir, "h")), mark) {}
 

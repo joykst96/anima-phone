@@ -50,7 +50,7 @@ class QueueTest {
 
     private fun TestScope.controller() = GenerationController(backgroundScope, backend, history, mark) { held++ }
     private fun jobs(vararg seeds: Long) =
-        seeds.map { GenJob(GenRequest("a", it, Size(1024, 1024), "sp8", emptyList(), emptyList()), Plan("sp8", "기본", 8, 24), emptyList(), emptyList(), 0) }
+        seeds.map { GenJob(GenRequest("a", it, Size(1024, 1024), "sp8", emptyList(), emptyList()), Plan("sp8", Msg.Raw("기본"), 8, 24), emptyList(), emptyList(), 0) }
 
     private suspend fun GenerationController.end() = state.first { it !is GenState.Running }
     private suspend fun GenerationController.drawing(seed: Long) =

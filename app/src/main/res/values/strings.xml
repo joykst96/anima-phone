@@ -1,1 +1,449 @@
-<resources><string name="app_name">Anima</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Anima</string>
+
+    <!-- 공통 -->
+    <string name="language">en</string>
+    <string name="language_name">English</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_all">Cancel all</string>
+    <string name="cancelling">Cancelling</string>
+    <string name="preparing">Preparing</string>
+    <string name="close">Close</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="keep">Keep</string>
+    <string name="back">Back</string>
+    <string name="view_large">View larger</string>
+    <string name="prompt">Prompt</string>
+    <string name="negative_prompt">Negative prompt</string>
+    <string name="size">Size</string>
+    <string name="speed">Speed</string>
+    <string name="model">Model</string>
+    <string name="seed">Seed</string>
+    <string name="reference_images">Reference images</string>
+    <string name="strength">Strength</string>
+    <string name="time_seconds">%1$d s</string>
+    <string name="time_seconds_exact">%1$s s</string>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$d h</string>
+    <string name="time_hours_minutes">%1$d h %2$d min</string>
+    <string name="time_left">~%1$s left</string>
+    <string name="and_more">%1$s and %2$d more</string>
+    <string name="date_pattern">MMM d, HH:mm</string>
+
+    <!-- 백엔드가 준 id마다의 이름 -->
+    <string name="model_turbo">Turbo %1$s</string>
+    <string name="plan_default">Standard</string>
+    <string name="mode_char">Character</string>
+    <string name="mode_char_style">Character + style</string>
+    <string name="mode_style">Style</string>
+    <string name="size_group">%1$s</string>
+
+    <!-- 진행 단계 -->
+    <string name="stage_text">Reading prompt</string>
+    <string name="stage_reference">Reading references</string>
+    <string name="stage_load">Loading model</string>
+    <string name="stage_lora">Applying LoRA</string>
+    <string name="stage_sample">Drawing</string>
+    <string name="stage_decode">Finishing</string>
+    <string name="stage_done">Done</string>
+    <string name="elapsed">%1$d s elapsed</string>
+    <string name="elapsed_of">%1$d s of about %2$d s</string>
+
+    <!-- 오류의 제목과 할 일 -->
+    <string name="error_memory">Not enough memory</string>
+    <string name="error_memory_advice">Close other apps and try again. Your prompt and settings are still here.</string>
+    <string name="error_model">Model files are missing</string>
+    <string name="error_model_advice">Choose a model folder to add it to the app.</string>
+    <string name="error_device">This device can\'t generate images</string>
+    <string name="error_device_advice">For now, only devices with a Snapdragon 8 Gen 2 are supported.</string>
+    <string name="error_image">Couldn\'t read a reference image</string>
+    <string name="error_image_advice">Choose a different image or remove the reference image.</string>
+    <string name="error_lora">An enabled LoRA can\'t be used</string>
+    <string name="error_lora_advice">Turn the LoRA off or use a different file.</string>
+    <string name="error_internal">Something went wrong while generating</string>
+    <string name="error_internal_advice">Try generating again.</string>
+
+    <!-- 만들기 화면 -->
+    <string name="history">History</string>
+    <string name="settings">Settings</string>
+    <string name="licenses">Licenses</string>
+    <string name="empty_canvas">Write a prompt below and tap Generate.\nYour image will appear here.</string>
+    <string name="made_image">Generated image: %1$s</string>
+    <string name="preview_image">Image in progress</string>
+    <string name="keep_screen_on">Keep the screen on while drawing. Turning it off or switching apps may stop it.</string>
+    <string name="latest_result">Latest result</string>
+    <string name="fix_seed">Use this seed</string>
+    <string name="cut_notice">The prompt is too long, so the end of it wasn\'t used.</string>
+    <string name="cut_notice_negative">The end of the negative prompt is dropped first.</string>
+    <string name="interrupted">The image wasn\'t finished</string>
+    <string name="interrupted_advice">The app was closed while drawing. This can happen if you turn off the screen or switch apps. Your prompt and settings are still here.</string>
+    <plurals name="interrupted_lost">
+        <item quantity="one">%1$d queued image was lost.</item>
+        <item quantity="other">%1$d queued images were lost.</item>
+    </plurals>
+    <string name="caps_failed">Couldn\'t check if images can be generated</string>
+    <string name="caps_failed_advice">Check again in a moment.</string>
+    <string name="check_again">Check again</string>
+    <string name="negative_hint">What to keep out of the image (optional)</string>
+    <string name="not_on_device">Not available on this device: %1$s.</string>
+    <string name="size_group_time">%1$s (~%2$d s)</string>
+    <string name="seed_fixed_choice">Fixed</string>
+    <string name="seed_random_choice">Random</string>
+    <string name="seed_number">Seed number</string>
+    <string name="seed_step">The seed goes up by 1 for each image so they come out different.</string>
+
+    <!-- 모델 받기, 넣기, 지우기 -->
+    <string name="download">Download</string>
+    <string name="download_model">Download model (%1$s)</string>
+    <string name="download_resume">Resume download (%1$s left)</string>
+    <string name="downloading_model">Downloading model</string>
+    <string name="downloading_named">Downloading %1$s</string>
+    <string name="adding_model">Adding model</string>
+    <string name="adding_named">Adding %1$s</string>
+    <string name="downloading_note">The download continues with the screen off or while you use other apps. If it stops, what was downloaded is kept.</string>
+    <string name="adding_note">This continues while you use other apps.</string>
+    <string name="download_connecting">Connecting</string>
+    <string name="download_waiting">Waiting for a connection</string>
+    <string name="download_rate">%1$s/s</string>
+    <string name="download_almost">&lt;1 min left</string>
+    <string name="downloaded_model">Model downloaded</string>
+    <string name="added_model">Model added</string>
+    <string name="can_generate">You can now generate images.</string>
+    <string name="folder_removable">The app has its own copy, so you can delete the folder you chose.</string>
+    <string name="download_failed">The model download didn\'t finish</string>
+    <string name="add_failed">Couldn\'t add the model</string>
+    <string name="download_kept">What was downloaded is kept.</string>
+    <string name="model_absent">You don\'t have %1$s yet</string>
+    <string name="model_partial">Some model files are missing</string>
+    <string name="advice_resume">What was downloaded is kept, so you only need the rest.</string>
+    <string name="advice_download">Download the model, or add it from a folder you already have. It takes about %1$s of storage.</string>
+    <string name="advice_folder">Choose the folder with the model to copy it into the app. It takes about a minute.</string>
+    <string name="advice_folder_size">Choose the folder with the model to copy it into the app. It takes about %1$s of storage and a minute or so.</string>
+    <string name="advice_other_model">You can also pick another model and generate right away.</string>
+    <string name="missing_files">Missing files: %1$s</string>
+    <string name="download_page">Downloaded from: %1$s</string>
+    <string name="non_commercial">The Anima model is for non-commercial use only.</string>
+    <string name="pick_folder">Choose model folder</string>
+    <string name="pick_downloaded_folder">Choose a folder you already have</string>
+    <string name="see_licenses">View licenses</string>
+    <string name="metered_mobile">Download %1$s over mobile data?</string>
+    <string name="metered_wifi">Download %1$s over metered Wi-Fi?</string>
+    <string name="metered_text">Your plan may charge you for the data. You can also cancel, connect to a different Wi-Fi network, and download then.</string>
+    <string name="model_downloading">%1$s (downloading)</string>
+    <string name="model_missing">%1$s (missing)</string>
+    <string name="busy_downloading">You can download or delete other models once this download finishes.</string>
+    <string name="busy_adding">You can download or delete other models once this one is added.</string>
+    <string name="delete_model">Delete</string>
+    <string name="delete_model_size">Delete (%1$s)</string>
+    <string name="delete_model_ask">Delete %1$s?</string>
+    <string name="delete_model_frees">This frees up %1$s of storage.</string>
+    <string name="delete_partial">Delete partial download</string>
+    <string name="delete_partial_ask">Delete the partial download of %1$s?</string>
+    <string name="delete_partial_text">What was downloaded will be deleted.</string>
+    <string name="delete_model_again">To use it again, you\'ll have to download it from the start. Your images and the files shared with other models are kept.</string>
+
+    <!-- 참조 그림 -->
+    <string name="references_empty">Add up to %1$d images to follow.</string>
+    <string name="references_choose">Choose what to follow in each image.</string>
+    <string name="references_two">%1$s (two characters)</string>
+    <string name="reference_pick">Choose an image</string>
+    <string name="reference_pick_other">Choose a different image</string>
+    <string name="reference_add">Add reference image %1$d</string>
+    <string name="reference_chosen">Chosen reference image %1$d</string>
+    <string name="reference_remove">Remove reference image %1$d</string>
+    <string name="reference_mode">Choose what to follow in reference image %1$d</string>
+    <string name="two_characters">Two characters</string>
+    <string name="two_switch">Turn on two characters</string>
+    <string name="two_apart">The character images are read as different people.</string>
+    <string name="two_with_prompt">Draws the character in this image together with another person described in the prompt.</string>
+    <string name="two_same">This is off, so the %1$d character images are read as one person. If they are different people, turn it on, or they will be blended together.</string>
+    <string name="two_hint">Turn on to draw two different people.</string>
+    <string name="two_limit">With two characters on, you can use up to %1$d character images.</string>
+    <string name="two_limit_follow">Set the rest to follow %1$s only.</string>
+    <string name="two_limit_remove">Remove the rest.</string>
+
+    <!-- LoRA -->
+    <string name="lora_add">Add LoRA file</string>
+    <string name="lora_rank">Rank %1$d</string>
+    <string name="lora_rank_sum">Total rank %1$d / limit %2$d</string>
+    <string name="lora_switch">Turn on %1$s</string>
+    <string name="lora_remove">Remove %1$s from the list</string>
+    <string name="lora_strength">%1$s strength</string>
+    <string name="lora_with_strength">%1$s, strength %2$s</string>
+    <string name="lora_over_limit">Turning on this LoRA would exceed the rank limit.</string>
+    <string name="lora_unusable">This LoRA can\'t be used with this model.</string>
+    <string name="lora_not_safetensors">This isn\'t a LoRA file in safetensors format.</string>
+    <string name="lora_rank_high">Its rank is over the limit of %1$d.</string>
+    <string name="lora_no_weights">It has no LoRA weights for this model (Anima 2B).</string>
+    <string name="lora_other_layers">Its layers differ from this model (Anima 2B), or it isn\'t a standard LoRA.</string>
+    <string name="lora_adaln">LoRAs trained on adaln layers can\'t be used yet.</string>
+    <string name="lora_wrong_shape">The LoRA weights don\'t fit this model.</string>
+    <string name="lora_wrong_type">This LoRA\'s data type can\'t be read.</string>
+    <string name="lora_open_failed">Couldn\'t open the LoRA file: %1$s</string>
+    <string name="lora_unreadable">Couldn\'t read the LoRA file</string>
+    <string name="lora_duplicate">This LoRA is already in the list</string>
+
+    <!-- 생성 단추와 대기열 -->
+    <string name="generate">Generate</string>
+    <string name="generate_again">Generate again</string>
+    <string name="generate_queue">Add to queue</string>
+    <string name="generate_count">Generate %1$d</string>
+    <string name="generate_again_count">Generate %1$d again</string>
+    <string name="generate_queue_count">Add %1$d to queue</string>
+    <string name="generate_time">%1$s (~%2$s)</string>
+    <string name="count_short">×%1$d</string>
+    <string name="count_description">Images at a time: %1$d</string>
+    <string name="queue_position">Image %2$d of %1$d</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_add_more">Add another image</string>
+    <string name="queue_skip">Skip this one</string>
+    <plurals name="queue_stopped">
+        <item quantity="one">%1$d image waiting</item>
+        <item quantity="other">%1$d images waiting</item>
+    </plurals>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_resume">Continue</string>
+    <plurals name="queue_added">
+        <item quantity="one">Added %1$d image to the queue</item>
+        <item quantity="other">Added %1$d images to the queue</item>
+    </plurals>
+    <plurals name="queue_dropped">
+        <item quantity="one">Skipped %1$d image with an empty prompt</item>
+        <item quantity="other">Skipped %1$d images with an empty prompt</item>
+    </plurals>
+    <plurals name="queue_left">
+        <item quantity="one">You can continue the remaining image in the app.</item>
+        <item quantity="other">You can continue the remaining %1$d images in the app.</item>
+    </plurals>
+    <string name="wait_filling">Fetching wildcards.</string>
+    <string name="wait_download">You can generate once the model is downloaded.</string>
+    <string name="wait_add">You can generate once the model is added.</string>
+    <string name="wait_caps">Checking if images can be generated.</string>
+
+    <!-- 생성할 수 없는 이유 -->
+    <string name="blocked_device">This device can\'t generate images.</string>
+    <string name="blocked_model">You need the model files to generate.</string>
+    <string name="blocked_chosen_model">Download %1$s or choose another model.</string>
+    <string name="blocked_size">No size or speed is available.</string>
+    <string name="blocked_prompt">Enter a prompt.</string>
+    <string name="blocked_prompt_syntax">Prompt: %1$s.</string>
+    <string name="blocked_negative_syntax">Negative prompt: %1$s.</string>
+    <string name="blocked_seed">Enter the seed to use.</string>
+    <string name="blocked_seed_max">Seeds go from 0 to %1$d.</string>
+    <string name="blocked_rank">The LoRAs you turned on exceed the total rank limit.</string>
+    <string name="blocked_rank_two">Turn off a LoRA or two characters.</string>
+    <string name="blocked_rank_references">Turn off a LoRA or change the reference images.</string>
+    <string name="blocked_rank_loras">Turn off a LoRA.</string>
+
+    <!-- 잠깐 떴다 사라지는 알림 -->
+    <string name="said_cancelled">Generation cancelled</string>
+    <plurals name="said_failed_some">
+        <item quantity="one">%1$d image couldn\'t be generated</item>
+        <item quantity="other">%1$d images couldn\'t be generated</item>
+    </plurals>
+    <string name="said_add_stopped">Stopped adding the model. Next time it will pick up where it left off.</string>
+    <string name="said_download_stopped">Download stopped. What was downloaded is kept.</string>
+    <string name="said_offline">You\'re not connected to the internet. Connect and try again.</string>
+    <string name="said_delete_busy">You can\'t delete a model while drawing or downloading</string>
+    <string name="said_model_deleted">Deleted %1$s</string>
+    <string name="said_seed_fixed">Seed fixed at %1$d</string>
+    <string name="said_bad_image">This file can\'t be read as an image. Choose a different one.</string>
+    <string name="said_left_app">It didn\'t start because you left the app. Tap again.</string>
+    <string name="said_empty_prompt">Only empty options were picked, so there is no prompt. Change the prompt or the seed.</string>
+    <string name="said_busy_pick">You can\'t choose files while drawing. Try again when it\'s done.</string>
+    <string name="said_busy_share">You can\'t share while drawing. Try again when it\'s done.</string>
+    <string name="said_busy_link">You can\'t open links while drawing. Try again when it\'s done.</string>
+    <string name="said_busy_language">You can\'t change the language while drawing. Try again when it\'s done.</string>
+    <string name="said_no_browser">No app can open this link. Address: %1$s</string>
+    <string name="said_save_failed">Couldn\'t save. Check your storage space.</string>
+    <string name="said_saved_some">Saved only %2$d of %1$d images. Check your storage space.</string>
+    <string name="said_saved">Saved to the %1$s album in your gallery</string>
+    <plurals name="said_saved_many">
+        <item quantity="one">Saved %1$d image to the %2$s album in your gallery</item>
+        <item quantity="other">Saved %1$d images to the %2$s album in your gallery</item>
+    </plurals>
+    <string name="said_deleted">Deleted</string>
+    <plurals name="said_deleted_many">
+        <item quantity="one">Deleted %1$d image</item>
+        <item quantity="other">Deleted %1$d images</item>
+    </plurals>
+    <string name="said_reused">Prompt and settings loaded.</string>
+    <string name="said_reused_written">Loaded the prompt as you wrote it, with its settings. The seed is random, so you\'ll get a new combination.</string>
+    <string name="said_reused_lost">No longer available: %1$s. Keeping the current choice.</string>
+    <string name="said_reused_model">You need to download %1$s first.</string>
+    <string name="said_reused_again">Choose again: %1$s</string>
+    <string name="said_leaving">Leaving now may stop the image. Go back once more to leave.</string>
+
+    <!-- 시스템 알림 -->
+    <string name="notify_drawing">Generating</string>
+    <string name="notify_model">Preparing model</string>
+    <string name="notify_done">Your image is ready</string>
+    <plurals name="notify_done_many">
+        <item quantity="one">%1$d image is ready</item>
+        <item quantity="other">%1$d images are ready</item>
+    </plurals>
+    <plurals name="notify_failed_some">
+        <item quantity="one">%1$d image couldn\'t be generated.</item>
+        <item quantity="other">%1$d images couldn\'t be generated.</item>
+    </plurals>
+    <string name="channel_progress">Generation progress</string>
+    <string name="channel_result">Generation results</string>
+
+    <!-- 이전 결과 -->
+    <string name="select">Select</string>
+    <string name="select_images">Select images</string>
+    <string name="select_count">%1$d selected</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Deselect all</string>
+    <string name="select_off">Deselect</string>
+    <string name="select_many">Select multiple</string>
+    <string name="select_end">Stop selecting</string>
+    <string name="history_empty">Images you generate will show up here</string>
+    <string name="delete_image_ask">Delete this image?</string>
+    <plurals name="delete_images_ask">
+        <item quantity="one">Delete %1$d image?</item>
+        <item quantity="other">Delete %1$d images?</item>
+    </plurals>
+    <string name="delete_images_text">This deletes the original in the app and can\'t be undone. Images saved to your gallery are kept.</string>
+    <string name="reuse">Use these settings</string>
+    <string name="reuse_written">Generate again from what you wrote</string>
+    <string name="written">As written</string>
+    <string name="written_negative">Negative as written</string>
+    <string name="cut_short">Too long, so the end wasn\'t used</string>
+    <string name="time_taken">Time</string>
+
+    <!-- 설정 -->
+    <string name="wildcards">Wakaaka wildcards</string>
+    <string name="wildcards_note">Write ${name} in a prompt to use a wildcard you made on Wakaaka. Only public ones are read, so there is no sign-in.</string>
+    <string name="wakaaka_open">Open Wakaaka</string>
+    <string name="wakaaka_user">Wakaaka user ID</string>
+    <string name="wakaaka_user_hint">User ID</string>
+    <string name="wakaaka_checking">Checking</string>
+    <string name="wakaaka_no_user">Enter an ID to use that user\'s wildcards by name.</string>
+    <string name="wakaaka_bad_user">User IDs are 3 to 32 characters long and use letters, numbers, _ and -.</string>
+    <string name="wakaaka_not_found">There is no such user on Wakaaka.</string>
+    <string name="wakaaka_empty">This user has no wildcards yet.</string>
+    <plurals name="wakaaka_count">
+        <item quantity="one">%1$d wildcard is available.</item>
+        <item quantity="other">%1$d wildcards are available.</item>
+    </plurals>
+    <string name="wakaaka_offline">Can\'t reach the Wakaaka server.</string>
+    <plurals name="wakaaka_kept">
+        <item quantity="one">Using the %1$d wildcard name fetched earlier.</item>
+        <item quantity="other">Using the %1$d wildcard names fetched earlier.</item>
+    </plurals>
+    <string name="usage">Prompt syntax</string>
+    <string name="usage_choice">Picks one each time you generate.</string>
+    <string name="usage_weight">Picks smile three times as often.</string>
+    <string name="usage_name_example">${name}</string>
+    <string name="usage_name">Takes one from a wildcard. Type ${ to see the names.</string>
+    <string name="usage_note_example"># note</string>
+    <string name="usage_note">Lines that start with # aren\'t used for the image.</string>
+    <string name="usage_escape">Put \\ in front to use these as ordinary characters.</string>
+    <string name="usage_seed">A fixed seed gives the same combination. Prompts are expanded only on your phone. Wakaaka receives only the user ID and wildcard IDs.</string>
+    <string name="language_title">Language</string>
+    <string name="language_change">Change</string>
+
+    <!-- 라이선스 -->
+    <string name="credits_models">Models</string>
+    <string name="credits_software">Software</string>
+    <string name="credits_thanks">Thanks</string>
+    <string name="credit_by">By: %1$s</string>
+    <string name="credit_license">License: %1$s</string>
+    <string name="credit_change">Changes: %1$s</string>
+    <string name="credit_text">Full text: %1$s</string>
+    <string name="credit_open">Go to source</string>
+
+    <!-- 자동완성 -->
+    <string name="tag_general">General</string>
+    <string name="tag_artist">Artist</string>
+    <string name="tag_work">Series</string>
+    <string name="tag_character">Character</string>
+    <string name="tag_meta">Meta</string>
+    <string name="tag_wildcard">Wildcard</string>
+    <string name="names_no_user">Enter a Wakaaka user ID in Settings to see names here.</string>
+    <string name="names_not_found">There is no such user on Wakaaka. Check it in Settings.</string>
+
+    <!-- 프롬프트 문법 오류. 뒤에 마침표를 붙여 쓴다 -->
+    <string name="syntax_unclosed_choice">A { is never closed. To use it as a character, write \\{</string>
+    <string name="syntax_unmatched_close">A } has no match. To use it as a character, write \\}</string>
+    <string name="syntax_unclosed_name">A ${ is never closed</string>
+    <string name="syntax_empty_name">A ${} has no name</string>
+    <string name="syntax_bad_name">There is a character that can\'t be used inside ${}</string>
+    <string name="syntax_nesting">The { are nested too deeply</string>
+    <string name="syntax_weight">The numbers in {3*a|b} must be whole numbers from 0 to 1000000, and can\'t all be 0</string>
+    <string name="syntax_too_big">The wildcard is too big to expand</string>
+    <string name="syntax_other">There is a problem with the wildcard, so it can\'t be expanded (%1$s)</string>
+
+    <!-- 와일드카드를 받지 못한 이유. 앞에 '${이름}: '이 붙는다 -->
+    <string name="wildcard_not_listed">Wakaaka user %1$s has no wildcard with this name.</string>
+    <string name="wildcard_no_user">Enter a Wakaaka user ID in Settings to look this up.</string>
+    <string name="wildcard_not_found">There is no such user on Wakaaka. Check the user ID in Settings.</string>
+    <string name="wildcard_offline">Couldn\'t reach the Wakaaka server to look this up.</string>
+    <string name="wildcard_deleted">This wildcard was deleted from Wakaaka or doesn\'t exist. Remove the name and choose again.</string>
+    <string name="wildcard_unreachable">Can\'t reach the Wakaaka server, and there is no earlier copy. Check your internet connection.</string>
+    <string name="wildcard_versions">The versions of these wildcards don\'t match each other. Check your internet connection and try again in a moment.</string>
+
+    <!-- 모델을 받거나 넣지 못한 이유 -->
+    <string name="import_no_files">This backend has no model files.</string>
+    <string name="import_no_download">This backend can\'t download models.</string>
+    <string name="import_busy">You can\'t do this while generating or adding a model.</string>
+    <string name="import_no_result">It ended without a result.</string>
+    <string name="import_metered">Stopped because Wi-Fi was lost and it would have used mobile data.</string>
+    <string name="import_absent">The folder you chose is missing model files: %1$s</string>
+    <string name="import_wrong_size">The file sizes are wrong. The copy is incomplete or it\'s a different version: %1$s</string>
+    <string name="import_no_space">Not enough storage. Free up another %1$sGB.</string>
+    <string name="import_corrupt">The file is corrupted or a different version: %1$s</string>
+    <string name="import_copy_failed">Couldn\'t copy the files: %1$s</string>
+    <string name="import_denied">No permission to read the folder you chose.</string>
+    <string name="import_folder_unopened">the folder couldn\'t be opened</string>
+    <string name="import_file_unopened">couldn\'t open %1$s</string>
+    <string name="import_disconnected">The internet connection was lost. Tap again to pick up where it left off.</string>
+    <string name="import_download_corrupt">The downloaded file is corrupted or a different version: %1$s</string>
+    <string name="import_no_access">Can\'t open the model repository. It is private or gone. (%1$d)</string>
+    <string name="import_server_differs">The file on the server doesn\'t match this version of the app: %1$s</string>
+    <string name="import_write_failed">Couldn\'t save the downloaded file: %1$s</string>
+
+    <!-- 그리지 못한 이유 -->
+    <string name="fail_busy">Another image is already being generated.</string>
+    <string name="fail_no_result">The backend ended without a result.</string>
+    <string name="fail_app_memory">The app has run out of memory.</string>
+    <string name="fail_store">The image was finished but couldn\'t be stored on the device. Check your storage space.</string>
+    <string name="fail_npu">The NPU in this device (%1$s) isn\'t supported.</string>
+    <string name="fail_model">Unknown model: %1$s</string>
+    <string name="fail_model_files">The files for %1$s are missing.</string>
+    <string name="fail_size">Unsupported size: %1$s</string>
+    <string name="fail_reference_mode">Unknown reference mode: %1$s</string>
+    <string name="fail_references">You can use up to %1$d reference images.</string>
+    <string name="fail_reference">Couldn\'t read the reference image.</string>
+    <string name="fail_reference_nth">Couldn\'t read reference image %1$d.</string>
+    <string name="fail_silent">Stopped because the engine wasn\'t responding.</string>
+    <string name="fail_died">The engine quit while drawing.</string>
+
+    <!-- 엔진(runner)이 알려 온 이유. 한국어는 엔진이 내는 글과 같아야 한다(EngineWordsTest) -->
+    <string name="engine_load_died">The engine quit while loading the model.</string>
+    <string name="engine_load_failed">Couldn\'t load the model onto the NPU.</string>
+    <string name="engine_npu_failed">The NPU calculation failed.</string>
+    <string name="engine_low_memory">Stopped because the phone is almost out of memory.</string>
+    <string name="engine_job">Couldn\'t read the job file.</string>
+    <string name="engine_model_name">The model name is too long.</string>
+    <string name="engine_path">The path is too long.</string>
+    <string name="engine_references">Too many reference images.</string>
+    <string name="engine_work_folder">Couldn\'t write to the work folder.</string>
+    <string name="engine_reference_cache">The stored reference image data is corrupted. Try again.</string>
+    <string name="engine_reference_tokens">Too many reference tokens.</string>
+    <string name="engine_plan">Unknown speed mode.</string>
+    <string name="engine_plan_file">The speed mode file is invalid.</string>
+    <string name="engine_size">Unsupported size.</string>
+    <string name="engine_values">The calculated values are corrupted.</string>
+    <string name="engine_reference_shape">The reference image is too long and narrow. Use one with closer width and height.</string>
+    <string name="engine_lora_type">The LoRA\'s data type (%1$s) can\'t be read.</string>
+    <string name="engine_lora_size">The LoRA file size doesn\'t fit this model.</string>
+    <string name="engine_lora_space">There is no space to store the LoRA data.</string>
+    <string name="engine_lora_rank">The total LoRA rank is too high (%1$s left, %2$s needed).</string>
+    <string name="engine_lora_store">Couldn\'t store the LoRA data.</string>
+</resources>
