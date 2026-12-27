@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.view.View
 import androidx.core.content.FileProvider
+import androidx.test.core.app.ApplicationProvider
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.FakeBackend
 import app.anima.phone.gen.Connection
@@ -134,3 +135,6 @@ fun screenshot(view: View, name: String) {
     file.parentFile!!.mkdirs()
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
+
+/** 화면에 보이는 글. 시험은 한국어로 돈다(robolectric.properties). */
+val Msg.shown get() = get(ApplicationProvider.getApplicationContext<Context>().resources)

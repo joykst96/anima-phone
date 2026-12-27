@@ -1,5 +1,9 @@
 package app.anima.phone.backend
 
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.msg
+import app.anima.phone.said
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -19,8 +23,8 @@ import kotlinx.coroutines.launch
  * 연결이 끊기면 스스로 다시 잇는다. 한 바이트도 못 받은 채 [TRIES]번 이어지면 그만둔다.
  */
 internal class ModelDownload(private val base: String, private val stallMillis: Int = 30_000, private val pause: suspend (Long) -> Unit = { delay(it) }) {
-    /** 다시 해도 소용없는 실패. 글은 그대로 보여 줄 수 있다. */
-    class Stopped(message: String) : Exception(message)
+    /** 다시 해도 소용없는 실패 */
+    class Stopped(val text: Msg) : Exception(text.toString())
 
     /** [received]에는 이 파일에서 지금까지 받은 양을 알린다(처음부터 다시 받으면 줄어든다). */
     suspend fun fetch(entry: ModelStore.Entry, part: File, received: suspend (Long) -> Unit) {
@@ -34,7 +38,7 @@ internal class ModelDownload(private val base: String, private val stallMillis: 
                 } catch (e: IOException) {
                     currentCoroutineContext().ensureActive() // 취소하면 연결을 끊어서 여기로 온다
                     idle = if (part.length() > had) 1 else idle + 1
-                    if (idle > TRIES) throw Stopped("인터넷 연결이 끊겼습니다. 다시 누르면 받던 데서 이어집니다.")
+                    if (idle > TRIES) throw Stopped(msg(R.string.import_disconnected))
                     pause(1000L shl (idle - 1))
                 }
                 continue
@@ -42,7 +46,7 @@ internal class ModelDownload(private val base: String, private val stallMillis: 
             if (sha256(part) == entry.sha256) return
             part.delete()
             received(0)
-            if (broken) throw Stopped("받은 파일이 손상됐거나 다른 판입니다: ${entry.path}")
+            if (broken) throw Stopped(msg(R.string.import_download_corrupt, entry.path))
             broken = true
         }
     }
@@ -69,14 +73,14 @@ internal class ModelDownload(private val base: String, private val stallMillis: 
             val from = when (code) {
                 200 -> 0L
                 206 -> if (http.getHeaderField("Content-Range").orEmpty().startsWith("bytes $had-")) had else throw IOException("엉뚱한 구간")
-                401, 403, 404, 410 -> throw Stopped("모델 저장소를 열 수 없습니다. 비공개이거나 없어졌습니다. ($code)")
+                401, 403, 404, 410 -> throw Stopped(msg(R.string.import_no_access, code))
                 else -> {
                     if (code == 416) part.delete()
                     throw IOException("HTTP $code")
                 }
             }
             val length = http.contentLengthLong
-            if (length >= 0 && from + length != entry.size) throw Stopped("서버의 파일이 이 앱 판과 다릅니다: ${entry.path}")
+            if (length >= 0 && from + length != entry.size) throw Stopped(msg(R.string.import_server_differs, entry.path))
             val buffer = ByteArray(1 shl 18)
             var size = from
             http.inputStream.use { input ->
@@ -87,7 +91,7 @@ internal class ModelDownload(private val base: String, private val stallMillis: 
                         val n = input.read(buffer)
                         if (n < 0) break
                         size += n
-                        if (size > entry.size) throw Stopped("서버의 파일이 이 앱 판과 다릅니다: ${entry.path}")
+                        if (size > entry.size) throw Stopped(msg(R.string.import_server_differs, entry.path))
                         saving { out.write(buffer, 0, n) }
                         received(size)
                     }
@@ -104,7 +108,7 @@ internal class ModelDownload(private val base: String, private val stallMillis: 
     private inline fun <T> saving(block: () -> T): T = try {
         block()
     } catch (e: IOException) {
-        throw Stopped("받은 파일을 저장하지 못했습니다: ${e.message}")
+        throw Stopped(msg(R.string.import_write_failed, e.said()))
     }
 
     private suspend fun sha256(file: File): String {

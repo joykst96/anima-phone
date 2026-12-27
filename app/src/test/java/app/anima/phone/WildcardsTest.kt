@@ -48,7 +48,7 @@ class WildcardsTest {
     private fun fill(text: String, seed: Long = 1, known: Map<String, String> = emptyMap(), from: Wildcards = all, negative: String = ""): Filled =
         runBlocking { from.fill(text, negative, listOf(seed), known).single() }
     private fun error(text: String, known: Map<String, String> = emptyMap(), from: Wildcards = all) =
-        assertThrows(WildcardException::class.java) { fill(text, known = known, from = from) }.message!!
+        assertThrows(WildcardException::class.java) { fill(text, known = known, from = from) }.text.shown
 
     @Test fun `받아서 펼치고 서버가 없으면 남겨 둔 것을 쓴다`() {
         val text = "\${HAIR}, \${눈 > 색}, {a|b}"

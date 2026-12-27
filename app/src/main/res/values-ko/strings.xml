@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 공통 -->
+    <string name="language">ko</string>
+    <string name="language_name">한국어</string>
+    <string name="cancel">취소</string>
+    <string name="cancel_all">모두 취소</string>
+    <string name="cancelling">취소하는 중</string>
+    <string name="preparing">준비하는 중</string>
+    <string name="close">닫기</string>
+    <string name="ok">확인</string>
+    <string name="save">저장</string>
+    <string name="share">공유</string>
+    <string name="delete">삭제</string>
+    <string name="keep">그대로 두기</string>
+    <string name="back">뒤로</string>
+    <string name="view_large">크게 보기</string>
+    <string name="prompt">프롬프트</string>
+    <string name="negative_prompt">부정 프롬프트</string>
+    <string name="size">크기</string>
+    <string name="speed">속도</string>
+    <string name="model">모델</string>
+    <string name="seed">시드</string>
+    <string name="reference_images">참조 그림</string>
+    <string name="strength">강도</string>
+    <string name="time_seconds">%1$d초</string>
+    <string name="time_seconds_exact">%1$s초</string>
+    <string name="time_minutes">%1$d분</string>
+    <string name="time_hours">%1$d시간</string>
+    <string name="time_hours_minutes">%1$d시간 %2$d분</string>
+    <string name="time_left">약 %1$s 남음</string>
+    <string name="and_more">%1$s 외 %2$d개</string>
+    <string name="date_pattern">M월 d일 HH:mm</string>
+
+    <!-- 백엔드가 준 id마다의 이름 -->
+    <string name="model_turbo">터보 %1$s</string>
+    <string name="plan_default">기본</string>
+    <string name="mode_char">캐릭터</string>
+    <string name="mode_char_style">캐릭터+스타일</string>
+    <string name="mode_style">스타일</string>
+    <string name="size_group">%1$s급</string>
+
+    <!-- 진행 단계 -->
+    <string name="stage_text">프롬프트 읽기</string>
+    <string name="stage_reference">참조 그림 읽기</string>
+    <string name="stage_load">모델 올리기</string>
+    <string name="stage_lora">LoRA 넣기</string>
+    <string name="stage_sample">그리는 중</string>
+    <string name="stage_decode">마무리</string>
+    <string name="stage_done">끝</string>
+    <string name="elapsed">%1$d초 지남</string>
+    <string name="elapsed_of">%1$d초 지남, 전체 약 %2$d초</string>
+
+    <!-- 오류의 제목과 할 일 -->
+    <string name="error_memory">메모리가 부족합니다</string>
+    <string name="error_memory_advice">다른 앱을 닫고 다시 시도하세요. 프롬프트와 설정은 그대로 있습니다.</string>
+    <string name="error_model">모델 파일이 없습니다</string>
+    <string name="error_model_advice">모델 폴더를 골라 앱에 넣으세요.</string>
+    <string name="error_device">이 기기에서는 그림을 만들 수 없습니다</string>
+    <string name="error_device_advice">지금은 스냅드래곤 8 Gen 2가 든 기기에서만 됩니다.</string>
+    <string name="error_image">참조 그림을 읽지 못했습니다</string>
+    <string name="error_image_advice">다른 그림을 고르거나 참조 그림을 지우세요.</string>
+    <string name="error_lora">켠 LoRA를 쓸 수 없습니다</string>
+    <string name="error_lora_advice">LoRA를 끄거나 다른 파일로 바꾸세요.</string>
+    <string name="error_internal">그림을 만들다 오류가 났습니다</string>
+    <string name="error_internal_advice">다시 생성해 보세요.</string>
+
+    <!-- 만들기 화면 -->
+    <string name="history">이전 결과</string>
+    <string name="settings">설정</string>
+    <string name="licenses">라이선스</string>
+    <string name="empty_canvas">아래에 프롬프트를 쓰고 생성을 누르면\n여기에 그림이 나옵니다</string>
+    <string name="made_image">만든 그림: %1$s</string>
+    <string name="preview_image">그리는 중인 그림</string>
+    <string name="keep_screen_on">그리는 동안 화면을 켜 두세요. 화면을 끄거나 다른 앱으로 가면 중단될 수 있습니다.</string>
+    <string name="latest_result">방금 결과</string>
+    <string name="fix_seed">이 시드로 고정</string>
+    <string name="cut_notice">글이 너무 길어 뒤쪽은 그림에 반영되지 않았습니다.</string>
+    <string name="cut_notice_negative">부정 프롬프트의 뒤쪽부터 빠집니다.</string>
+    <string name="interrupted">그림을 다 만들지 못했습니다</string>
+    <string name="interrupted_advice">그리는 중에 앱이 종료됐습니다. 화면을 끄거나 다른 앱으로 가면 이럴 수 있습니다. 프롬프트와 설정은 그대로 있습니다.</string>
+    <plurals name="interrupted_lost">
+        <item quantity="other">기다리던 %1$d장은 사라졌습니다.</item>
+    </plurals>
+    <string name="caps_failed">생성 기능을 확인하지 못했습니다</string>
+    <string name="caps_failed_advice">잠시 뒤 다시 확인하세요.</string>
+    <string name="check_again">다시 확인</string>
+    <string name="negative_hint">그림에서 빼고 싶은 것 (비워도 됩니다)</string>
+    <string name="not_on_device">이 기기에서는 %1$s 기능을 쓸 수 없습니다.</string>
+    <string name="size_group_time">%1$s (약 %2$d초)</string>
+    <string name="seed_fixed_choice">고정</string>
+    <string name="seed_random_choice">무작위</string>
+    <string name="seed_number">시드 번호</string>
+    <string name="seed_step">장마다 시드를 1씩 늘려 서로 다른 그림을 만듭니다.</string>
+
+    <!-- 모델 받기, 넣기, 지우기 -->
+    <string name="download">받기</string>
+    <string name="download_model">모델 받기 (%1$s)</string>
+    <string name="download_resume">이어 받기 (남은 %1$s)</string>
+    <string name="downloading_model">모델 받는 중</string>
+    <string name="downloading_named">%1$s 모델 받는 중</string>
+    <string name="adding_model">모델 넣는 중</string>
+    <string name="adding_named">%1$s 모델 넣는 중</string>
+    <string name="downloading_note">화면을 끄거나 다른 앱을 써도 계속 받습니다. 멈춰도 받은 만큼은 남습니다.</string>
+    <string name="adding_note">다른 앱을 써도 계속 넣습니다.</string>
+    <string name="download_connecting">연결하는 중</string>
+    <string name="download_waiting">연결을 기다리는 중</string>
+    <string name="download_rate">%1$s/초</string>
+    <string name="download_almost">1분 안에 끝남</string>
+    <string name="downloaded_model">모델을 다 받았습니다</string>
+    <string name="added_model">모델을 다 넣었습니다</string>
+    <string name="can_generate">이제 그림을 만들 수 있습니다.</string>
+    <string name="folder_removable">앱 안에 따로 복사해 두었으니, 골랐던 폴더는 지워도 됩니다.</string>
+    <string name="download_failed">모델을 다 받지 못했습니다</string>
+    <string name="add_failed">모델을 넣지 못했습니다</string>
+    <string name="download_kept">받은 만큼은 남아 있습니다.</string>
+    <string name="model_absent">%1$s 모델이 아직 없습니다</string>
+    <string name="model_partial">모델 파일이 일부 없습니다</string>
+    <string name="advice_resume">받은 만큼은 남아 있어 나머지만 받으면 됩니다.</string>
+    <string name="advice_download">인터넷에서 받거나, 따로 받아 둔 폴더에서 넣으세요. 저장 공간을 %1$s쯤 씁니다.</string>
+    <string name="advice_folder">모델이 든 폴더를 고르면 앱 안으로 복사합니다. 1분 안팎 걸립니다.</string>
+    <string name="advice_folder_size">모델이 든 폴더를 고르면 앱 안으로 복사합니다. 저장 공간을 %1$s쯤 쓰고 1분 안팎 걸립니다.</string>
+    <string name="advice_other_model">다른 모델을 고르면 바로 그릴 수 있습니다.</string>
+    <string name="missing_files">빠진 파일: %1$s</string>
+    <string name="download_page">받는 곳: %1$s</string>
+    <string name="non_commercial">Anima 모델은 비상업 용도로만 쓸 수 있습니다.</string>
+    <string name="pick_folder">모델 폴더 고르기</string>
+    <string name="pick_downloaded_folder">받아 둔 폴더 고르기</string>
+    <string name="see_licenses">라이선스 보기</string>
+    <string name="metered_mobile">모바일 데이터로 %1$s를 받습니다</string>
+    <string name="metered_wifi">사용량이 정해진 와이파이로 %1$s를 받습니다</string>
+    <string name="metered_text">요금제에 따라 데이터 요금이 나올 수 있습니다. 취소하고 다른 와이파이에 연결한 뒤 받아도 됩니다.</string>
+    <string name="model_downloading">%1$s (받는 중)</string>
+    <string name="model_missing">%1$s (없음)</string>
+    <string name="busy_downloading">다 받은 뒤에 다른 모델을 받거나 지울 수 있습니다.</string>
+    <string name="busy_adding">다 넣은 뒤에 다른 모델을 받거나 지울 수 있습니다.</string>
+    <string name="delete_model">지우기</string>
+    <string name="delete_model_size">지우기 (%1$s)</string>
+    <string name="delete_model_ask">%1$s 모델을 지울까요?</string>
+    <string name="delete_model_frees">저장 공간 %1$s가 비워집니다.</string>
+    <string name="delete_partial">받던 것 지우기</string>
+    <string name="delete_partial_ask">받던 %1$s 모델을 지울까요?</string>
+    <string name="delete_partial_text">받은 만큼 지워집니다.</string>
+    <string name="delete_model_again">다시 쓰려면 처음부터 받아야 합니다. 만든 그림과, 다른 모델과 함께 쓰는 파일은 남습니다.</string>
+
+    <!-- 참조 그림 -->
+    <string name="references_empty">따라 할 그림을 %1$d장까지 넣을 수 있습니다.</string>
+    <string name="references_choose">그림마다 따라 할 것을 고르세요.</string>
+    <string name="references_two">%1$s (두 캐릭터)</string>
+    <string name="reference_pick">그림 고르기</string>
+    <string name="reference_pick_other">다른 그림 고르기</string>
+    <string name="reference_add">참조 그림 %1$d 넣기</string>
+    <string name="reference_chosen">고른 참조 그림 %1$d</string>
+    <string name="reference_remove">참조 그림 %1$d 지우기</string>
+    <string name="reference_mode">참조 그림 %1$d 따라 할 것 고르기</string>
+    <string name="two_characters">두 캐릭터</string>
+    <string name="two_switch">두 캐릭터 켜기</string>
+    <string name="two_apart">캐릭터 그림들을 서로 다른 사람으로 읽습니다.</string>
+    <string name="two_with_prompt">이 그림의 캐릭터와, 프롬프트에 적은 다른 한 사람을 함께 그립니다.</string>
+    <string name="two_same">꺼져 있어 캐릭터 그림 %1$d장을 한 사람의 다른 모습으로 읽습니다. 서로 다른 사람이면 켜세요. 끈 채로 그리면 섞입니다.</string>
+    <string name="two_hint">서로 다른 두 사람을 그릴 때 켜세요.</string>
+    <string name="two_limit">두 캐릭터를 켜면 캐릭터 그림은 %1$d장까지입니다.</string>
+    <string name="two_limit_follow">남는 그림은 %1$s만 따라 하게 바꾸세요.</string>
+    <string name="two_limit_remove">남는 그림을 지우세요.</string>
+
+    <!-- LoRA -->
+    <string name="lora_add">LoRA 파일 추가</string>
+    <string name="lora_rank">랭크 %1$d</string>
+    <string name="lora_rank_sum">랭크 합 %1$d / 상한 %2$d</string>
+    <string name="lora_switch">%1$s 켜기</string>
+    <string name="lora_remove">%1$s 목록에서 빼기</string>
+    <string name="lora_strength">%1$s 강도</string>
+    <string name="lora_with_strength">%1$s, 강도 %2$s</string>
+    <string name="lora_over_limit">이 LoRA를 켜면 랭크 상한을 넘습니다.</string>
+    <string name="lora_unusable">이 모델에서 쓸 수 없는 LoRA입니다.</string>
+    <string name="lora_not_safetensors">safetensors 형식의 LoRA 파일이 아닙니다.</string>
+    <string name="lora_rank_high">랭크가 상한 %1$d보다 큽니다.</string>
+    <string name="lora_no_weights">이 모델(Anima 2B)에 맞는 LoRA 가중치가 없습니다.</string>
+    <string name="lora_other_layers">이 모델(Anima 2B)과 층 구조가 다르거나, 일반 LoRA가 아닌 형식입니다.</string>
+    <string name="lora_adaln">adaln 층까지 학습한 LoRA는 아직 쓸 수 없습니다.</string>
+    <string name="lora_wrong_shape">LoRA 가중치의 크기가 이 모델과 맞지 않습니다.</string>
+    <string name="lora_wrong_type">이 LoRA의 자료형은 읽을 수 없습니다.</string>
+    <string name="lora_open_failed">LoRA 파일을 열지 못했습니다: %1$s</string>
+    <string name="lora_unreadable">LoRA 파일을 읽지 못했습니다</string>
+    <string name="lora_duplicate">이미 목록에 있는 LoRA입니다</string>
+
+    <!-- 생성 단추와 대기열 -->
+    <string name="generate">생성</string>
+    <string name="generate_again">다시 생성</string>
+    <string name="generate_queue">대기열에 추가</string>
+    <string name="generate_count">%1$d장 생성</string>
+    <string name="generate_again_count">%1$d장 다시 생성</string>
+    <string name="generate_queue_count">%1$d장 대기열에 추가</string>
+    <string name="generate_time">%1$s (약 %2$s)</string>
+    <string name="count_short">%1$d장</string>
+    <string name="count_description">한 번에 만들 장수 %1$d장</string>
+    <string name="queue_position">%1$d장 중 %2$d번째</string>
+    <string name="queue_remove">대기열에서 빼기</string>
+    <string name="queue_add_more">다른 그림 추가</string>
+    <string name="queue_skip">이 장만 취소</string>
+    <plurals name="queue_stopped">
+        <item quantity="other">기다리던 그림 %1$d장</item>
+    </plurals>
+    <string name="queue_clear">비우기</string>
+    <string name="queue_resume">이어서 만들기</string>
+    <plurals name="queue_added">
+        <item quantity="other">대기열에 %1$d장을 넣었습니다</item>
+    </plurals>
+    <plurals name="queue_dropped">
+        <item quantity="other">빈 글이 나온 %1$d장은 뺐습니다</item>
+    </plurals>
+    <plurals name="queue_left">
+        <item quantity="other">남은 %1$d장은 앱에서 이어서 만들 수 있습니다.</item>
+    </plurals>
+    <string name="wait_filling">와일드카드를 받는 중입니다.</string>
+    <string name="wait_download">모델을 다 받으면 생성할 수 있습니다.</string>
+    <string name="wait_add">모델을 다 넣으면 생성할 수 있습니다.</string>
+    <string name="wait_caps">생성 기능을 확인하는 중입니다.</string>
+
+    <!-- 생성할 수 없는 이유 -->
+    <string name="blocked_device">이 기기에서는 생성할 수 없습니다.</string>
+    <string name="blocked_model">모델 파일이 있어야 생성할 수 있습니다.</string>
+    <string name="blocked_chosen_model">%1$s 모델을 받거나 다른 모델을 고르세요.</string>
+    <string name="blocked_size">크기나 속도를 고를 수 없습니다.</string>
+    <string name="blocked_prompt">프롬프트를 입력하세요.</string>
+    <string name="blocked_prompt_syntax">프롬프트: %1$s.</string>
+    <string name="blocked_negative_syntax">부정 프롬프트: %1$s.</string>
+    <string name="blocked_seed">고정할 시드를 입력하세요.</string>
+    <string name="blocked_seed_max">시드는 0부터 %1$d까지 쓸 수 있습니다.</string>
+    <string name="blocked_rank">켠 LoRA의 랭크 합이 상한을 넘습니다.</string>
+    <string name="blocked_rank_two">LoRA나 두 캐릭터를 끄세요.</string>
+    <string name="blocked_rank_references">LoRA를 끄거나 참조 그림을 바꾸세요.</string>
+    <string name="blocked_rank_loras">LoRA를 끄세요.</string>
+
+    <!-- 잠깐 떴다 사라지는 알림 -->
+    <string name="said_cancelled">생성을 취소했습니다</string>
+    <plurals name="said_failed_some">
+        <item quantity="other">%1$d장은 만들지 못했습니다</item>
+    </plurals>
+    <string name="said_add_stopped">모델 넣기를 멈췄습니다. 다음에 남은 것부터 이어집니다.</string>
+    <string name="said_download_stopped">모델 받기를 멈췄습니다. 받은 만큼은 남아 있습니다.</string>
+    <string name="said_offline">인터넷에 연결돼 있지 않습니다. 연결한 뒤 다시 누르세요.</string>
+    <string name="said_delete_busy">그림을 그리거나 모델을 받는 중에는 지울 수 없습니다</string>
+    <string name="said_model_deleted">%1$s 모델을 지웠습니다</string>
+    <string name="said_seed_fixed">시드를 %1$d(으)로 고정했습니다</string>
+    <string name="said_bad_image">이 파일은 그림으로 읽을 수 없습니다. 다른 그림을 고르세요.</string>
+    <string name="said_left_app">앱을 벗어나 있어서 시작하지 않았습니다. 다시 누르세요.</string>
+    <string name="said_empty_prompt">고른 보기가 모두 비어 프롬프트가 없습니다. 프롬프트나 시드를 바꾸세요.</string>
+    <string name="said_busy_pick">그리는 중에는 파일을 고를 수 없습니다. 다 그린 뒤에 고르세요.</string>
+    <string name="said_busy_share">그리는 중에는 공유할 수 없습니다. 다 그린 뒤에 공유하세요.</string>
+    <string name="said_busy_link">그리는 중에는 링크를 열 수 없습니다. 다 그린 뒤에 여세요.</string>
+    <string name="said_busy_language">그리는 중에는 언어를 바꿀 수 없습니다. 다 그린 뒤에 바꾸세요.</string>
+    <string name="said_no_browser">링크를 열 앱이 없습니다. 주소: %1$s</string>
+    <string name="said_save_failed">저장하지 못했습니다. 저장 공간을 확인하세요.</string>
+    <string name="said_saved_some">%1$d장 중 %2$d장만 저장했습니다. 저장 공간을 확인하세요.</string>
+    <string name="said_saved">갤러리의 %1$s 앨범에 저장했습니다</string>
+    <plurals name="said_saved_many">
+        <item quantity="other">%1$d장을 갤러리의 %2$s 앨범에 저장했습니다</item>
+    </plurals>
+    <string name="said_deleted">삭제했습니다</string>
+    <plurals name="said_deleted_many">
+        <item quantity="other">%1$d장을 삭제했습니다</item>
+    </plurals>
+    <string name="said_reused">프롬프트와 설정을 불러왔습니다.</string>
+    <string name="said_reused_written">적은 글과 설정을 불러왔습니다. 시드가 무작위라 새 조합이 나옵니다.</string>
+    <string name="said_reused_lost">이제 쓸 수 없는 %1$s: 지금 값을 그대로 씁니다.</string>
+    <string name="said_reused_model">%1$s 모델은 받아야 그릴 수 있습니다.</string>
+    <string name="said_reused_again">따로 고를 것: %1$s</string>
+    <string name="said_leaving">지금 나가면 그림이 중단될 수 있습니다. 나가려면 한 번 더 누르세요.</string>
+
+    <!-- 시스템 알림 -->
+    <string name="notify_drawing">그림 만드는 중</string>
+    <string name="notify_model">모델 준비</string>
+    <string name="notify_done">그림이 완성됐습니다</string>
+    <plurals name="notify_done_many">
+        <item quantity="other">그림 %1$d장이 완성됐습니다</item>
+    </plurals>
+    <plurals name="notify_failed_some">
+        <item quantity="other">%1$d장은 만들지 못했습니다.</item>
+    </plurals>
+    <string name="channel_progress">생성 진행</string>
+    <string name="channel_result">생성 결과</string>
+
+    <!-- 이전 결과 -->
+    <string name="select">선택</string>
+    <string name="select_images">그림 선택</string>
+    <string name="select_count">%1$d장 선택</string>
+    <string name="select_all">모두 선택</string>
+    <string name="select_none">모두 해제</string>
+    <string name="select_off">선택 해제</string>
+    <string name="select_many">여러 장 선택</string>
+    <string name="select_end">선택 끝내기</string>
+    <string name="history_empty">만든 그림이 여기에 모입니다</string>
+    <string name="delete_image_ask">이 그림을 삭제할까요?</string>
+    <plurals name="delete_images_ask">
+        <item quantity="other">그림 %1$d장을 삭제할까요?</item>
+    </plurals>
+    <string name="delete_images_text">앱 안의 원본이 지워지고 되돌릴 수 없습니다. 갤러리에 저장한 그림은 남습니다.</string>
+    <string name="reuse">이 설정으로 만들기</string>
+    <string name="reuse_written">적은 글로 새로 만들기</string>
+    <string name="written">적은 글</string>
+    <string name="written_negative">적은 부정 글</string>
+    <string name="cut_short">글이 너무 길어 뒤쪽은 반영되지 않음</string>
+    <string name="time_taken">걸린 시간</string>
+
+    <!-- 설정 -->
+    <string name="wildcards">와카아카 와일드카드</string>
+    <string name="wildcards_note">와카아카에 만들어 둔 와일드카드를 프롬프트에서 ${이름}으로 불러 씁니다. 공개된 것만 읽으므로 로그인하지 않습니다.</string>
+    <string name="wakaaka_open">와카아카 열기</string>
+    <string name="wakaaka_user">와카아카 유저 아이디</string>
+    <string name="wakaaka_user_hint">유저 아이디</string>
+    <string name="wakaaka_checking">확인하는 중</string>
+    <string name="wakaaka_no_user">아이디를 넣으면 그 유저의 와일드카드를 이름으로 쓸 수 있습니다.</string>
+    <string name="wakaaka_bad_user">유저 아이디는 영문, 숫자, _, -로 된 3~32자입니다.</string>
+    <string name="wakaaka_not_found">와카아카에 그런 유저가 없습니다.</string>
+    <string name="wakaaka_empty">아직 만든 와일드카드가 없습니다.</string>
+    <plurals name="wakaaka_count">
+        <item quantity="other">와일드카드 %1$d개를 쓸 수 있습니다.</item>
+    </plurals>
+    <string name="wakaaka_offline">와카아카 서버에 연결할 수 없습니다.</string>
+    <plurals name="wakaaka_kept">
+        <item quantity="other">전에 받은 목록 %1$d개를 씁니다.</item>
+    </plurals>
+    <string name="usage">프롬프트에 쓰는 법</string>
+    <string name="usage_choice">생성할 때마다 하나를 고릅니다.</string>
+    <string name="usage_weight">smile을 세 배 자주 고릅니다.</string>
+    <string name="usage_name_example">${이름}</string>
+    <string name="usage_name">와일드카드에서 하나를 가져옵니다. ${까지 치면 이름 목록이 나옵니다.</string>
+    <string name="usage_note_example"># 메모</string>
+    <string name="usage_note">#으로 시작하는 줄은 그림에 쓰지 않습니다.</string>
+    <string name="usage_escape">문법이 아니라 글자로 쓸 때 앞에 \\를 붙입니다.</string>
+    <string name="usage_seed">시드를 고정하면 같은 조합이 나옵니다. 프롬프트는 폰 안에서만 펼치고, 와카아카에는 유저 아이디와 와일드카드 ID만 보냅니다.</string>
+    <string name="language_title">언어</string>
+    <string name="language_change">바꾸기</string>
+
+    <!-- 라이선스 -->
+    <string name="credits_models">모델</string>
+    <string name="credits_software">소프트웨어</string>
+    <string name="credits_thanks">감사</string>
+    <string name="credit_by">만든 곳: %1$s</string>
+    <string name="credit_license">라이선스: %1$s</string>
+    <string name="credit_change">바꾼 점: %1$s</string>
+    <string name="credit_text">%1$s 전문</string>
+    <string name="credit_open">출처 열기</string>
+
+    <!-- 자동완성 -->
+    <string name="tag_general">일반</string>
+    <string name="tag_artist">작가</string>
+    <string name="tag_work">작품</string>
+    <string name="tag_character">캐릭터</string>
+    <string name="tag_meta">메타</string>
+    <string name="tag_wildcard">와일드카드</string>
+    <string name="names_no_user">설정에서 와카아카 유저 아이디를 넣으면 이름 목록이 나옵니다.</string>
+    <string name="names_not_found">와카아카에 그런 유저가 없습니다. 설정에서 확인하세요.</string>
+
+    <!-- 프롬프트 문법 오류. 뒤에 마침표를 붙여 쓴다 -->
+    <string name="syntax_unclosed_choice">닫히지 않은 {가 있습니다. 글자로 쓰려면 \\{로 적으세요</string>
+    <string name="syntax_unmatched_close">짝이 없는 }가 있습니다. 글자로 쓰려면 \\}로 적으세요</string>
+    <string name="syntax_unclosed_name">닫히지 않은 ${가 있습니다</string>
+    <string name="syntax_empty_name">이름이 빈 ${}가 있습니다</string>
+    <string name="syntax_bad_name">${} 안에 쓸 수 없는 글자가 있습니다</string>
+    <string name="syntax_nesting">{가 너무 깊게 겹쳤습니다</string>
+    <string name="syntax_weight">{3*a|b}의 숫자는 0~1000000의 정수여야 하고 모두 0이면 안 됩니다</string>
+    <string name="syntax_too_big">와일드카드가 너무 커서 펼칠 수 없습니다</string>
+    <string name="syntax_other">와일드카드에 문제가 있어 펼칠 수 없습니다 (%1$s)</string>
+
+    <!-- 와일드카드를 받지 못한 이유. 앞에 '${이름}: '이 붙는다 -->
+    <string name="wildcard_not_listed">와카아카 유저 %1$s의 와일드카드에 없는 이름입니다.</string>
+    <string name="wildcard_no_user">설정에서 와카아카 유저 아이디를 넣어야 찾을 수 있습니다.</string>
+    <string name="wildcard_not_found">와카아카에 그런 유저가 없습니다. 설정에서 유저 아이디를 확인하세요.</string>
+    <string name="wildcard_offline">와카아카 서버에 연결할 수 없어 찾지 못했습니다.</string>
+    <string name="wildcard_deleted">와카아카에서 지웠거나 없는 와일드카드입니다. 이름을 지우고 다시 고르세요.</string>
+    <string name="wildcard_unreachable">와카아카 서버에 연결할 수 없고 전에 받은 것도 없습니다. 인터넷 연결을 확인하세요.</string>
+    <string name="wildcard_versions">쓰려는 와일드카드들의 버전이 서로 맞지 않습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 누르세요.</string>
+
+    <!-- 모델을 받거나 넣지 못한 이유 -->
+    <string name="import_no_files">이 백엔드에는 모델 파일이 없습니다.</string>
+    <string name="import_no_download">이 백엔드는 모델을 받을 수 없습니다.</string>
+    <string name="import_busy">그림을 만들거나 모델을 넣는 중에는 할 수 없습니다.</string>
+    <string name="import_no_result">결과 없이 끝났습니다.</string>
+    <string name="import_metered">와이파이가 끊겨 모바일 데이터를 쓰게 되어 멈췄습니다.</string>
+    <string name="import_absent">고른 폴더에 모델 파일이 없습니다: %1$s</string>
+    <string name="import_wrong_size">파일 크기가 다릅니다. 복사가 덜 됐거나 다른 판입니다: %1$s</string>
+    <string name="import_no_space">저장 공간이 모자랍니다. %1$sGB를 더 비워 주세요.</string>
+    <string name="import_corrupt">파일이 손상됐거나 다른 판입니다: %1$s</string>
+    <string name="import_copy_failed">파일을 복사하지 못했습니다: %1$s</string>
+    <string name="import_denied">고른 폴더를 읽을 권한이 없습니다.</string>
+    <string name="import_folder_unopened">폴더를 열지 못함</string>
+    <string name="import_file_unopened">열 수 없음: %1$s</string>
+    <string name="import_disconnected">인터넷 연결이 끊겼습니다. 다시 누르면 받던 데서 이어집니다.</string>
+    <string name="import_download_corrupt">받은 파일이 손상됐거나 다른 판입니다: %1$s</string>
+    <string name="import_no_access">모델 저장소를 열 수 없습니다. 비공개이거나 없어졌습니다. (%1$d)</string>
+    <string name="import_server_differs">서버의 파일이 이 앱 판과 다릅니다: %1$s</string>
+    <string name="import_write_failed">받은 파일을 저장하지 못했습니다: %1$s</string>
+
+    <!-- 그리지 못한 이유 -->
+    <string name="fail_busy">이미 다른 그림을 만들고 있습니다.</string>
+    <string name="fail_no_result">백엔드가 결과 없이 끝났습니다.</string>
+    <string name="fail_app_memory">앱에 남은 메모리가 없습니다.</string>
+    <string name="fail_store">그림은 완성됐지만 기기에 저장하지 못했습니다. 저장 공간을 확인하세요.</string>
+    <string name="fail_npu">이 기기(%1$s)의 NPU는 지원하지 않습니다.</string>
+    <string name="fail_model">모르는 모델입니다: %1$s</string>
+    <string name="fail_model_files">%1$s 모델 파일이 없습니다.</string>
+    <string name="fail_size">그릴 수 없는 크기입니다: %1$s</string>
+    <string name="fail_reference_mode">모르는 참조 방식입니다: %1$s</string>
+    <string name="fail_references">참조 그림은 %1$d장까지입니다.</string>
+    <string name="fail_reference">참조 그림을 읽지 못했습니다.</string>
+    <string name="fail_reference_nth">참조 그림 %1$d을 읽지 못했습니다.</string>
+    <string name="fail_silent">엔진이 응답하지 않아 멈췄습니다.</string>
+    <string name="fail_died">그리는 중에 엔진이 종료됐습니다.</string>
+
+    <!-- 엔진(runner)이 알려 온 이유. 한국어는 엔진이 내는 글과 같아야 한다(EngineWordsTest) -->
+    <string name="engine_load_died">모델을 올리다가 엔진이 종료됐습니다.</string>
+    <string name="engine_load_failed">모델을 NPU에 올리지 못했습니다.</string>
+    <string name="engine_npu_failed">NPU 계산이 실패했습니다.</string>
+    <string name="engine_low_memory">폰에 남은 메모리가 거의 없어 멈췄습니다.</string>
+    <string name="engine_job">작업 파일을 읽지 못했습니다.</string>
+    <string name="engine_model_name">모델 이름이 너무 깁니다.</string>
+    <string name="engine_path">경로가 너무 깁니다.</string>
+    <string name="engine_references">참조 그림이 너무 많습니다.</string>
+    <string name="engine_work_folder">작업 폴더에 쓰지 못했습니다.</string>
+    <string name="engine_reference_cache">참조 그림의 저장된 값이 깨졌습니다. 다시 시도하세요.</string>
+    <string name="engine_reference_tokens">참조 토큰이 너무 많습니다.</string>
+    <string name="engine_plan">모르는 속도 모드입니다.</string>
+    <string name="engine_plan_file">속도 모드 파일이 잘못됐습니다.</string>
+    <string name="engine_size">그릴 수 없는 크기입니다.</string>
+    <string name="engine_values">계산 값이 깨졌습니다.</string>
+    <string name="engine_reference_shape">참조 그림이 너무 길쭉합니다. 세로와 가로의 차이가 더 작은 그림을 쓰세요.</string>
+    <string name="engine_lora_type">LoRA의 자료형(%1$s)을 읽을 수 없습니다.</string>
+    <string name="engine_lora_size">LoRA 파일의 크기가 이 모델과 맞지 않습니다.</string>
+    <string name="engine_lora_space">LoRA 자료를 저장할 공간이 없습니다.</string>
+    <string name="engine_lora_rank">LoRA 랭크의 합이 너무 큽니다(남은 자리 %1$s, 필요 %2$s).</string>
+    <string name="engine_lora_store">LoRA 자료를 저장하지 못했습니다.</string>
+</resources>

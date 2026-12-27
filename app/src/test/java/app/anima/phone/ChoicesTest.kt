@@ -111,7 +111,7 @@ class ChoicesTest : AppTest() {
 
     @Test fun `세로로 긴 그림이 잘리거나 찌그러지지 않는다`() = draws("9:16", Size(768, 1344), "51_tall")
     @Test fun `가로로 긴 그림이 잘리거나 찌그러지지 않는다`() = draws("16:9", Size(1344, 768), "52_wide")
-    @Test @Config(qualifiers = "w360dp-h780dp", fontScale = 1.5f) fun `좁고 글자가 큰 폰의 긴 그림`() = draws("9:16", Size(768, 1344), "53_tall_large_font")
+    @Test @Config(qualifiers = "ko-w360dp-h780dp", fontScale = 1.5f) fun `좁고 글자가 큰 폰의 긴 그림`() = draws("9:16", Size(768, 1344), "53_tall_large_font")
 
     @Test fun `다른 판을 받고, 기본 판을 지워도 그린다`() {
         compose.onNodeWithTag("prompt").performScrollTo().performTextInput("a")

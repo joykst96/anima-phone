@@ -27,6 +27,6 @@ class NpuCancelTest {
         val first = launch(start = CoroutineStart.UNDISPATCHED) { backend.generate(request).collect {} }
         first.cancelAndJoin()
         val failed = backend.generate(request).toList().filterIsInstance<GenEvent.Failed>()
-        assertFalse("$failed", failed.any { "이미 다른 그림" in it.message })
+        assertFalse("$failed", failed.any { "이미 다른 그림" in it.message.shown })
     }
 }

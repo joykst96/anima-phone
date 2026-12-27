@@ -14,6 +14,7 @@ data class LoraItem(
     val name: String,
     val rank: Int,
     val supported: Boolean,
+    /** LoraProblem의 이름. 0.2까지 저장한 것에는 그때 보여 준 글이 들어 있다 */
     val reason: String?,
     val strength: Float = 1f,
     val enabled: Boolean = false,

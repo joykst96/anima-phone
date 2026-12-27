@@ -1,5 +1,9 @@
 package app.anima.phone.wildcard
 
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.join
+import app.anima.phone.msg
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
@@ -41,8 +45,11 @@ data class WildcardList(val state: State, val items: List<WildcardName>) {
 /** 펼친 프롬프트. [ids]는 쓰인 `${이름}`마다의 와일드카드 ID */
 class Filled(val prompt: String, val negativePrompt: String, val ids: Map<String, String> = emptyMap())
 
-/** 펼칠 수 없는 이유. 글은 그대로 보여 줄 수 있다 */
-class WildcardException(message: String) : Exception(message)
+/** 펼칠 수 없는 이유 */
+class WildcardException(val text: Msg) : Exception(text.toString())
+
+/** `${이름}: ` 뒤에 까닭을 적는다. */
+private fun about(names: Collection<String>, why: Msg) = WildcardException(listOf(Msg.Raw(names.joinToString(", ") { "\${$it}" }), why).join(": "))
 
 /**
  * 와카아카 서버의 와일드카드. 서버에는 유저 아이디와 와일드카드 ID만 보내고, 프롬프트는 폰 안에서 펼친다.
@@ -107,7 +114,7 @@ class Wildcards(private val scope: CoroutineScope, private val dir: File, privat
             }
         }
     } catch (e: ExpandError) {
-        throw WildcardException(Template.explain(e) + ".")
+        throw WildcardException(listOf(Template.explain(e), Msg.Raw(".")).join(""))
     }
 
     private suspend fun resolve(names: List<String>, known: Map<String, String>): Map<String, String> {
@@ -118,12 +125,12 @@ class Wildcards(private val scope: CoroutineScope, private val dir: File, privat
         val missing = found.filterValues { it == null }.keys
         if (missing.isNotEmpty()) {
             val why = when (list!!.state) {
-                WildcardList.State.OK -> "와카아카 유저 ${user()}의 와일드카드에 없는 이름입니다."
-                WildcardList.State.NO_USER -> "설정에서 와카아카 유저 아이디를 넣어야 찾을 수 있습니다."
-                WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> "와카아카에 그런 유저가 없습니다. 설정에서 유저 아이디를 확인하세요."
-                WildcardList.State.OFFLINE -> "와카아카 서버에 연결할 수 없어 찾지 못했습니다."
+                WildcardList.State.OK -> msg(R.string.wildcard_not_listed, user())
+                WildcardList.State.NO_USER -> msg(R.string.wildcard_no_user)
+                WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> msg(R.string.wildcard_not_found)
+                WildcardList.State.OFFLINE -> msg(R.string.wildcard_offline)
             }
-            throw WildcardException(missing.joinToString(", ") { "\${$it}" } + ": " + why)
+            throw about(missing, why)
         }
         return found.mapValues { it.value!! }
     }
@@ -135,7 +142,7 @@ class Wildcards(private val scope: CoroutineScope, private val dir: File, privat
             val locks = HashMap<String, String>()
             if (got.all { b -> b.lock.all { (id, hash) -> locks.getOrPut(id) { hash } == hash } }) return got
         }
-        throw WildcardException("쓰려는 와일드카드들의 버전이 서로 맞지 않습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 누르세요.")
+        throw WildcardException(msg(R.string.wildcard_versions))
     }
 
     private fun latest(id: String, name: String): Bundle {
@@ -144,11 +151,11 @@ class Wildcards(private val scope: CoroutineScope, private val dir: File, privat
             val text = get("/api/w/$id/bundle")
             Bundle.read(text, id).also { keep(file, text) }
         } catch (_: FileNotFoundException) {
-            throw WildcardException("\${$name}: 와카아카에서 지웠거나 없는 와일드카드입니다. 이름을 지우고 다시 고르세요.")
+            throw about(listOf(name), msg(R.string.wildcard_deleted))
         } catch (e: Exception) {
             if (e !is IOException && e !is JSONException) throw e // 공용 와이파이의 로그인 페이지처럼 엉뚱한 답이 와도 전에 받은 것을 쓴다
             kept(file) { Bundle.read(it, id) }
-                ?: throw WildcardException("\${$name}: 와카아카 서버에 연결할 수 없고 전에 받은 것도 없습니다. 인터넷 연결을 확인하세요.")
+                ?: throw about(listOf(name), msg(R.string.wildcard_unreachable))
         }
     }
 

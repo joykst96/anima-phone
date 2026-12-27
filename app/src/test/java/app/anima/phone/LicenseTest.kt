@@ -31,8 +31,8 @@ import org.robolectric.annotation.Config
 class LicenseAssetTest {
     private val assets = ApplicationProvider.getApplicationContext<android.content.Context>().assets
     private val store = LicenseStore(assets)
-    private val licenses: Licenses = runBlocking { store.load() }
-    private val present = assets.list("licenses")!!.toSet() - "index.json"
+    private val licenses: Licenses = runBlocking { store.load("ko") }
+    private val present = assets.list("licenses")!!.toSet() - setOf("index.json", "index.en.json")
 
     @Test fun `가리키는 파일이 모두 있고 제목이 있다`() {
         val credits = licenses.models + licenses.software + licenses.thanks
@@ -55,6 +55,17 @@ class LicenseAssetTest {
         assertTrue("따로 선 표시는 붙이지 않는다", "Built on NVIDIA Cosmos" in licenses.notice.lines())
         val copyrights = { text: String -> text.lines().count { it.trimStart().startsWith("Copyright") } }
         for (file in present) assertEquals(file, copyrights(original(file)), store.paragraphs(file).sumOf(copyrights))
+    }
+
+    @Test fun `영어 목록은 글만 다르고 가리키는 것은 같다`() {
+        val english = runBlocking { store.load("en") }
+        fun Licenses.links() = (models + software + thanks).map { it.url to it.files }
+        assertEquals(licenses.links(), english.links())
+        assertEquals(licenses.notice, english.notice)
+        assertEquals(licenses.titles.keys, english.titles.keys)
+        val changed = { l: Licenses -> (l.models + l.software).map { it.license.isEmpty() to it.change.isEmpty() } }
+        assertEquals("빠진 글이 없다", changed(licenses), changed(english))
+        assertFalse("$english", Regex("[가-힣]").containsMatchIn(english.toString()))
     }
 
     private fun original(file: String) = assets.open("licenses/$file").bufferedReader().readText()
@@ -86,7 +97,7 @@ class LicenseScreenTest : AppTest() {
         choose(FakeScenario.MODEL_MISSING)
         openLicenses()
         assertTrue(shows("비공식 앱입니다") && shows("Built on NVIDIA Cosmos"))
-        compose.onNodeWithTag("notice").assertTextContains(runBlocking { app.licenses.load() }.notice)
+        compose.onNodeWithTag("notice").assertTextContains(runBlocking { app.licenses.load("ko") }.notice)
         screenshot(activity, "30_licenses")
         for (name in listOf("Anima base v1.0", "SnapRef v3", "ONNX Runtime", "Qualcomm AI Engine Direct", "NegPiP")) {
             compose.onNodeWithTag("licenses").performScrollToNode(hasTestTag("credit:$name"))
@@ -159,7 +170,7 @@ class LicenseScreenTest : AppTest() {
         assertEquals(Intent.ACTION_VIEW to "https://huggingface.co/circlestone-labs/Anima", started.action to started.dataString)
     }
 
-    @Test @Config(qualifiers = "w360dp-h780dp-night") fun `좁고 어두운 화면`() {
+    @Test @Config(qualifiers = "ko-w360dp-h780dp-night") fun `좁고 어두운 화면`() {
         openLicenses()
         screenshot(activity, "34_licenses_360dp_dark")
         back()

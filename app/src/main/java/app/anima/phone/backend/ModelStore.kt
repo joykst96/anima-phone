@@ -4,6 +4,11 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import app.anima.phone.Msg
+import app.anima.phone.R
+import app.anima.phone.SaidException
+import app.anima.phone.msg
+import app.anima.phone.said
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -68,13 +73,13 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
         try {
             val found = list()
             val absent = need.filter { it.path !in found }
-            if (absent.isNotEmpty()) return@flow emit(ImportEvent.Failed("고른 폴더에 모델 파일이 없습니다: ${names(absent)}"))
+            if (absent.isNotEmpty()) return@flow emit(ImportEvent.Failed(msg(R.string.import_absent, names(absent))))
             val wrong = need.filter { found.getValue(it.path).size != it.size }
-            if (wrong.isNotEmpty()) return@flow emit(ImportEvent.Failed("파일 크기가 다릅니다. 복사가 덜 됐거나 다른 판입니다: ${names(wrong)}"))
+            if (wrong.isNotEmpty()) return@flow emit(ImportEvent.Failed(msg(R.string.import_wrong_size, names(wrong))))
             dir.mkdirs()
             dir.walk().filter { it.name.endsWith(PART) }.forEach { it.delete() }
             val room = dir.usableSpace + need.sumOf { File(dir, it.path).length() }
-            if (room < total + SPARE) return@flow emit(ImportEvent.Failed("저장 공간이 모자랍니다. ${gb(total + SPARE - room)}GB를 더 비워 주세요."))
+            if (room < total + SPARE) return@flow emit(ImportEvent.Failed(msg(R.string.import_no_space, gb(total + SPARE - room))))
             var done = 0L
             val buffer = ByteArray(1 shl 20)
             for (entry in need) {
@@ -101,7 +106,7 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
                         }
                     }
                     if (digest.digest().joinToString("") { "%02x".format(it) } != entry.sha256) {
-                        return@flow emit(ImportEvent.Failed("파일이 손상됐거나 다른 판입니다: ${entry.path}"))
+                        return@flow emit(ImportEvent.Failed(msg(R.string.import_corrupt, entry.path)))
                     }
                     replace(part, target)
                 } finally {
@@ -112,9 +117,9 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
             emit(ImportEvent.Progress(total, total))
             emit(ImportEvent.Done)
         } catch (e: IOException) {
-            emit(ImportEvent.Failed("파일을 복사하지 못했습니다: ${e.message}"))
+            emit(ImportEvent.Failed(msg(R.string.import_copy_failed, e.said())))
         } catch (e: SecurityException) {
-            emit(ImportEvent.Failed("고른 폴더를 읽을 권한이 없습니다."))
+            emit(ImportEvent.Failed(msg(R.string.import_denied)))
         }
     }.flowOn(Dispatchers.IO)
 
@@ -138,7 +143,7 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
             emit(ImportEvent.Progress(done, total))
             dir.mkdirs()
             val room = dir.usableSpace + need.sumOf { File(dir, it.path).length() }
-            if (room < total - done + SPARE) return@flow emit(ImportEvent.Failed("저장 공간이 모자랍니다. ${gb(total - done + SPARE - room)}GB를 더 비워 주세요."))
+            if (room < total - done + SPARE) return@flow emit(ImportEvent.Failed(msg(R.string.import_no_space, gb(total - done + SPARE - room))))
             var told = System.nanoTime()
             for ((entry, part) in parts) {
                 val target = File(dir, entry.path)
@@ -161,9 +166,9 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
             emit(ImportEvent.Progress(total, total))
             emit(ImportEvent.Done)
         } catch (e: ModelDownload.Stopped) {
-            emit(ImportEvent.Failed(e.message!!))
+            emit(ImportEvent.Failed(e.text))
         } catch (e: IOException) {
-            emit(ImportEvent.Failed("받은 파일을 저장하지 못했습니다: ${e.message}"))
+            emit(ImportEvent.Failed(msg(R.string.import_write_failed, e.said())))
         }
     }.flowOn(Dispatchers.IO)
 
@@ -191,7 +196,8 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
 
         fun parse(text: String) = text.lines().filter { it.isNotBlank() }.map { l -> l.split('\t').let { Entry(it[0], it[1].toLong(), it[2].trim()) } }
 
-        private fun names(files: List<Entry>) = files.take(3).joinToString { it.path } + if (files.size > 3) " 외 ${files.size - 3}개" else ""
+        private fun names(files: List<Entry>): Msg = files.take(3).joinToString { it.path }
+            .let { if (files.size > 3) msg(R.string.and_more, it, files.size - 3) else Msg.Raw(it) }
 
         private fun gb(bytes: Long) = "%.1f".format(bytes / 1e9 + 0.05)
 
@@ -201,7 +207,7 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
             fun walk(id: String, prefix: String, depth: Int) {
                 val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE, Document.COLUMN_MIME_TYPE)
                 val cursor = context.contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), columns, null, null, null)
-                    ?: throw IOException("폴더를 열지 못함")
+                    ?: throw SaidException(msg(R.string.import_folder_unopened))
                 cursor.use { c ->
                     while (c.moveToNext()) {
                         val child = c.getString(0)
@@ -210,7 +216,7 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
                             if (depth > 0) walk(child, "$name/", depth - 1)
                         } else {
                             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, child)
-                            out[name] = Source(c.getLong(2)) { context.contentResolver.openInputStream(uri) ?: throw IOException("열 수 없음: $name") }
+                            out[name] = Source(c.getLong(2)) { context.contentResolver.openInputStream(uri) ?: throw SaidException(msg(R.string.import_file_unopened, name)) }
                         }
                     }
                 }

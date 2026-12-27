@@ -96,7 +96,7 @@ class HistorySelectTest : AppTest() {
         assertTrue(shows("이전 결과"))
     }
 
-    @Test @Config(qualifiers = "w360dp-h640dp-night") fun `모두 골라 지우면 빈 목록이 된다`() {
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-night") fun `모두 골라 지우면 빈 목록이 된다`() {
         openHistory()
         tapText("선택")
         tapText("모두 선택")

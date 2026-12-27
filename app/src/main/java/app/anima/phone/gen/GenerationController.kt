@@ -2,6 +2,8 @@ package app.anima.phone.gen
 
 import android.os.SystemClock
 import android.util.Log
+import app.anima.phone.Msg
+import app.anima.phone.R
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.GenEvent
@@ -13,6 +15,8 @@ import app.anima.phone.data.HistoryStore
 import app.anima.phone.data.PromptSource
 import app.anima.phone.data.ResultInfo
 import app.anima.phone.data.UsedLora
+import app.anima.phone.msg
+import app.anima.phone.said
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -29,12 +33,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * 요청과, 결과에 함께 적어 둘 표시용 정보. [seconds]는 전체 예상 시간이고 0이면 모른다.
- * [refModes] = 참조 그림마다의 모드([GenRequest.references]와 같은 순서), [modelLabel] = 판의 이름(하나뿐이면 ""),
+ * [refModes] = 참조 그림마다의 모드([GenRequest.references]와 같은 순서), [modelLabel]과 [planLabel] = 판과 속도의 지금 이름(판이 하나뿐이면 ""),
  * [source] = 와일드카드를 펼치기 전의 글(펼칠 것이 없었으면 null)
  */
 data class GenJob(
     val request: GenRequest, val plan: Plan, val refModes: List<RefMode>, val loras: List<UsedLora>, val seconds: Int,
-    val modelLabel: String = "", val source: PromptSource? = null,
+    val modelLabel: String = "", val source: PromptSource? = null, val planLabel: String = "",
 )
 
 sealed interface GenState {
@@ -49,7 +53,7 @@ sealed interface GenState {
     ) : GenState
 
     data class Done(val entry: HistoryEntry) : GenState
-    data class Failed(val code: ErrorCode, val message: String) : GenState
+    data class Failed(val code: ErrorCode, val message: Msg) : GenState
     data object Cancelled : GenState
 
     /** 지난번에 그리던 중에 앱이 종료됐다. 앱이 새로 떴을 때만 나온다. */
@@ -200,15 +204,15 @@ class GenerationController(
                     is GenEvent.Done -> withContext(NonCancellable) { finish(save(job, event)) }
                 }
             }
-            if (!ended) finish(GenState.Failed(ErrorCode.INTERNAL, "백엔드가 결과 없이 끝났습니다."))
+            if (!ended) finish(GenState.Failed(ErrorCode.INTERNAL, msg(R.string.fail_no_result)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: OutOfMemoryError) {
             Log.e(TAG, "생성 실패", e)
-            finish(GenState.Failed(ErrorCode.LOW_MEMORY, "앱에 남은 메모리가 없습니다."))
+            finish(GenState.Failed(ErrorCode.LOW_MEMORY, msg(R.string.fail_app_memory)))
         } catch (e: Exception) {
             Log.e(TAG, "생성 실패", e)
-            finish(GenState.Failed(ErrorCode.INTERNAL, e.message ?: e.javaClass.simpleName))
+            finish(GenState.Failed(ErrorCode.INTERNAL, e.said()))
         }
     }
 
@@ -218,8 +222,8 @@ class GenerationController(
             negativePrompt = job.request.negativePrompt,
             seed = done.seed,
             planId = job.plan.id,
-            planLabel = job.plan.label,
-            refModes = job.refModes.map { it.label },
+            planLabel = job.planLabel,
+            refModes = job.refModes.map { it.id },
             twoCharacters = job.request.twoCharacters,
             loras = job.loras,
             timings = done.timings,
@@ -232,7 +236,7 @@ class GenerationController(
             GenState.Done(history.add(done.image, info))
         } catch (e: IOException) {
             Log.e(TAG, "결과 저장 실패", e)
-            GenState.Failed(ErrorCode.INTERNAL, "그림은 완성됐지만 기기에 저장하지 못했습니다. 저장 공간을 확인하세요.")
+            GenState.Failed(ErrorCode.INTERNAL, msg(R.string.fail_store))
         }
     }
 

@@ -65,16 +65,22 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anima.phone.R
+import app.anima.phone.backend.Names
 import app.anima.phone.data.HistoryEntry
+import app.anima.phone.join
+import app.anima.phone.text
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, onOpen: (HistoryEntry) -> Unit) {
@@ -86,21 +92,21 @@ fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, on
     BackHandler(picked != null) { picked = null }
     Column(Modifier.fillMaxSize()) {
         if (picked == null) {
-            TopBar("이전 결과", onBack, action = {
-                if (entries.isNotEmpty()) TextAction("선택", { picked = emptySet() }, Modifier.padding(end = 12.dp))
+            TopBar(stringResource(R.string.history), onBack, action = {
+                if (entries.isNotEmpty()) TextAction(stringResource(R.string.select), { picked = emptySet() }, Modifier.padding(end = 12.dp))
             })
         } else {
             val all = chosen.size == entries.size
-            TopBar(if (chosen.isEmpty()) "그림 선택" else "${chosen.size}장 선택", { picked = null }, closes = true, action = {
+            TopBar(if (chosen.isEmpty()) stringResource(R.string.select_images) else stringResource(R.string.select_count, chosen.size), { picked = null }, closes = true, action = {
                 TextAction(
-                    if (all) "모두 해제" else "모두 선택",
+                    stringResource(if (all) R.string.select_none else R.string.select_all),
                     { picked = if (all) emptySet() else entries.map { it.id }.toSet() }, Modifier.padding(end = 12.dp),
                 )
             })
         }
         if (entries.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text("만든 그림이 여기에 모입니다", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             return
         }
@@ -123,8 +129,8 @@ fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, on
                 val toggle = { picked = picked.orEmpty().let { if (entry.id in it) it - entry.id else it + entry.id } }
                 Column(
                     Modifier.combinedClickable(
-                        onClickLabel = if (!picking) "크게 보기" else if (on) "선택 해제" else "선택",
-                        onLongClickLabel = if (picking) null else "여러 장 선택",
+                        onClickLabel = stringResource(if (!picking) R.string.view_large else if (on) R.string.select_off else R.string.select),
+                        onLongClickLabel = if (picking) null else stringResource(R.string.select_many),
                         onLongClick = if (picking) null else toggle,
                         onClick = { if (picking) toggle() else onOpen(entry) },
                     ).semantics { if (picking) selected = on }.testTag("thumb"),
@@ -151,8 +157,8 @@ fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, on
                         { confirming = true }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("deletePicked"), any,
                         shape = MaterialTheme.shapes.medium, border = buttonBorder(any),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("삭제") }
-                    PrimaryButton("저장", { vm.saveToGallery(chosen); picked = null }, Modifier.weight(1f).testTag("savePicked"), any)
+                    ) { Text(stringResource(R.string.delete)) }
+                    PrimaryButton(stringResource(R.string.save), { vm.saveToGallery(chosen); picked = null }, Modifier.weight(1f).testTag("savePicked"), any)
                 }
             }
         }
@@ -186,10 +192,10 @@ private fun PickMark(on: Boolean) {
 private fun DeleteDialog(count: Int, onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (count == 1) "이 그림을 삭제할까요?" else "그림 ${count}장을 삭제할까요?") },
-        text = { Text("앱 안의 원본이 지워지고 되돌릴 수 없습니다. 갤러리에 저장한 그림은 남습니다.") },
-        confirmButton = { TextButton(onDelete) { Text("삭제", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onDismiss) { Text("그대로 두기") } },
+        title = { Text(if (count == 1) stringResource(R.string.delete_image_ask) else pluralStringResource(R.plurals.delete_images_ask, count, count)) },
+        text = { Text(stringResource(R.string.delete_images_text)) },
+        confirmButton = { TextButton(onDelete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.keep)) } },
     )
 }
 
@@ -208,14 +214,14 @@ fun DetailScreen(
     val danger = MaterialTheme.colorScheme.error
     Column(Modifier.fillMaxSize()) {
         TopBar(
-            DATE.format(Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.systemDefault())), onBack,
-            action = { TextAction("삭제", { confirming = true }, Modifier.padding(end = 12.dp), danger) },
+            dateFormat().format(Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.systemDefault())), onBack,
+            action = { TextAction(stringResource(R.string.delete), { confirming = true }, Modifier.padding(end = 12.dp), danger) },
         )
         // 보는 동안 새 결과가 앞에 들어와도 key 덕분에 보던 그림에 머문다.
         HorizontalPager(pager, Modifier.weight(1f), key = { entries[it].id }) { page ->
             DetailPage(vm, entries[page]) { vm.reuse(entries[page], original = true); onReuse() }
         }
-        BottomBar { PrimaryButton("이 설정으로 만들기", { vm.reuse(entry); onReuse() }) }
+        BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onReuse() }) }
     }
     if (confirming) {
         DeleteDialog(1, onDelete = { confirming = false; onBack(); vm.delete(listOf(entry)) }, onDismiss = { confirming = false })
@@ -305,23 +311,23 @@ private suspend fun PointerInputScope.detectZoom(canPan: () -> Boolean, onMove: 
 private fun Details(entry: HistoryEntry, onOriginal: () -> Unit) {
     val info = entry.info
     Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Fact("프롬프트", info.prompt)
-        if (info.negativePrompt.isNotEmpty()) Fact("부정 프롬프트", info.negativePrompt)
+        Fact(stringResource(R.string.prompt), info.prompt)
+        if (info.negativePrompt.isNotEmpty()) Fact(stringResource(R.string.negative_prompt), info.negativePrompt)
         info.source?.let {
-            Fact("적은 글", it.prompt)
-            if (it.negativePrompt != info.negativePrompt) Fact("적은 부정 글", it.negativePrompt)
-            TextAction("적은 글로 새로 만들기", onOriginal, Modifier.testTag("original"))
+            Fact(stringResource(R.string.written), it.prompt)
+            if (it.negativePrompt != info.negativePrompt) Fact(stringResource(R.string.written_negative), it.negativePrompt)
+            TextAction(stringResource(R.string.reuse_written), onOriginal, Modifier.testTag("original"))
         }
-        if (info.promptCut) Fact("", "글이 너무 길어 뒤쪽은 반영되지 않음", muted = true)
-        if (info.modelLabel.isNotEmpty()) Fact("모델", info.modelLabel)
-        Fact("속도", info.planLabel)
-        Fact("시드", info.seed.toString())
-        if (info.refModes.isNotEmpty()) Fact("참조 그림", referenceLabel(info.refModes, info.twoCharacters))
-        info.loras.forEach { Fact("LoRA", "${it.name}, 강도 ${strengthText(it.strength)}") }
-        Fact("크기", "${entry.width} × ${entry.height}")
-        Fact("걸린 시간", seconds(info.timings.values.sum()))
+        if (info.promptCut) Fact("", stringResource(R.string.cut_short), muted = true)
+        if (info.modelId.isNotEmpty()) Fact(stringResource(R.string.model), Names.model(info.modelId, info.modelLabel).text())
+        Fact(stringResource(R.string.speed), Names.plan(info.planId, info.planLabel).text())
+        Fact(stringResource(R.string.seed), info.seed.toString())
+        if (info.refModes.isNotEmpty()) Fact(stringResource(R.string.reference_images), referenceLabel(info.refModes.map(Names::mode), info.twoCharacters).text())
+        info.loras.forEach { Fact("LoRA", stringResource(R.string.lora_with_strength, it.name, strengthText(it.strength))) }
+        Fact(stringResource(R.string.size), "${entry.width} × ${entry.height}")
+        Fact(stringResource(R.string.time_taken), seconds(info.timings.values.sum()).text())
         // 단계별 시간은 백엔드를 다듬을 때 쓴다.
-        info.timings.forEach { (stage, ms) -> Fact("", "${stage.label} ${seconds(ms)}", muted = true) }
+        info.timings.forEach { (stage, ms) -> Fact("", listOf(stage.label, seconds(ms)).join(" ").text(), muted = true) }
     }
 }
 
@@ -334,4 +340,6 @@ private fun Fact(name: String, value: String, muted: Boolean = false) {
     }
 }
 
-private val DATE = DateTimeFormatter.ofPattern("M월 d일 HH:mm")
+@Composable
+private fun dateFormat() =
+    DateTimeFormatter.ofPattern(stringResource(R.string.date_pattern), Locale.forLanguageTag(stringResource(R.string.language)))

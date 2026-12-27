@@ -20,13 +20,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.anima.phone.R
 import app.anima.phone.gen.GenState
 import kotlinx.coroutines.flow.collectLatest
 
@@ -59,11 +62,12 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.suggestions.release() }
-    LaunchedEffect(vm) {
-        vm.messages.collectLatest { snackbar.showSnackbar(it) } // 새 알림이 오면 앞의 것은 바로 내린다
+    val resources = LocalResources.current
+    LaunchedEffect(vm, resources) {
+        vm.messages.collectLatest { snackbar.showSnackbar(it.get(resources)) } // 새 알림이 오면 앞의 것은 바로 내린다
     }
     // 앱을 벗어나면 그리다 종료될 수 있으니, 첫 번째 뒤로 가기는 알리기만 하고 그 글이 떠 있는 동안 또 누르면 내보낸다.
-    val warned = snackbar.currentSnackbarData?.visuals?.message == MainViewModel.LEAVE_WARNING
+    val warned = snackbar.currentSnackbarData?.visuals?.message == stringResource(R.string.said_leaving)
     BackHandler(generating && !warned, vm::warnLeaving)
     val adding by vm.adding.collectAsStateWithLifecycle()
     BackHandler(adding) { vm.setAdding(false) }

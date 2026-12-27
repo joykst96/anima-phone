@@ -1,5 +1,6 @@
 package app.anima.phone.backend
 
+import app.anima.phone.shown
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -12,7 +13,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class ModelStoreTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -59,14 +63,14 @@ class ModelStoreTest {
     @Test fun 폴더가_틀리면_손대지_않는다() {
         import()
         File(dir, "t/b.bin").delete()
-        assertTrue((import(sources(files - "t/b.bin")).last() as ImportEvent.Failed).message.contains("t/b.bin"))
-        assertTrue((import(sources(files + ("t/b.bin" to ByteArray(3)))).last() as ImportEvent.Failed).message.contains("크기"))
+        assertTrue((import(sources(files - "t/b.bin")).last() as ImportEvent.Failed).message.shown.contains("t/b.bin"))
+        assertTrue((import(sources(files + ("t/b.bin" to ByteArray(3)))).last() as ImportEvent.Failed).message.shown.contains("크기"))
         assertEquals(listOf("t/b.bin"), missing())
     }
 
     @Test fun 손상된_파일은_남기지_않고_끝난_것은_이어서_쓴다() {
         val bad = files + ("t/b.bin" to ByteArray(500))
-        assertTrue((import(sources(bad)).last() as ImportEvent.Failed).message.contains("손상"))
+        assertTrue((import(sources(bad)).last() as ImportEvent.Failed).message.shown.contains("손상"))
         assertEquals(listOf("t/b.bin"), missing())
         assertEquals(false, File(dir, "t/b.bin").exists())
         assertEquals(emptyList<File>(), parts())
@@ -76,7 +80,7 @@ class ModelStoreTest {
 
     @Test fun 읽다가_끊기면_알리고_찌꺼기를_지운다() {
         val broken = sources() + ("a.bin" to ModelStore.Source(3_000_000) { throw IOException("끊김") })
-        assertTrue((import(broken).last() as ImportEvent.Failed).message.contains("끊김"))
+        assertTrue((import(broken).last() as ImportEvent.Failed).message.shown.contains("끊김"))
         assertEquals(emptyList<File>(), parts())
         assertEquals(listOf("a.bin", "t/b.bin"), missing())
     }

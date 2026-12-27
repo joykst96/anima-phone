@@ -138,7 +138,7 @@ abstract class AppTest {
         settle()
         answerPicker(MediaStore.ACTION_PICK_IMAGES, fileUri(File("src/debug/assets/fake/$name.png")))
         waitFor("섬네일 $slot") {
-            compose.onAllNodes(hasContentDescription("고른 참조 그림 ${slot + 1}")).fetchSemanticsNodes().isNotEmpty() // 그림을 다 읽어야 생긴다
+            compose.onAllNodes(hasContentDescription(activity.getString(R.string.reference_chosen, slot + 1))).fetchSemanticsNodes().isNotEmpty() // 그림을 다 읽어야 생긴다
         }
     }
 
@@ -150,7 +150,7 @@ abstract class AppTest {
     }
 
     protected fun addLora(file: File) {
-        compose.onNodeWithText("LoRA 파일 추가").performScrollTo().performClick()
+        compose.onNodeWithText(activity.getString(R.string.lora_add)).performScrollTo().performClick()
         settle()
         answerPicker(Intent.ACTION_OPEN_DOCUMENT, fileUri(file))
     }
@@ -458,7 +458,7 @@ class AppInputTest : AppTest() {
         compose.onNodeWithTag("generate").assertTextContains("약 45초", substring = true) // 참조를 읽는 시간까지
         generateToEnd()
         val entry = app.history.entries.value.single()
-        assertEquals(listOf("캐릭터"), entry.info.refModes)
+        assertEquals(listOf("char"), entry.info.refModes)
         assertEquals(8_700L, entry.info.timings.entries.single { it.key.name == "REFERENCE" }.value)
 
         compose.onNodeWithTag("clear0").performScrollTo().performClick()
@@ -500,7 +500,7 @@ class AppInputTest : AppTest() {
         assertFalse(sent.twoCharacters)
         waitFor("완성") { app.controller.state.value is GenState.Done }
         val entry = app.history.entries.value.single()
-        assertEquals(listOf("캐릭터", "캐릭터+스타일", "스타일") to false, entry.info.refModes to entry.info.twoCharacters)
+        assertEquals(listOf("char", "char_style", "style") to false, entry.info.refModes to entry.info.twoCharacters)
         waitFor("결과") { showsTag("result") }
         compose.onNodeWithTag("result").performScrollTo().performClick()
         waitFor("한 장 보기") { showsTag("detail") }
@@ -757,8 +757,8 @@ class CapabilitiesTest {
         var last: GenRequest? = null
         override suspend fun capabilities() = Capabilities(
             sizes = listOf(Size(768, 768), Size(832, 1216)),
-            plans = List(5) { Plan("p$it", "모드$it", it + 1, 10 * it + 3) },
-            deviceSupported = true, refModes = listOf(RefMode("only", "하나뿐인 방식", true, 77)), loraRankLimit = 77, modelReady = true, missingFiles = emptyList(),
+            plans = List(5) { Plan("p$it", Msg.Raw("모드$it"), it + 1, 10 * it + 3) },
+            deviceSupported = true, refModes = listOf(RefMode("only", Msg.Raw("하나뿐인 방식"), true, 77)), loraRankLimit = 77, modelReady = true, missingFiles = emptyList(),
             maxReferences = 2,
         )
 

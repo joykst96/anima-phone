@@ -34,6 +34,9 @@ android {
         }
     }
     buildFeatures { compose = true }
+    androidResources { localeFilters += listOf("en", "ko") }
+    // 엔진이 한국어로 알리는 까닭을 옮기려면(EngineWords.kt) 어느 폰에서나 한국어 문구가 있어야 한다
+    bundle { language { enableSplit = false } }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

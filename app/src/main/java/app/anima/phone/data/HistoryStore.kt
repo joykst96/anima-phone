@@ -29,8 +29,9 @@ data class ResultInfo(
     val negativePrompt: String,
     val seed: Long,
     val planId: String,
+    /** 그때의 이름. [planId]가 없어진 뒤에만 보인다 */
     val planLabel: String,
-    /** 참조 그림마다 따라 한 것의 표시 이름(칸 순서). 참조 없이 만들었으면 빈 목록 */
+    /** 참조 그림마다 따라 한 것의 id(칸 순서). 참조 없이 만들었으면 빈 목록 */
     val refModes: List<String>,
     val loras: List<UsedLora>,
     val timings: Map<Stage, Long>,
@@ -38,16 +39,18 @@ data class ResultInfo(
     val promptCut: Boolean = false,
     /** 캐릭터 그림들을 서로 다른 사람으로 읽었다 */
     val twoCharacters: Boolean = false,
-    /** 판(ModelChoice)과 그 표시 이름. 판이 하나뿐인 백엔드면 "" */
+    /** 판(ModelChoice)과 그때의 이름. 이름은 [modelId]가 없어진 뒤에만 보인다. 판이 하나뿐인 백엔드면 "" */
     val modelId: String = OLD_MODEL,
-    val modelLabel: String = OLD_MODEL_LABEL,
+    val modelLabel: String = "",
     /** 적은 글과 그림에 쓴 글이 같으면 null */
     val source: PromptSource? = null,
 )
 
 /** 판을 고를 수 있기 전의 결과는 모두 이 판이다 */
 private const val OLD_MODEL = "turbo-v0.2"
-private const val OLD_MODEL_LABEL = "터보 0.2"
+
+/** 0.2까지는 참조 방식의 id 대신 이름을 남겼다 */
+private val OLD_MODES = mapOf("캐릭터" to "char", "캐릭터+스타일" to "char_style", "스타일" to "style")
 
 data class HistoryEntry(val id: String, val createdAt: Long, val width: Int, val height: Int, val info: ResultInfo)
 
@@ -128,8 +131,8 @@ class HistoryStore(private val dir: File) {
         val timings = o.getJSONObject("timings")
         // 전에는 방식 이름 하나만 남겼고, '두 캐릭터'도 그중 하나였다(늘 두 장).
         val oldMode = if (o.has("refMode")) o.getString("refMode") else null
-        val refModes = o.optJSONArray("refModes")?.let { a -> List(a.length(), a::getString) }
-            ?: if (oldMode == OLD_TWO) listOf("캐릭터", "캐릭터") else listOfNotNull(oldMode)
+        val refModes = (o.optJSONArray("refModes")?.let { a -> List(a.length(), a::getString) }
+            ?: if (oldMode == OLD_TWO) listOf("char", "char") else listOfNotNull(oldMode)).map { OLD_MODES[it] ?: it }
         return HistoryEntry(
             id, o.getLong("createdAt"), o.getInt("width"), o.getInt("height"),
             ResultInfo(
@@ -146,7 +149,7 @@ class HistoryStore(private val dir: File) {
                 promptCut = o.optBoolean("promptCut"),
                 twoCharacters = o.optBoolean("twoCharacters") || oldMode == OLD_TWO,
                 modelId = o.optString("modelId", OLD_MODEL),
-                modelLabel = o.optString("modelLabel", OLD_MODEL_LABEL),
+                modelLabel = o.optString("modelLabel"),
                 source = o.optJSONObject("source")?.let { s ->
                     val ids = s.getJSONObject("wildcards")
                     PromptSource(s.getString("prompt"), s.getString("negativePrompt"), ids.keys().asSequence().associateWith { ids.getString(it) })

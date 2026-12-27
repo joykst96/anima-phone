@@ -18,7 +18,12 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.anima.phone.AnimaApplication
 import app.anima.phone.MainActivity
+import app.anima.phone.Msg
 import app.anima.phone.R
+import app.anima.phone.counted
+import app.anima.phone.join
+import app.anima.phone.msg
+import app.anima.phone.sentences
 import app.anima.phone.ui.importLabel
 import app.anima.phone.ui.importTitle
 import app.anima.phone.ui.paceLabel
@@ -102,21 +107,21 @@ class GenerationService : Service() {
         }
         if (!app.inForeground) {
             val result = if (importing) when (models) {
-                is ImportState.Done -> (if (models.downloaded) "모델을 다 받았습니다" else "모델을 다 넣었습니다") to "이제 그림을 만들 수 있습니다."
+                is ImportState.Done -> msg(if (models.downloaded) R.string.downloaded_model else R.string.added_model) to msg(R.string.can_generate)
                 is ImportState.Failed -> models.title to models.message
                 else -> null
             } else app.controller.queue.value.let { queue ->
                 when (gen) {
                     is GenState.Done -> when {
-                        queue.failed > 0 -> "그림 ${queue.done}장이 완성됐습니다" to "${queue.failed}장은 만들지 못했습니다."
-                        queue.done > 1 -> "그림 ${queue.done}장이 완성됐습니다" to gen.entry.info.prompt
-                        else -> "그림이 완성됐습니다" to gen.entry.info.prompt
+                        queue.failed > 0 -> counted(R.plurals.notify_done_many, queue.done) to counted(R.plurals.notify_failed_some, queue.failed)
+                        queue.done > 1 -> counted(R.plurals.notify_done_many, queue.done) to Msg.Raw(gen.entry.info.prompt)
+                        else -> msg(R.string.notify_done) to Msg.Raw(gen.entry.info.prompt)
                     }
-                    is GenState.Failed -> gen.code.title to gen.message + if (queue.waiting > 0) " 남은 ${queue.waiting}장은 앱에서 이어서 만들 수 있습니다." else ""
+                    is GenState.Failed -> gen.code.title to sentences(gen.message, if (queue.waiting > 0) counted(R.plurals.queue_left, queue.waiting) else null)
                     else -> null
                 }
             }
-            if (result != null) manager.notify(RESULT_ID, resultNotification(result.first, result.second))
+            if (result != null) manager.notify(RESULT_ID, resultNotification(result.first.get(resources), result.second.get(resources)))
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -134,8 +139,11 @@ class GenerationService : Service() {
         val models = app.importer.state.value as? ImportState.Running
         val fraction = if (importing) models?.fraction else running?.progress?.fraction
         val builder = base(PROGRESS_CHANNEL)
-            .setContentTitle(if (importing) models?.let(::importTitle) ?: "모델 준비" else queueTitle("그림 만드는 중", app.controller.queue.value))
-            .setContentText(if (importing) models?.let { listOfNotNull(importLabel(it), paceLabel(it)).joinToString(", ") } else running?.let(::progressLabel))
+            .setContentTitle(
+                (if (importing) models?.let { importTitle(it) } ?: msg(R.string.notify_model) else queueTitle(msg(R.string.notify_drawing), app.controller.queue.value))
+                    .get(resources),
+            )
+            .setContentText(if (importing) models?.let { listOfNotNull(importLabel(it), paceLabel(it)).join(", ") }?.get(resources) else running?.let(::progressLabel)?.get(resources))
             .setProgress(100, ((fraction ?: 0f) * 100).toInt(), fraction == null)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -143,7 +151,7 @@ class GenerationService : Service() {
         val waiting = if (importing) 0 else app.controller.queue.value.waiting
         if ((running?.cancelling != true || waiting > 0) && models?.cancelling != true) {
             val cancel = Intent(this, GenerationService::class.java).setAction(ACTION_CANCEL)
-            builder.addAction(0, if (waiting > 0) "모두 취소" else "취소", PendingIntent.getService(this, 1, cancel, PendingIntent.FLAG_IMMUTABLE))
+            builder.addAction(0, getString(if (waiting > 0) R.string.cancel_all else R.string.cancel), PendingIntent.getService(this, 1, cancel, PendingIntent.FLAG_IMMUTABLE))
         }
         return builder.build()
     }
@@ -168,11 +176,12 @@ class GenerationService : Service() {
         private const val WAKE_LIMIT_MILLIS = 10 * 60 * 1000L
         private const val WAKE_RENEW_MILLIS = 60 * 1000L
 
+        /** 언어가 바뀌었을 때 다시 부르면 이름만 바뀐다. */
         fun createChannels(context: Context) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannels(
                 listOf(
-                    NotificationChannel(PROGRESS_CHANNEL, "생성 진행", NotificationManager.IMPORTANCE_LOW),
-                    NotificationChannel(RESULT_CHANNEL, "생성 결과", NotificationManager.IMPORTANCE_DEFAULT),
+                    NotificationChannel(PROGRESS_CHANNEL, context.getString(R.string.channel_progress), NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel(RESULT_CHANNEL, context.getString(R.string.channel_result), NotificationManager.IMPORTANCE_DEFAULT),
                 ),
             )
         }
