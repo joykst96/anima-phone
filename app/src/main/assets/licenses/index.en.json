@@ -134,8 +134,8 @@
   {
    "name": "danbooru-tags-kr (tag suggestion data)",
    "by": "mengod-hf",
-   "license": "Korean localization: CC BY-SA 4.0",
-   "change": "Removed the descriptions, kept the Korean keywords and sorted by usage (the modified data is also CC BY-SA 4.0)",
+   "license": "CC BY 4.0 (see the full text for upstream sources)",
+   "change": "From the 2026-12-25 edition: removed the descriptions, kept only the keywords and sorted by usage",
    "url": "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr",
    "files": [
     "danbooru-tags-kr.txt"

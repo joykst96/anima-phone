@@ -6,6 +6,7 @@ import android.view.inputmethod.InputConnection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.Lifecycle
 import app.anima.phone.gen.GenState
@@ -57,7 +60,7 @@ class TagSuggestionsTest : AppTest() {
         settle(600)
         assertFalse(why, showsTag("tags"))
     }
-    /** 자료 10MB를 들고 있는지 */
+    /** 자료 16MB를 들고 있는지 */
     private val loaded get() = app.tags.javaClass.getDeclaredField("index").apply { isAccessible = true }.get(app.tags) != null
 
     @Test fun `치던 낱말의 후보를 누르면 바뀌고 이어서 쓴다`() {
@@ -65,7 +68,7 @@ class TagSuggestionsTest : AppTest() {
         type("school uniform, long h")
         waitTag("긴 머리")
         val row = compose.onAllNodesWithTag("tag").onFirst().fetchSemanticsNode()
-        assertEquals("long hair  긴 머리, 장발 | 일반 6.4M", row.config[SemanticsProperties.Text].joinToString(" | ") { it.text })
+        assertEquals("long hair  긴 머리, 장발 | 일반 6.5M", row.config[SemanticsProperties.Text].joinToString(" | ") { it.text })
         val density = activity.resources.displayMetrics.density
         assertTrue("손가락으로 누를 높이", row.size.height >= 44 * density)
         val list = compose.onNodeWithTag("tags").fetchSemanticsNode().boundsInRoot
@@ -74,8 +77,8 @@ class TagSuggestionsTest : AppTest() {
         settle(500)
         screenshot(activity, "60_tags")
         val count = app.tags.let { runBlocking { it.search("long h") } }.size
-        compose.onNodeWithTag("tags").performScrollToIndex(count - 1)
-        compose.onNodeWithTag("tags").performScrollToIndex(0)
+        compose.onNodeWithTag("tags:ALL").performScrollToIndex(count - 1)
+        compose.onNodeWithTag("tags:ALL").performScrollToIndex(0)
 
         pick("긴 머리")
         assertEquals("school uniform, long hair, ", text())
@@ -86,6 +89,65 @@ class TagSuggestionsTest : AppTest() {
         type("cat")
         assertEquals("school uniform, long hair, cat", text())
         waitTag("cat ears")
+    }
+
+    private fun kind(name: String) {
+        compose.onNodeWithTag("kind:$name").performClick()
+        settle(800) // 넘어가는 움직임
+    }
+    private fun on(name: String) = compose.onNodeWithTag("kind:$name").fetchSemanticsNode().config[SemanticsProperties.Selected]
+    /** 지금 보이는 분류의 줄 */
+    private fun lines(name: String) = compose.onAllNodes(hasTestTag("tag") and hasAnyAncestor(hasTestTag("tags:$name")) and placed)
+        .fetchSemanticsNodes().map { node -> node.config[SemanticsProperties.Text].joinToString(" | ") { it.text } }
+
+    @Test fun `전체부터 보이고 옆으로 밀거나 눌러 분류별로 본다`() {
+        write()
+        type("하츠")
+        waitFor("후보") { showsTag("tags:ALL") }
+        assertTrue(on("ALL"))
+        val height = compose.onNodeWithTag("tags").fetchSemanticsNode().size.height
+        for (name in listOf("GENERAL" to "일반", "CHARACTER" to "캐릭터", "WORK" to "작품", "ARTIST" to "작가")) {
+            compose.onNodeWithTag("tags").performTouchInput { swipeLeft() }
+            settle(600)
+            assertTrue(name.first, on(name.first))
+            assertTrue(name.first, lines(name.first).let { rows -> rows.isNotEmpty() && rows.all { "| ${name.second} " in it } })
+            assertEquals("넘겨도 높이가 그대로다", height, compose.onNodeWithTag("tags").fetchSemanticsNode().size.height)
+        }
+        field().assertIsFocused()
+
+        kind("CHARACTER")
+        settle(500)
+        screenshot(activity, "63_tags_character")
+        type("네")
+        settle(600)
+        assertTrue("이어 치는 동안에는 그 분류에 머문다", on("CHARACTER") && lines("CHARACTER").any { it.startsWith("hatsune miku ") })
+        compose.onAllNodes(hasTestTag("tag") and hasAnyAncestor(hasTestTag("tags:CHARACTER")) and hasText("hatsune miku  ", substring = true)).onFirst().performClick()
+        settle(20)
+        assertEquals("hatsune miku, ", text())
+        field().assertIsFocused()
+
+        type("긴 머리")
+        waitTag("long hair")
+        assertTrue("새 낱말은 다시 전체부터", on("ALL"))
+        kind("ARTIST")
+        waitFor("빈 분류 안내") { shows("이 분류에는 없습니다") } // 나머지 분류는 뒤이어 찾는다
+        assertTrue(on("ARTIST"))
+
+        field().performTextClearance()
+        type("cat e, long h")
+        waitTag("long hair")
+        kind("GENERAL")
+        assertTrue(on("GENERAL"))
+        put(5)
+        waitTag("cat ears")
+        assertTrue("목록이 닫히지 않고 낱말만 옮겨도 전체부터", on("ALL"))
+    }
+
+    @Test fun `@로 작가를 찾을 때는 분류 줄이 없다`() {
+        write()
+        type("@ab")
+        waitTag("abmayo")
+        assertFalse(showsTag("kind:ALL"))
     }
 
     @Test fun `가운데 낱말을 고르면 뒤 낱말의 후보가 뜨지 않는다`() {

@@ -25,17 +25,22 @@ data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: L
 
 /**
  * assets/tags.tsv(uni/tags.py가 만든다, 많이 쓰인 순)에서 찾는다. 검색은 폰 안에서만 한다.
- * 줄마다 객체를 만들면 그림 만들 메모리를 수십 MB 차지하므로, 파일 그대로(약 10MB) 두고 훑는다.
+ * 줄마다 객체를 만들면 그림 만들 메모리를 수십 MB 차지하므로, 파일 그대로(약 16MB) 두고 훑는다.
  */
 class TagIndex(private val data: ByteArray) {
-    /** 영어는 태그의 앞부분, 한글은 별명으로 찾는다. 똑같은 것, 앞부분이 맞는 것, 들어 있는 것 순이고 그 안에서는 많이 쓰인 순이다. 맨 앞이 @면 작가만 찾는다. */
-    fun search(query: String, limit: Int = LIMIT, check: () -> Unit = {}): List<Tag> {
-        val artist = query.trimStart().startsWith("@")
+    /**
+     * 영어는 태그의 앞부분, 한글은 별명으로 찾는다. 똑같은 것, 앞부분이 맞는 것, 들어 있는 것 순이고 그 안에서는 많이 쓰인 순이다.
+     * 똑같은 것 중 가장 많이 쓰인 것이 일반 태그면, 똑같은 다른 분류는 들어 있는 것으로 친다. 캐릭터의 별명에 "긴 머리" 같은 외모가 섞여 있다.
+     * [kind]를 주면 그 분류만, 맨 앞이 @면 작가만 찾는다.
+     */
+    fun search(query: String, kind: Tag.Kind? = null, limit: Int = LIMIT, check: () -> Unit = {}): List<Tag> {
+        val code = CODES[if (query.trimStart().startsWith("@")) Tag.Kind.ARTIST else kind]
         val q = query.trim().removePrefix("@").replace("\\", "").replace('_', ' ').lowercase().trim()
         val hangul = q.any { it in '가'..'힣' }
         if (q.isEmpty() || hangul && q.length < 2) return emptyList()
         val key = q.toByteArray()
         val same = ArrayList<Tag>()
+        var general = false
         val first = ArrayList<Tag>()
         val second = ArrayList<Tag>()
         fun ArrayList<Tag>.put(from: Int, end: Int) {
@@ -47,7 +52,7 @@ class TagIndex(private val data: ByteArray) {
             if (row++ % 4096 == 0) check()
             val tab = next(TAB, from)
             val end = next(NEWLINE, tab)
-            if (!artist || data[tab + 1] == ARTIST_CODE) {
+            if (code == null || data[tab + 1] == code) {
                 if (!hangul) {
                     if (startsWith(key, from, tab)) (if (tab - from == key.size) same else first).put(from, end)
                 } else {
@@ -60,6 +65,10 @@ class TagIndex(private val data: ByteArray) {
                         val head = at == words || data[at - 1] == SPACE && data[at - 2] == COMMA
                         best = maxOf(best, if (!head) 1 else if (after == end || data[after] == COMMA) 3 else 2)
                         at = find(key, after, end)
+                    }
+                    if (best == 3) {
+                        val plain = data[tab + 1] == GENERAL_CODE
+                        if (same.isEmpty()) general = plain else if (general && !plain) best = 1
                     }
                     if (best > 0) (if (best == 3) same else if (best == 2) first else second).put(from, end)
                 }
@@ -96,8 +105,9 @@ class TagIndex(private val data: ByteArray) {
         const val NEWLINE = '\n'.code.toByte()
         const val SPACE = ' '.code.toByte()
         const val COMMA = ','.code.toByte()
-        const val ARTIST_CODE = '1'.code.toByte()
-        val KINDS = mapOf("1" to Tag.Kind.ARTIST, "3" to Tag.Kind.WORK, "4" to Tag.Kind.CHARACTER, "5" to Tag.Kind.META)
+        const val GENERAL_CODE = '0'.code.toByte()
+        val KINDS = mapOf("0" to Tag.Kind.GENERAL, "1" to Tag.Kind.ARTIST, "3" to Tag.Kind.WORK, "4" to Tag.Kind.CHARACTER, "5" to Tag.Kind.META)
+        val CODES = KINDS.entries.associate { (code, kind) -> kind to code[0].code.toByte() }
     }
 }
 
@@ -107,10 +117,10 @@ class TagStore(private val assets: AssetManager) {
     private var index: TagIndex? = null
 
     /** 자료를 읽지 못하면 후보가 없는 것으로 한다. 글쓰기를 막지 않는다. */
-    suspend fun search(query: String): List<Tag> = withContext(Dispatchers.Default) {
+    suspend fun search(query: String, kind: Tag.Kind? = null): List<Tag> = withContext(Dispatchers.Default) {
         try {
             val found = lock.withLock { index ?: TagIndex(assets.open("tags.tsv").use { it.readBytes() }).also { index = it } }
-            found.search(query) { ensureActive() }
+            found.search(query, kind) { ensureActive() }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

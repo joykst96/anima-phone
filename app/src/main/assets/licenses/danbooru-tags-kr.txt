@@ -1,47 +1,47 @@
-Korean Tag CSV - License and Attribution
+License and attribution for Danbooru tags with Korean descriptions
 
-Korean localization contributions
+This dataset brings together data from a few different sources, so using it is subject to the terms and permissions of each. If you access it through Hugging Face, their Terms of Service also apply.
+https://huggingface.co/terms-of-service
 
-New Korean translations, classifications, descriptions, keywords, and compilation
-contributions in danbooru-tags-kr.csv and danbooru-tags-*-kr.csv are licensed under
-Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), to the
-extent the Korean localization contributors hold the rights to license them.
-This notice also applies to redistributed copies of these CSV files.
+License and attribution for this dataset
 
-License: https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
-Retain attribution, identify modifications, and share adaptations under the same
-or a compatible license, as required by CC BY-SA 4.0.
+Except where otherwise noted for upstream sources below, this compiled dataset and my original contributions are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
 
-Third-party attribution
+Under CC BY 4.0, you are free to use, copy, modify, redistribute, and build upon this dataset for any purpose, including commercial purposes, provided that you:
+1. Give appropriate credit by citing this Hugging Face repository (name and URL below)
+2. Indicate if changes were made
+3. Retain the upstream attribution and license notices listed in this file
 
-- Earlier Korean translations: nyantong
-  https://github.com/nyantong
-  Reused and modified with the author's permission to modify and redistribute,
-  as confirmed by the project maintainer. This permission is not represented as
-  a CC BY-SA 4.0 grant by the original author.
+Source repository:
+mengod-hf/danbooru-tags-kr
+https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr
 
-- Original tag CSV project: PYU224/tagdb-updater (MIT)
-  https://github.com/PYU224/tagdb-updater
+Danbooru tag data
 
-- Japanese translations: boorutan/booru-japanese-tag (MIT)
-  https://github.com/boorutan/booru-japanese-tag
+The tag names, category codes, and post counts come from the Danbooru API via the CSV exports in the dist/ directory of PYU224/tagdb-updater.
+https://danbooru.donmai.us/
+https://github.com/PYU224/tagdb-updater
 
-- Danbooru wiki contributors; archive compiled by patvessel
-  https://huggingface.co/datasets/patvessel/danbooru-wiki-2606
-  The archive is labeled CC BY-SA 4.0, but its publisher does not claim ownership
-  of the underlying wiki content. The original content's redistribution terms
-  remain unverified; the archive label does not establish those permissions.
+Danbooru's Terms of Service describe tags as factual information that generally falls outside copyright protection. Use of the underlying data and its compilation is subject to any applicable rights and terms.
+https://danbooru.donmai.us/terms_of_service
 
-- Artist reference data: supercatdoing/booru_artists_merged (labeled CC0 1.0)
-  https://huggingface.co/datasets/supercatdoing/booru_artists_merged
+The MIT license notice below covers the MIT-licensed material from PYU224's tagdb-updater project.
 
-Third-party rights and applicable terms remain in effect. This notice does not
-relicense third-party material or grant rights that its contributors do not hold.
+Korean descriptions from NyanTong
 
-MIT License - upstream notices
+The format and some descriptions, classifications, and keywords draw on a Korean tag CSV shared by NyanTong. On October 8, 2026, NyanTong gave me permission to distribute an updated version of the CSV.
+https://github.com/nyantong
+
+Newly written Korean descriptions
+
+I retain copyright in my original contributions to the Korean descriptions, to the extent protected by applicable law, and license them under CC BY 4.0 as stated above. Copyrighted wording or translations from external sources are subject to the applicable licenses or permissions.
+
+MIT notice for PYU224's tagdb-updater
+
+MIT License
 
 Copyright (c) 2026 PYU224
-Copyright (c) 2024 boorutan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

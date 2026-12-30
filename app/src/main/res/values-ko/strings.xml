@@ -344,6 +344,8 @@
     <string name="credit_open">출처 열기</string>
 
     <!-- 자동완성 -->
+    <string name="tag_all">전체</string>
+    <string name="tag_none">이 분류에는 없습니다</string>
     <string name="tag_general">일반</string>
     <string name="tag_artist">작가</string>
     <string name="tag_work">작품</string>

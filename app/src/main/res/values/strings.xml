@@ -359,6 +359,8 @@
     <string name="credit_open">Go to source</string>
 
     <!-- 자동완성 -->
+    <string name="tag_all">All</string>
+    <string name="tag_none">None of this kind</string>
     <string name="tag_general">General</string>
     <string name="tag_artist">Artist</string>
     <string name="tag_work">Series</string>

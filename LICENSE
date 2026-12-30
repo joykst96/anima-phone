@@ -94,7 +94,8 @@ the Apache License, Version 2.0.
 --------------------------------------------------------------------------------
 Tag data (app/src/main/assets/tags.tsv) - https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr
 
-The Korean localization contributions are licensed under CC BY-SA 4.0. Modified:
-descriptions removed, only the Korean keywords kept, sorted by post count. The
-modified file is shared under CC BY-SA 4.0 as well. Full attribution:
+Based on danbooru-tags-kr by mengod-hf (2026-12-25 edition), licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) except where noted for
+upstream sources. Modified: descriptions removed, only the keywords kept, sorted
+by post count. Full attribution and upstream notices:
 app/src/main/assets/licenses/danbooru-tags-kr.txt
