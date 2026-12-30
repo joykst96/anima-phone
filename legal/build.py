@@ -1,5 +1,5 @@
 # 라이선스 고지를 앱(assets/licenses)과 허깅페이스 업로드 폴더(work/hf)에 같은 내용으로 만든다. build.py [hf]
-# 원문: legal/src(2026-12-23에 받음). 고지 본문: legal/NOTICE-model.txt. hf를 주면 models.tsv의 파일을 해시로 찾아 하드링크로 모은다
+# 원문: legal/src(2026-12-23에 받음. danbooru-tags-kr은 2026-12-30, 리비전 79298beee924). 고지 본문: legal/NOTICE-model.txt. hf를 주면 models.tsv의 파일을 해시로 찾아 하드링크로 모은다
 import hashlib, json, os, pathlib, re, shutil, sys
 import pypdf
 R = pathlib.Path(__file__).resolve().parent.parent; S = R / "legal/src"; A = R / "app/src/main/assets/licenses"
@@ -29,7 +29,7 @@ index = dict(
         e("Qualcomm AI Engine Direct", "Qualcomm Technologies, Inc.", "Qualcomm 독점 라이선스", "", "https://www.qualcomm.com/developer/software/qualcomm-ai-engine-direct-sdk", "qualcomm-notice.txt"),
         e("Android Jetpack (Compose 등)", "The Android Open Source Project", "Apache 2.0", "", "https://developer.android.com/jetpack", "apache-2.0.txt"),
         e("SPEED(ComfyUI-Spectrum-KSampler, ComfyUI-SPEED)", "sorryhyun, A. Izzuddin Al Faruq", "MIT", "C++로 옮김", "https://github.com/sorryhyun/ComfyUI-Spectrum-KSampler", "speed-mit.txt"),
-        e("danbooru-tags-kr (태그 자동완성 자료)", "mengod-hf", "한글화 기여분 CC BY-SA 4.0", "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)", "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr", "danbooru-tags-kr.txt"),
+        e("danbooru-tags-kr (태그 자동완성 자료)", "mengod-hf", "CC BY 4.0(상위 자료는 전문 참고)", "2026-12-25판에서 설명을 빼고 키워드만 남겨 많이 쓰인 순으로 정렬", "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr", "danbooru-tags-kr.txt"),
         e("Kotlin, kotlinx.coroutines", "JetBrains", "Apache 2.0", "", "https://github.com/Kotlin", "apache-2.0.txt")],
     thanks=[dict(name="NegPiP", by="hako-mikan", text="부정 프롬프트 방식의 아이디어", url="https://github.com/hako-mikan/sd-webui-negpip")])
 titles = {"notice.txt": "모델 고지", "circlestone-1.2.txt": "CircleStone Labs Non-Commercial License v1.2", "circlestone-1.0.txt": "CircleStone Labs Non-Commercial License v1.0", "nvidia-open-model.txt": "NVIDIA Open Model License Agreement",
@@ -43,8 +43,8 @@ EN = {  # 영어 화면의 글(index.en.json). 전문은 두 언어에서 같은
     "합치고 int8로 줄임": "Merged and quantized to int8", "ONNX로 변환하고 int8로 줄임": "Converted to ONNX and quantized to int8", "인코더만 ONNX로 변환": "Converted only the encoder to ONNX",
     "T5 토크나이저": "T5 tokenizer", "낱말 표를 한 파일로 묶음": "Packed the vocabulary into one file", "Qualcomm 독점 라이선스": "Qualcomm proprietary license",
     "Android Jetpack (Compose 등)": "Android Jetpack (Compose and others)", "C++로 옮김": "Ported to C++",
-    "danbooru-tags-kr (태그 자동완성 자료)": "danbooru-tags-kr (tag suggestion data)", "한글화 기여분 CC BY-SA 4.0": "Korean localization: CC BY-SA 4.0",
-    "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)": "Removed the descriptions, kept the Korean keywords and sorted by usage (the modified data is also CC BY-SA 4.0)",
+    "danbooru-tags-kr (태그 자동완성 자료)": "danbooru-tags-kr (tag suggestion data)", "CC BY 4.0(상위 자료는 전문 참고)": "CC BY 4.0 (see the full text for upstream sources)",
+    "2026-12-25판에서 설명을 빼고 키워드만 남겨 많이 쓰인 순으로 정렬": "From the 2026-12-25 edition: removed the descriptions, kept only the keywords and sorted by usage",
     "부정 프롬프트 방식의 아이디어": "The idea behind the negative prompt method", "모델 고지": "Model notices"}
 used = {"notice.txt"} | {f for g in ("models", "software") for x in index[g] for f in x["files"]}; assert used == set(titles) == set(T) | {"notice.txt"}
 index["titles"] = titles

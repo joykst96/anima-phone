@@ -1,14 +1,23 @@
 package app.anima.phone.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,15 +27,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -60,8 +77,20 @@ import kotlinx.coroutines.launch
 class TagSuggestions(
     private val store: TagStore, private val wildcards: Wildcards, private val scope: CoroutineScope, private val onWildcard: (WildcardName) -> Unit,
 ) {
-    var tags by mutableStateOf(emptyList<Tag>())
+    /** 분류마다의 후보. null은 전체. 아직 찾지 않은 분류는 없다. */
+    var tags by mutableStateOf(emptyMap<Tag.Kind?, List<Tag>>())
         private set
+
+    /** 넘겨 볼 분류. @로 시작하면 작가만 찾으므로 하나뿐이다. */
+    var pages by mutableStateOf(PAGES)
+        private set
+
+    /** 지금 후보가 나온 낱말의 자리. 다른 낱말로 가면 다시 전체부터 보인다. */
+    var word by mutableIntStateOf(0)
+        private set
+
+    /** 화면에 보이는 분류. 이어 치는 동안 이 분류의 후보를 먼저 찾는다. */
+    var shown: Tag.Kind? = null
     var names by mutableStateOf(emptyList<WildcardName>())
         private set
 
@@ -77,7 +106,7 @@ class TagSuggestions(
     fun look(slot: TagSlot?, typed: Boolean, onPick: (Tag) -> Unit) {
         // "고양ㅇ"처럼 조합하다 만 글자는 어느 별명과도 맞지 않는다
         val query = slot?.query?.trimEnd { it in 'ㄱ'..'ㅣ' }.orEmpty()
-        if (query.isBlank()) return close()
+        if (slot == null || query.isBlank()) return close()
         this.onPick = onPick
         job?.cancel()
         names = emptyList()
@@ -87,7 +116,18 @@ class TagSuggestions(
             val found = store.search(query)
             // 다 쓴 태그는 더 긴 태그를 찾는 중일 때만 보여 준다. 커서만 옮겼을 때는 방해가 된다.
             val complete = found.any { plain(it.name) == plain(query) }
-            tags = if (complete && (!typed || found.size == 1)) emptyList() else found
+            if (found.isEmpty() || complete && (!typed || found.size == 1)) {
+                tags = emptyMap()
+                return@launch
+            }
+            val kinds = if (query.startsWith("@")) listOf(null) else PAGES
+            val now = shown.takeIf { slot.start == word && it in kinds }
+            val first = if (now == null) emptyMap() else mapOf(now to store.search(query, now))
+            word = slot.start
+            pages = kinds
+            tags = mapOf<Tag.Kind?, List<Tag>>(null to found) + first
+            // 넘겼을 때 바로 보이게 나머지 분류도 찾아 둔다
+            for (kind in kinds) if (kind !in tags) tags += kind to store.search(query, kind)
         }
     }
 
@@ -95,7 +135,7 @@ class TagSuggestions(
     fun lookName(query: String, onPick: (WildcardName) -> Unit) {
         onName = onPick
         job?.cancel()
-        tags = emptyList()
+        tags = emptyMap()
         job = scope.launch {
             delay(PAUSE_MILLIS)
             val list = wildcards.list()
@@ -122,7 +162,8 @@ class TagSuggestions(
 
     fun close() {
         job?.cancel()
-        tags = emptyList()
+        shown = null
+        tags = emptyMap()
         names = emptyList()
         notice = null
     }
@@ -141,6 +182,7 @@ class TagSuggestions(
 
     private companion object {
         const val PAUSE_MILLIS = 150L
+        val PAGES = listOf(null, Tag.Kind.GENERAL, Tag.Kind.CHARACTER, Tag.Kind.WORK, Tag.Kind.ARTIST)
     }
 }
 
@@ -193,15 +235,14 @@ fun PromptField(
     )
 }
 
-/** 생성 단추 바로 위, 키보드와 쓰는 칸 사이에 놓인다. 마지막 줄을 반만 보여 더 있다는 것을 알린다. */
+/** 생성 단추 바로 위, 키보드와 쓰는 칸 사이에 놓인다. 마지막 줄을 반만 보여 더 있다는 것을 알린다. 태그는 옆으로 밀어 분류별로 본다. */
 @Composable
 fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
-    val tags = suggestions.tags
     val names = suggestions.names
     // 화면이 낮거나 글자가 크면 쓰던 줄이 가려지지 않게 한 줄 줄인다
     val rows = if (LocalConfiguration.current.run { screenHeightDp / fontScale } < 700) 2.5f else 3.5f
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column {
+        Column(Modifier.testTag("tags")) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             suggestions.notice?.let {
                 Text(
@@ -210,18 +251,60 @@ fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall,
                 )
             }
-            val aliases = stringResource(R.string.language) == "ko" // 별명은 한글뿐이다
-            key(tags, names) { // 새 후보는 맨 위부터
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows).testTag("tags")) {
-                    items(tags) {
-                        val detail = if (aliases) it.keywords.joinToString(", ") else ""
-                        SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}") { suggestions.pick(it) }
-                    }
+            if (suggestions.tags.isNotEmpty()) key(suggestions.word) { TagPages(suggestions, rows) }
+            if (names.isNotEmpty()) key(names) { // 새 후보는 맨 위부터
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows)) {
                     items(names) { SuggestionRow(it.name, "", stringResource(R.string.tag_wildcard)) { suggestions.pick(it) } }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun TagPages(suggestions: TagSuggestions, rows: Float) {
+    val pages = suggestions.pages
+    val latest by rememberUpdatedState(pages)
+    val pager = remember { PagerState { latest.size } }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(pager) { snapshotFlow { latest.getOrNull(pager.currentPage) }.collect { suggestions.shown = it } }
+    if (pages.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp).selectableGroup()) {
+        pages.forEachIndexed { i, kind -> KindTab(kind, i == pager.currentPage) { scope.launch { pager.animateScrollToPage(i) } } }
+    }
+    val aliases = stringResource(R.string.language) == "ko" // 영어 화면에서는 한글 별명을 읽을 수 없다
+    // 후보가 적은 분류로 넘겨도 높이가 흔들리지 않게 전체의 높이를 지킨다
+    val height = ROW * minOf(rows, suggestions.tags[null].orEmpty().size.toFloat())
+    HorizontalPager(pager, Modifier.fillMaxWidth().heightIn(height, ROW * rows), verticalAlignment = Alignment.Top) { page ->
+        val kind = pages.getOrNull(page)
+        val tags = suggestions.tags[kind] ?: return@HorizontalPager
+        if (tags.isEmpty()) return@HorizontalPager Text(
+            stringResource(R.string.tag_none), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        )
+        key(tags) { // 새 후보는 맨 위부터
+            LazyColumn(Modifier.fillMaxWidth().testTag("tags:${kind ?: "ALL"}")) {
+                items(tags) {
+                    val detail = if (aliases) it.keywords.joinToString(", ") else ""
+                    SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}") { suggestions.pick(it) }
+                }
+            }
+        }
+    }
+}
+
+/** 분류 이름. 글자가 커서 다 들어가지 않으면 옆으로 밀리고, 고른 것이 보이게 따라간다. */
+@Composable
+private fun KindTab(kind: Tag.Kind?, on: Boolean, onSelect: () -> Unit) {
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(on) { if (on) view.bringIntoView() }
+    val color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        stringResource(kind?.label ?: R.string.tag_all),
+        Modifier.bringIntoViewRequester(view).selectable(on, role = Role.Tab, onClick = onSelect).testTag("kind:${kind ?: "ALL"}")
+            .drawBehind { if (on) drawRect(color, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+            .heightIn(min = 44.dp).wrapContentHeight().padding(horizontal = 12.dp),
+        color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+    )
 }
 
 @Composable

@@ -134,8 +134,8 @@
   {
    "name": "danbooru-tags-kr (태그 자동완성 자료)",
    "by": "mengod-hf",
-   "license": "한글화 기여분 CC BY-SA 4.0",
-   "change": "설명을 빼고 한글 키워드만 남겨 많이 쓰인 순으로 정렬(바꾼 자료도 CC BY-SA 4.0)",
+   "license": "CC BY 4.0(상위 자료는 전문 참고)",
+   "change": "2026-12-25판에서 설명을 빼고 키워드만 남겨 많이 쓰인 순으로 정렬",
    "url": "https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr",
    "files": [
     "danbooru-tags-kr.txt"

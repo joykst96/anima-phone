@@ -22,7 +22,7 @@ CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
 - **부정 프롬프트**: NegPiP 방식.
 - **참조 그림**: SnapRef. 캐릭터, 스타일, 캐릭터+스타일, 두 캐릭터. 3장까지.
 - **LoRA**: Anima 2B용 safetensors 파일을 그대로 넣습니다. adaln 층까지 고치는 LoRA는 아직 못 씁니다.
-- **태그 자동완성**: Danbooru 태그 15만 개를 영어나 한글로 찾습니다.
+- **태그 자동완성**: Danbooru 태그 18만 개를 영어나 한글로 찾습니다. 후보를 옆으로 밀면 일반, 캐릭터, 작품, 작가로 나눠 봅니다.
 - **와일드카드**: `{smile|frown}`처럼 적으면 생성할 때마다 하나를 고릅니다. 설정에 [와카아카](https://wakaaka.baepoyong.com) 유저 아이디를 넣으면 그 유저의 와일드카드를 `${이름}`으로 불러 씁니다. 같은 글과 시드면 와카아카 ComfyUI 노드의 Wakaaka Text와 같은 글이 나옵니다. 프롬프트는 폰 안에서 펼치고, 서버에는 유저 아이디와 와일드카드 ID만 보냅니다. 한 번 받은 것은 인터넷이 없어도 씁니다.
 - **여러 장 만들기**: 생성 단추 옆에서 장수(20장까지)를 고르면 차례로 그립니다. 장마다 시드가 다르고 와일드카드도 새로 뽑습니다. 시드를 고정했으면 1씩 늘립니다. 그리는 동안 "다른 그림 추가"로 다음에 그릴 것을 대기열에 넣을 수 있습니다. 앱이 종료되면 기다리던 그림은 사라집니다.
 - 스텝마다 미리보기, 이전 결과 보기와 다시 쓰기, 갤러리 저장과 공유.
@@ -37,7 +37,7 @@ CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
 
 - **이 저장소의 코드**: MIT. 다른 곳에서 가져온 부분은 [LICENSE](LICENSE)에 적었습니다.
 - **모델과 그 변환본**: [CircleStone Labs Non-Commercial License](https://huggingface.co/circlestone-labs/Anima/blob/main/LICENSE.md). **비상업 용도로만** 쓸 수 있습니다. NVIDIA Open Model License도 적용됩니다. Built on NVIDIA Cosmos.
-- **태그 자료**(`app/src/main/assets/tags.tsv`): 한글화 기여분 CC BY-SA 4.0.
+- **태그 자료**(`app/src/main/assets/tags.tsv`): mengod-hf의 [danbooru-tags-kr](https://huggingface.co/datasets/mengod-hf/danbooru-tags-kr)(CC BY 4.0)에서 설명을 빼고 많이 쓰인 순으로 정렬했습니다. 상위 자료의 고지는 `app/src/main/assets/licenses/danbooru-tags-kr.txt`에 있습니다.
 - **APK에 든 라이브러리**: ONNX Runtime(MIT), Qualcomm AI Engine Direct(Qualcomm 라이선스). 퀄컴 라이브러리는 이 저장소에 없습니다.
 
 전문은 앱의 라이선스 화면과 `app/src/main/assets/licenses/`에 있습니다. 모델 가중치는 이 저장소에 없습니다.
