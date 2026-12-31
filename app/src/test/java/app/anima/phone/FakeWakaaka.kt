@@ -22,12 +22,10 @@ class FakeWakaaka(val docs: MutableMap<String, List<String>>, val names: Map<Str
     /** 있으면 풀릴 때까지 답하지 않는다 */
     @Volatile var hold: CountDownLatch? = null
 
-    init {
-        thread(isDaemon = true) {
-            try {
-                while (true) socket.accept().let { client -> thread(isDaemon = true) { client.use { serve(it) } } }
-            } catch (_: SocketException) {
-            }
+    private val accepting = thread(isDaemon = true) {
+        try {
+            while (true) socket.accept().let { client -> thread(isDaemon = true) { client.use { serve(it) } } }
+        } catch (_: SocketException) {
         }
     }
 
@@ -73,9 +71,11 @@ class FakeWakaaka(val docs: MutableMap<String, List<String>>, val names: Map<Str
     }
 
     fun asked(part: String) = requests.count { part in it.first }
+    /** 리눅스에서는 accept에 걸린 스레드가 깰 때까지 포트가 열려 있어 요청을 하나 더 받을 수 있다. 그 스레드가 끝난 뒤에 돌아온다. */
     override fun close() {
         hold?.countDown()
         socket.close()
+        accepting.join()
     }
 
     companion object {

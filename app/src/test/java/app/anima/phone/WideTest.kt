@@ -50,6 +50,7 @@ class WideTest : AppTest() {
     private fun draw(prompt: String) {
         startGenerating(prompt)
         waitFor("완성") { state is GenState.Done }
+        waitFor("그림") { showsTag("result") } // 그림은 따로 읽어서 늦게 뜬다
         settle(1000)
     }
 
@@ -154,7 +155,6 @@ class WideTest : AppTest() {
     @Test fun `한 장 보기를 화살표로 넘기고 휠로 확대한다`() {
         draw("1girl, one")
         draw("1girl, two")
-        waitFor("그림") { showsTag("result") } // 그림은 따로 읽어서 늦게 뜬다
         compose.onNodeWithTag("result").performClick()
         waitFor("큰 그림") { showsTag("detail") }
         screenshot(activity, "83_wide_detail")
@@ -169,6 +169,7 @@ class WideTest : AppTest() {
         settle(500)
         assertTrue(shows("1girl, two"))
 
+        waitFor("넘긴 그림") { showsTag("detail") }
         val before = compose.onNode(hasTestTag("detail") and placed).fetchSemanticsNode().boundsInRoot
         compose.onNode(hasTestTag("detail") and placed).performMouseInput {
             moveTo(Offset(width * 0.25f, height * 0.25f))

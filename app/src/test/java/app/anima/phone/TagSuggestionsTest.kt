@@ -110,6 +110,7 @@ class TagSuggestionsTest : AppTest() {
             compose.onNodeWithTag("tags").performTouchInput { swipeLeft() }
             settle(600)
             assertTrue(name.first, on(name.first))
+            waitFor("${name.second} 후보") { lines(name.first).isNotEmpty() } // 나머지 분류는 뒤이어 찾는다
             assertTrue(name.first, lines(name.first).let { rows -> rows.isNotEmpty() && rows.all { "| ${name.second} " in it } })
             assertEquals("넘겨도 높이가 그대로다", height, compose.onNodeWithTag("tags").fetchSemanticsNode().size.height)
         }
@@ -120,7 +121,8 @@ class TagSuggestionsTest : AppTest() {
         screenshot(activity, "63_tags_character")
         type("네")
         settle(600)
-        assertTrue("이어 치는 동안에는 그 분류에 머문다", on("CHARACTER") && lines("CHARACTER").any { it.startsWith("hatsune miku ") })
+        waitFor("이어 친 후보") { lines("CHARACTER").any { it.startsWith("hatsune miku ") } }
+        assertTrue("이어 치는 동안에는 그 분류에 머문다", on("CHARACTER"))
         compose.onAllNodes(hasTestTag("tag") and hasAnyAncestor(hasTestTag("tags:CHARACTER")) and hasText("hatsune miku  ", substring = true)).onFirst().performClick()
         settle(20)
         assertEquals("hatsune miku, ", text())
