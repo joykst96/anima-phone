@@ -11,6 +11,7 @@
 !/runner/
 !/legal/
 !/uni/
+!/docs/
 
 /app/.gradle/
 /app/.kotlin/
@@ -37,6 +38,9 @@
 
 /uni/*
 !/uni/tags.py
+
+/docs/*
+!/docs/*.svg
 
 # 이 PC에서만 뜻이 있는 기록과 스크립트: MAINTENANCE.local.md(들머리), maintenance.local/
 *.local/
