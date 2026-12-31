@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1032" width="760" height="1032" role="img" aria-labelledby="t d" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif">
+<title id="t">상황에 맞게 그래프를 조립하는 방법</title>
+<desc id="d">1024급은 작은 그래프로 5스텝을 그리고 큰 그래프로 바꿔 3스텝을 그립니다. 그래프를 바꾸는 데 약 2.8초가 듭니다. 아무것도 끼우지 않으면 경량 그래프로 약 17.5초, LoRA나 참조 그림을 끼우면 통합 그래프로 약 21초, 512급은 전환 없이 약 5초입니다. 앞으로 희소 어텐션을 큰 3스텝에 쓰면 더 빨라지지만, 마지막 2스텝에만 쓰면 전환이 늘어 오히려 느려집니다.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="#57606a"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fde4e4"/><rect width="3" height="8" fill="#c62f2f" fill-opacity=".55"/></pattern></defs>
+<rect x="0.5" y="0.5" width="759" height="1031" rx="12" fill="#fff" stroke="#d0d7de"/>
+<text x="380" y="44" font-size="22" fill="#1f2328" font-weight="700" text-anchor="middle">상황에 맞는 그래프를 골라 8스텝을 조립합니다</text>
+<text x="380" y="70" font-size="16" fill="#57606a" font-weight="400" text-anchor="middle">가로 길이 = 걸리는 시간</text>
+<rect x="74" y="88" width="22" height="18" rx="4" fill="#c3d4fa" stroke="#2459c9" stroke-width="2" />
+<text x="104" y="103" font-size="16" fill="#1f2328" font-weight="400" text-anchor="start">통합</text>
+<rect x="162" y="88" width="22" height="18" rx="4" fill="#bfe8d6" stroke="#13795b" stroke-width="2" />
+<text x="192" y="103" font-size="16" fill="#1f2328" font-weight="400" text-anchor="start">경량</text>
+<rect x="250" y="88" width="22" height="18" rx="4" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="2" />
+<text x="280" y="103" font-size="16" fill="#1f2328" font-weight="400" text-anchor="start">희소 어텐션(예정)</text>
+<rect x="436" y="88" width="22" height="18" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="2" />
+<text x="466" y="103" font-size="16" fill="#c62f2f" font-weight="700" text-anchor="start">그래프 전환(약 2.8초)</text>
+<rect x="40" y="130" width="52" height="26" rx="13" fill="#1f2328" stroke="none" stroke-width="2" />
+<text x="66" y="149" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">지금</text>
+<text x="40" y="186" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">1024급, 아무것도 끼우지 않음</text>
+<rect x="40.8" y="214" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="52.2" y="214" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="63.6" y="214" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="75" y="214" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="86.4" y="214" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="98" y="204" width="51.2" height="44" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="1.5" />
+<rect x="151" y="204" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="225.1" y="204" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="299.2" y="204" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<text x="40" y="270" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">작은 5스텝 → 전환 → 큰 3스텝</text>
+<text x="382.5" y="232" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">17.5초</text>
+<text x="40" y="314" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">1024급, LoRA나 참조 그림을 끼움</text>
+<rect x="40.8" y="342" width="16.45" height="24" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="58.85" y="342" width="16.45" height="24" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="76.9" y="342" width="16.45" height="24" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="94.95" y="342" width="16.45" height="24" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="113" y="342" width="16.45" height="24" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="131.25" y="332" width="49.3" height="44" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="1.5" />
+<rect x="182.35" y="332" width="86.18" height="44" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="270.13" y="332" width="86.18" height="44" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<rect x="357.91" y="332" width="86.18" height="44" rx="3" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" />
+<text x="40" y="398" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">같은 순서를 통합 그래프로</text>
+<text x="454.89" y="360" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">21.3초</text>
+<text x="40" y="442" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">512급</text>
+<rect x="40.8" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="52.2" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="63.6" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="75" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="86.4" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="97.8" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="109.2" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="120.6" y="470" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<text x="40" y="526" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">작은 그래프만 쓰므로 전환 없음</text>
+<text x="141.2" y="488" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">4.8초</text>
+<path d="M40 554H720" fill="none" stroke="#d0d7de" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="40" y="574" width="150" height="26" rx="13" fill="#fff" stroke="#1f2328" stroke-width="1.5" />
+<text x="115" y="592" font-size="15" fill="#1f2328" font-weight="700" text-anchor="middle">앞으로 (계산값)</text>
+<text x="40" y="634" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">큰 3스텝을 희소 어텐션으로</text>
+<rect x="40.8" y="662" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="52.2" y="662" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="63.6" y="662" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="75" y="662" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="86.4" y="662" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="98" y="652" width="51.2" height="44" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="1.5" />
+<rect x="151" y="652" width="55.4" height="44" rx="3" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="1.5" />
+<rect x="208" y="652" width="55.4" height="44" rx="3" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="1.5" />
+<rect x="265" y="652" width="55.4" height="44" rx="3" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="1.5" />
+<text x="40" y="718" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">전환 횟수는 그대로라 그만큼 빨라짐</text>
+<text x="331.2" y="680" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">약 14.8초</text>
+<text x="40" y="762" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">마지막 2스텝만 희소 어텐션으로</text>
+<rect x="40.8" y="790" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="52.2" y="790" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="63.6" y="790" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="75" y="790" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="86.4" y="790" width="9.8" height="24" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="98" y="780" width="51.2" height="44" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="1.5" />
+<rect x="151" y="780" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="225.3" y="780" width="51.2" height="44" rx="4" fill="url(#h)" stroke="#c62f2f" stroke-width="1.5" />
+<rect x="278.3" y="780" width="55.4" height="44" rx="3" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="1.5" />
+<rect x="335.3" y="780" width="55.4" height="44" rx="3" fill="#e0cbf5" stroke="#7a3fb0" stroke-width="1.5" />
+<text x="40" y="846" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">전환이 한 번 늘어 오히려 느려짐</text>
+<text x="401.5" y="808" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">약 18.5초</text>
+<text x="40" y="890" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">처음부터 1024로 8스텝</text>
+<rect x="40.8" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="114.9" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="189" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="263.1" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="337.2" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="411.3" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="485.4" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<rect x="559.5" y="908" width="72.5" height="44" rx="3" fill="#bfe8d6" stroke="#13795b" stroke-width="1.5" />
+<text x="40" y="974" font-size="16" fill="#57606a" font-weight="400" text-anchor="start">전환은 없지만 큰 스텝이 8번</text>
+<text x="642.8" y="936" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">약 31.2초</text>
+<text x="40" y="1008" font-size="15" fill="#57606a" font-weight="400" text-anchor="start">Galaxy S23+의 스텝 시간만. 글 읽기, 모델 올리기, 마무리는 뺐습니다</text>
+</svg>

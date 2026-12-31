@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 740" width="760" height="740" role="img" aria-labelledby="t d" font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif">
+<title id="t">28레이어를 그래프 네 개로 나누는 이유</title>
+<desc id="d">28레이어가 이어진 그래프 하나는 약 3.7GB로, 프로세스 하나가 NPU에 올릴 수 있는 3.47GB를 넘습니다. 그래서 8비트로 줄이고 7레이어씩 그래프 네 개로 나눠 작업 프로세스 둘이 두 개씩 올립니다. 네 그래프를 차례로 지나면 1스텝입니다.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="#57606a"/></marker><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fde4e4"/><rect width="3" height="8" fill="#c62f2f" fill-opacity=".55"/></pattern></defs>
+<rect x="0.5" y="0.5" width="759" height="739" rx="12" fill="#fff" stroke="#d0d7de"/>
+<text x="40" y="44" font-size="22" fill="#1f2328" font-weight="700" text-anchor="start">원래 모델은 28레이어가 이어진 그래프 하나</text>
+<text x="40" y="72" font-size="17" fill="#57606a" font-weight="400" text-anchor="start">그래프 = 레이어를 순서대로 이어 NPU용으로 컴파일한 덩어리</text>
+<rect x="40" y="98" width="666" height="132" rx="10" fill="#f3f6fe" stroke="#2459c9" stroke-width="2" />
+<path d="M654.1 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M631.8 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M609.5 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M587.2 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M564.9 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M542.6 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520.3 112l40 22v78l-40 -22z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M498 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M475.7 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M453.4 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M431.1 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M408.8 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M386.5 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M364.2 112l40 22v78l-40 -22z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M341.9 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M319.6 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M297.3 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M275 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M252.7 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M230.4 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M208.1 112l40 22v78l-40 -22z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M185.8 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M163.5 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M141.2 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M118.9 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M96.6 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M74.3 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M52 112l40 22v78l-40 -22z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="664.6" y="99" width="40.4" height="130" rx="0" fill="url(#h)" stroke="none" stroke-width="2" />
+<path d="M664.6 84V237" fill="none" stroke="#c62f2f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<text x="40" y="260" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">통째로 올리면 약 3.7GB(계산값)</text>
+<text x="706" y="260" font-size="18" fill="#c62f2f" font-weight="700" text-anchor="end">NPU 한도 3.47GB를 넘음</text>
+<path d="M380.0 276v34" fill="none" stroke="#57606a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="398" y="300" font-size="18" fill="#1f2328" font-weight="700" text-anchor="start">8비트로 줄이고 7레이어씩 자름</text>
+<text x="40" y="348" font-size="22" fill="#1f2328" font-weight="700" text-anchor="start">그래프 네 개로 나눠 두 곳에 올림</text>
+<rect x="40" y="368" width="624.6" height="132" rx="10" fill="#fff" stroke="#c62f2f" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="48" y="376" width="135" height="116" rx="8" fill="#f3f6fe" stroke="#2459c9" stroke-width="2" />
+<path d="M138 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M125.5 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M113 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M100.5 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M88 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M75.5 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M63 384l30 14v46l-30 -14z" fill="#e3ebfd" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="115.5" y="464" font-size="17" fill="#1f2328" font-weight="700" text-anchor="middle">그래프 1</text>
+<text x="115.5" y="483" font-size="14" fill="#57606a" font-weight="400" text-anchor="middle">레이어 1~7</text>
+<rect x="191" y="376" width="135" height="116" rx="8" fill="#f3f6fe" stroke="#2459c9" stroke-width="2" />
+<path d="M281 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M268.5 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M256 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M243.5 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M231 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M218.5 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M206 384l30 14v46l-30 -14z" fill="#c3d4fa" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="258.5" y="464" font-size="17" fill="#1f2328" font-weight="700" text-anchor="middle">그래프 2</text>
+<text x="258.5" y="483" font-size="14" fill="#57606a" font-weight="400" text-anchor="middle">레이어 8~14</text>
+<text x="499.3" y="422" font-size="19" fill="#1f2328" font-weight="700" text-anchor="middle">작업 프로세스 1</text>
+<text x="499.3" y="450" font-size="18" fill="#13795b" font-weight="700" text-anchor="middle">약 1.5GB 사용</text>
+<text x="499.3" y="474" font-size="16" fill="#c62f2f" font-weight="400" text-anchor="middle">한도 3.47GB</text>
+<rect x="40" y="518" width="624.6" height="132" rx="10" fill="#fff" stroke="#c62f2f" stroke-width="2" stroke-dasharray="7 6"/>
+<rect x="48" y="526" width="135" height="116" rx="8" fill="#f3f6fe" stroke="#2459c9" stroke-width="2" />
+<path d="M138 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M125.5 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M113 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M100.5 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M88 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M75.5 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M63 534l30 14v46l-30 -14z" fill="#9dbaf5" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="115.5" y="614" font-size="17" fill="#1f2328" font-weight="700" text-anchor="middle">그래프 3</text>
+<text x="115.5" y="633" font-size="14" fill="#57606a" font-weight="400" text-anchor="middle">레이어 15~21</text>
+<rect x="191" y="526" width="135" height="116" rx="8" fill="#f3f6fe" stroke="#2459c9" stroke-width="2" />
+<path d="M281 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M268.5 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M256 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M243.5 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M231 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M218.5 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M206 534l30 14v46l-30 -14z" fill="#769df0" stroke="#2459c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="258.5" y="614" font-size="17" fill="#1f2328" font-weight="700" text-anchor="middle">그래프 4</text>
+<text x="258.5" y="633" font-size="14" fill="#57606a" font-weight="400" text-anchor="middle">레이어 22~28</text>
+<text x="499.3" y="572" font-size="19" fill="#1f2328" font-weight="700" text-anchor="middle">작업 프로세스 2</text>
+<text x="499.3" y="600" font-size="18" fill="#13795b" font-weight="700" text-anchor="middle">약 1.5GB 사용</text>
+<text x="499.3" y="624" font-size="16" fill="#c62f2f" font-weight="400" text-anchor="middle">한도 3.47GB</text>
+<rect x="40" y="668" width="680" height="48" rx="10" fill="#e3ebfd" stroke="none" stroke-width="2" />
+<text x="380" y="699" font-size="19" fill="#2459c9" font-weight="700" text-anchor="middle">그래프 1 → 2 → 3 → 4를 차례로 지나면 1스텝</text>
+</svg>
