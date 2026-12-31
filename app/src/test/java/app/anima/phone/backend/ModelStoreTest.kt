@@ -86,16 +86,16 @@ class ModelStoreTest {
     }
 
     // 여러 판: 0.2판의 파일은 맨 위에, 다른 판은 자기 폴더에 있다
-    private val many = listOf("enc.onnx" to 100, "u0_1024_qnn.bin" to 2000, "sp8_mods.bin" to 30, "refmods_char.bin" to 40, "sp8.txt" to 5, "turbo-v1.1/u0_1024_qnn.bin" to 2100, "turbo-v1.1/final_w.bin" to 60, "turbo-v1.2/u0_1024_qnn.bin" to 2200)
+    private val many = listOf("enc.onnx" to 100, "u0_1024_qnn.bin" to 2000, "sp8_mods.bin" to 30, "adaln.bin" to 7, "sp8_adaln.bin" to 3, "refmods_char.bin" to 40, "sp8.txt" to 5, "turbo-v1.1/u0_1024_qnn.bin" to 2100, "turbo-v1.1/final_w.bin" to 60, "turbo-v1.2/u0_1024_qnn.bin" to 2200)
         .associate { (path, size) -> path to ByteArray(size) { (it + size).toByte() } }
     private val manyStore get() = ModelStore(dir, many.map { (p, b) -> ModelStore.Entry(sha(b), b.size.toLong(), p) })
 
     @Test fun 판마다_필요한_것만_넣고_지운다() = runBlocking {
         assertEquals(listOf("turbo-v0.2", "turbo-v1.1", "turbo-v1.2"), manyStore.models)
-        assertEquals("같이 쓰는 105 + 자기 것", listOf(2175L, 2265L, 2305L), manyStore.models.map { manyStore.totalBytes(it) })
-        assertEquals(listOf(2070L, 2160L, 2200L), manyStore.models.map { manyStore.ownBytes(it) })
+        assertEquals("같이 쓰는 105 + 자기 것", listOf(2185L, 2265L, 2305L), manyStore.models.map { manyStore.totalBytes(it) })
+        assertEquals(listOf(2080L, 2160L, 2200L), manyStore.models.map { manyStore.ownBytes(it) })
         assertEquals(ImportEvent.Done, manyStore.import("turbo-v1.1") { sources(many) }.toList().last())
-        assertEquals("0.2판에는 자기 것만 남는다", 2070L, manyStore.missing("turbo-v0.2").sumOf { it.size })
+        assertEquals("0.2판에는 자기 것만 남는다", 2080L, manyStore.missing("turbo-v0.2").sumOf { it.size })
         assertEquals(emptyList<ModelStore.Entry>(), manyStore.missing("turbo-v1.1"))
         assertEquals(ImportEvent.Done, manyStore.import { sources(many) }.toList().last())
         manyStore.delete("turbo-v1.1")

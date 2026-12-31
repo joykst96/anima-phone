@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,7 +35,7 @@ class OldDraftTest {
                 val images = listOf("pc_boy", "pc_witch").map { name ->
                     File(app.filesDir, "refs/$name").also { File("src/debug/assets/fake/$name.png").copyTo(it, overwrite = true) }
                 }
-                val old = """{"prompt":"a","seedFixed":false,"seedText":"","loras":[],"refModeId":"char_duo",
+                val old = """{"prompt":"a","seedFixed":false,"seedText":"","loras":[{"file":"${fileUri(safetensors("old", 8))}","name":"old","rank":0,"supported":false,"reason":"ADALN","strength":1,"enabled":false}],"refModeId":"char_duo",
                     "references":[${images.joinToString { "\"${fileUri(it)}\"" }}]}"""
                 app.getSharedPreferences("draft", Context.MODE_PRIVATE).edit().putString("json", old).commit()
                 FakeBackend(app)
@@ -50,6 +51,7 @@ class OldDraftTest {
             assertTrue(System.nanoTime() < deadline)
         } while (compose.onAllNodes(hasContentDescription("고른 참조 그림 2")).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithTag("two").performScrollTo().assertIsOn()
+        compose.onNodeWithContentDescription("old 켜기").performScrollTo().assertIsEnabled() // 전에 adaln 때문에 거절된 LoRA를 다시 확인했다
         compose.onNodeWithText("LoRA 파일 추가").performScrollTo()
         advance(500); compose.waitForIdle()
         screenshot(compose.activity, shot)

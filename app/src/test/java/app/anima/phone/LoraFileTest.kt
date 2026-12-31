@@ -65,20 +65,47 @@ class LoraFileTest {
         assertNull(LoraFile.read(file(down, up)).problem)
         assertNotNull(LoraFile.read(file(down)).problem) // 짝이 없음
         assertNotNull(LoraFile.read(file(down, up, Triple("diffusion_model.blocks.39.mlp.layer1.lora_A.weight", listOf(8, 2048), null))).problem) // 40블록 모델용
-        assertNotNull(LoraFile.read(file(down, up, Triple("diffusion_model.blocks.0.adaln_modulation_mlp.1.lora_A.weight", listOf(8, 2048), null))).problem)
+        assertNotNull(LoraFile.read(file(down, up, Triple("diffusion_model.blocks.0.adaln_modulation_mlp.1.lora_A.weight", listOf(8, 2048), null))).problem) // 짝이 없음
+        assertEquals(LoraProblem.OTHER_LAYERS, LoraFile.read(file(down, up, Triple("diffusion_model.blocks.0.adaln_modulation_mlp.3.lora_A.weight", listOf(8, 2048), null))).problem)
         assertNotNull(LoraFile.read(file(Triple("layers.0.attn.lora_A.weight", listOf(8, 2048), null))).problem)
         assertThrows(IOException::class.java) { LoraFile.read(File.createTempFile("other", ".png").apply { writeBytes(ByteArray(100) { 0x55 }) }) }
     }
 
+    @Test fun `adaln 층은 두 이름 규칙 모두 읽고 랭크 상한에는 넣지 않는다`() {
+        val peft = LoraFile.read(
+            file(
+                Triple("diffusion_model.blocks.0.mlp.layer1.lora_A.weight", listOf(8, 2048), null),
+                Triple("diffusion_model.blocks.0.mlp.layer1.lora_B.weight", listOf(8192, 8), null),
+                Triple("diffusion_model.blocks.0.adaln_modulation_self_attn.1.lora_A.weight", listOf(100, 2048), null),
+                Triple("diffusion_model.blocks.0.adaln_modulation_self_attn.1.lora_B.weight", listOf(256, 100), null),
+            ),
+        )
+        assertNull(peft.problem)
+        assertEquals("adaln은 그래프의 자리를 쓰지 않는다", 8, peft.rank)
+        assertEquals(listOf("0 8", "0 10"), peft.table.trim().lines().map { it.split(" ").take(2).joinToString(" ") })
+        val kohya = LoraFile.read(
+            file(
+                Triple("lora_unet_blocks_3_adaln_modulation_mlp_2.lora_down.weight", listOf(16, 256), null),
+                Triple("lora_unet_blocks_3_adaln_modulation_mlp_2.lora_up.weight", listOf(6144, 16), null),
+            ),
+        )
+        assertNull(kohya.problem)
+        assertEquals(16, kohya.rank)
+        assertEquals("3 15", kohya.table.take(4))
+    }
+
     /** PC에 시험용 LoRA가 있을 때만: 파이썬(uni/preptest.py)이 만든 표와 같은지 본다. */
     @Test fun `진짜 파일의 표가 PC에서 만든 표와 같다`() {
+        fun rows(t: String) = t.trim().lines().map { it.split(" ") }.map { it.dropLast(1) + it.last().toFloat().toString() }
         for (name in listOf("blue", "qing")) {
             val dir = File("../work/app/prep")
             assumeTrue(File(dir, "$name.safetensors").exists())
-            fun rows(t: String) = t.trim().lines().map { it.split(" ") }.map { it.dropLast(1) + it.last().toFloat().toString() }
             assertEquals(rows(File(dir, "$name.tab").readText()), rows(LoraFile.read(File(dir, "$name.safetensors")).table))
         }
-        val adaln = File("F:/ComfyUI/models/loras/anima/suoming_anima_v2.safetensors")
-        if (adaln.exists()) assertEquals(LoraProblem.ADALN, LoraFile.read(adaln).problem)
+        for ((name, path) in listOf("suoming" to "suoming_anima_v2", "lily" to "lily/lily_e24")) { // adaln이 든 것(uni/adalntest.py)
+            val table = File("../work/adaln/test/$name.tab")
+            val file = File("F:/ComfyUI/models/loras/anima/$path.safetensors")
+            if (table.exists() && file.exists()) assertEquals(rows(table.readText()), rows(LoraFile.read(file).table))
+        }
     }
 }
