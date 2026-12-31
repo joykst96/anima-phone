@@ -114,6 +114,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         refreshCapabilities()
         viewModelScope.launch { dropOldReferences() }
+        viewModelScope.launch { recheckLoras() }
         viewModelScope.launch {
             controller.state.collect {
                 if (it !is GenState.Running) _adding.value = false // 적던 것은 그대로 생성 화면에 남는다
@@ -292,6 +293,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val item = LoraItem(file, info.name, info.rank, info.supported, info.reason?.name)
             edit { it.copy(loras = it.loras + item) }
             if (info.supported) setLoraEnabled(file, true)
+        }
+    }
+
+    /** 0.3까지는 adaln 층이 든 LoRA를 거절했다. 그렇게 적힌 것이 목록에 남아 있으면 다시 확인한다 */
+    private suspend fun recheckLoras() {
+        for (old in _draft.value.loras.filter { !it.supported && it.reason.orEmpty().contains("adaln", ignoreCase = true) }) {
+            val info = try {
+                app.backend.inspectLora(old.file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AnimaUi", "LoRA 확인 실패", e)
+                continue
+            }
+            edit { d -> d.copy(loras = d.loras.map { if (it.file == old.file) it.copy(rank = info.rank, supported = info.supported, reason = info.reason?.name) else it }) }
         }
     }
 

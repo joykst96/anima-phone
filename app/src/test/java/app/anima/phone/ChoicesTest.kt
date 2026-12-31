@@ -120,7 +120,7 @@ class ChoicesTest : AppTest() {
         assertFalse("첫 판의 파일 이름을 대지 않는다", shows("빠진 파일"))
         compose.onNodeWithTag("generate").assertIsNotEnabled()
         assertTrue(shows("터보 1.1 모델을 받거나 다른 모델을 고르세요"))
-        compose.onNodeWithTag("downloadChosen").performScrollTo().assertTextContains("모델 받기 (2.3GB)")
+        compose.onNodeWithTag("downloadChosen").performScrollTo().assertTextContains("모델 받기 (2.6GB)")
         settle(500)
         screenshot(activity, "54_model_section")
         tap("downloadChosen")
@@ -132,7 +132,7 @@ class ChoicesTest : AppTest() {
 
         model("터보 0.2")
         tap("deleteModel")
-        assertTrue(shows("터보 0.2 모델을 지울까요?") && shows("저장 공간 2.3GB가 비워집니다"))
+        assertTrue(shows("터보 0.2 모델을 지울까요?") && shows("저장 공간 2.6GB가 비워집니다"))
         tapText("그대로 두기")
         assertTrue(runBlocking { fake.capabilities().models.first().ready })
         tap("deleteModel")
@@ -169,7 +169,7 @@ class ChoicesTest : AppTest() {
         messageGone("모델 받기를 멈췄습니다")
         assertTrue(shows("이어 받기 (남은 1."))
         model("터보 1.2 (")
-        compose.onNodeWithTag("downloadChosen").assertTextContains("모델 받기 (2.3GB)")
+        compose.onNodeWithTag("downloadChosen").assertTextContains("모델 받기 (2.6GB)")
         assertFalse(shows("이어 받기") || showsTag("deleteModel"))
         tap("downloadChosen")
         settle(10_000)
@@ -187,7 +187,7 @@ class ChoicesTest : AppTest() {
         tapText("지우기")
         waitFor("지움") { app.importer.unfinished.value.keys == setOf("turbo-v1.2") }
         model("터보 1.1")
-        assertTrue(shows("모델 받기 (2.3GB)"))
+        assertTrue(shows("모델 받기 (2.6GB)"))
     }
 
     @Test fun `받는 동안 다른 판을 골라 두었으면 실패를 따로 알린다`() {

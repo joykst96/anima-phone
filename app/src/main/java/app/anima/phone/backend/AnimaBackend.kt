@@ -122,7 +122,6 @@ enum class LoraProblem(@param:StringRes private val text: Int) {
     RANK(R.string.lora_rank_high),
     NO_WEIGHTS(R.string.lora_no_weights),
     OTHER_LAYERS(R.string.lora_other_layers),
-    ADALN(R.string.lora_adaln),
     SHAPE(R.string.lora_wrong_shape),
     TYPE(R.string.lora_wrong_type),
     ;

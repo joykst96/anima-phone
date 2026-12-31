@@ -187,8 +187,8 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
     companion object {
         const val FIRST = "turbo-v0.2"
 
-        /** 맨 위 폴더의 파일 가운데 0.2판만 쓰는 것: 컴파일된 블록, 마지막 층, 변조값 */
-        private val OWN = Regex("""[npu]\d_\d+.*|final_w\.bin|\w+mods(_\w+)?\.bin""")
+        /** 맨 위 폴더의 파일 가운데 0.2판만 쓰는 것: 컴파일된 블록, 마지막 층, 변조값, adaLN 가중치 */
+        private val OWN = Regex("""[npu]\d_\d+.*|final_w\.bin|\w+mods(_\w+)?\.bin|(\w+_)?adaln\.bin""")
         private const val PART = ".part"
         private const val SPARE = 500_000_000L
         private const val STEP = 32L shl 20 // 이만큼 복사할 때마다 알린다

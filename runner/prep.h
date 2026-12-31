@@ -15,11 +15,11 @@ static Img lanczos(const Img& s, int W, int H_) {
 // 비율을 지키며 토큰(16×16칸)이 R개 이하인 가장 큰 크기로 맞춘다
 static Img fit(const Img& s, int R) { int A = 0, B = 0; double e0 = 0; for (int a = 8; a < 129; a++) for (int b = 8; b < 129; b++) { double e = std::fabs(std::log((double)b / a * s.h / s.w)); if (a * b > R || e >= .06) continue; if (a * b > A * B || (a * b == A * B && e <= e0)) A = a, B = b, e0 = e; } if (!A) throw Fail{"BAD_IMAGE", "참조 그림이 너무 길쭉합니다. 세로와 가로의 차이가 더 작은 그림을 쓰세요."}; return lanczos(s, B * 16, A * 16); }
 static Img readImg(S p) { size_t z; const char* f = mapf(p, &z); int wh[2]; memcpy(wh, f, 8); Img i{wh[0], wh[1], {}}; if (z != 8 + (size_t)wh[0] * wh[1] * 3) throw Fail{"BAD_IMAGE", "참조 그림을 읽지 못했습니다."}; i.p.assign(f + 8, f + z); munmap((void*)f, z); return i; }
-// 사용자 LoRA. 표는 앱이 safetensors 머리말에서 만든다: 줄마다 <블록> <모듈 0~9> <A 자료형> <A 위치> <B 자료형> <B 위치> <랭크> <alpha>
+// 사용자 LoRA. 표는 앱이 safetensors 머리말에서 만든다: 줄마다 <블록> <모듈 0~15> <A 자료형> <A 위치> <B 자료형> <B 위치> <랭크> <alpha>
 struct Lt { S ta, tb; size_t oa, ob; int r; float al; };
-struct Lora { const char* f = nullptr; size_t n = 0; float s; std::unique_ptr<Lt> t[28][10]; };
+struct Lora { const char* f = nullptr; size_t n = 0; float s; std::unique_ptr<Lt> t[28][16]; };
 static size_t tsz(const S& t) { return t == "F32" ? 4 : t == "F16" || t == "BF16" ? 2 : throw Fail{"LORA_UNSUPPORTED", "LoRA의 자료형(" + t + ")을 읽을 수 없습니다."}; }
-static void readLora(Lora& l, S file, S tab, float str) { l.f = mapf(file, &l.n); l.s = str; std::ifstream i(tab); int b, m; Lt t; while (i >> b >> m >> t.ta >> t.oa >> t.tb >> t.ob >> t.r >> t.al) { if (b < 0 || b > 27 || m < 0 || m > 9 || t.oa + tsz(t.ta) * t.r * IN[m] > l.n || t.ob + tsz(t.tb) * t.r * OU[m] > l.n) throw Fail{"LORA_UNSUPPORTED", "LoRA 파일의 크기가 이 모델과 맞지 않습니다."}; l.t[b][m] = std::make_unique<Lt>(t); } }
+static void readLora(Lora& l, S file, S tab, float str) { l.f = mapf(file, &l.n); l.s = str; std::ifstream i(tab); int b, m; Lt t; while (i >> b >> m >> t.ta >> t.oa >> t.tb >> t.ob >> t.r >> t.al) { if (b < 0 || b > 27 || m < 0 || m > 15 || t.oa + tsz(t.ta) * t.r * IN[m] > l.n || t.ob + tsz(t.tb) * t.r * OU[m] > l.n) throw Fail{"LORA_UNSUPPORTED", "LoRA 파일의 크기가 이 모델과 맞지 않습니다."}; l.t[b][m] = std::make_unique<Lt>(t); } }
 static float get(const char* p, const S& t, size_t i) { if (t == "F32") { float v; memcpy(&v, p + i * 4, 4); return v; } uint16_t u; memcpy(&u, p + i * 2, 2); if (t == "F16") { H h; memcpy(&h, &u, 2); return h; } uint32_t x = (uint32_t)u << 16; float v; memcpy(&v, &x, 4); return v; }
 // 미리 만든 묶음(base)의 빈 랭크에 사용자 LoRA를 이어 붙여 새 묶음 <out>.ab · <out>.g를 쓴다. 가장 큰 크기/한도를 돌려준다(1을 넘으면 그만큼 잘린다)
 static float addLora(S d, S base, std::vector<Lora>& us, S out) {
@@ -31,3 +31,16 @@ static float addLora(S d, S base, std::vector<Lora>& us, S out) {
         for (int z = 0; z < 2; z++) { double v = 1. / ((double)al * be) / lq[z * 280 + q]; mx = std::max(mx, (float)(v / 65535)); (z ? g1 : g0)[r] = (uint16_t)std::clamp(std::nearbyint(v), 0., 65535.); } } }
     bool ok = pwrite(fd, a.data(), a.size(), L.oa[b][i]) == (ssize_t)a.size() && pwrite(fd, w.data(), w.size(), L.ob[b][i]) == (ssize_t)w.size(); std::lock_guard<std::mutex> k(mu); top = std::max(top, mx); if (!ok) err = "LoRA 자료를 저장하지 못했습니다."; });
   close(fd); unset(L); if (err.size()) { unlink((out + ".ab.new").c_str()); throw Fail{"LORA_UNSUPPORTED", err}; } wr(out + ".g.new", g.data(), g.size() * 2); rename((out + ".ab.new").c_str(), (out + ".ab").c_str()); rename((out + ".g.new").c_str(), (out + ".g").c_str()); return top; }
+// adaLN을 고치는 사용자 LoRA: 스텝별 변조표(<계획>_mods.bin)에 LoRA 몫을 더해 out에 담는다. 그런 LoRA가 없으면 out은 비어 있고, 표를 그대로 쓴다
+// adaLN = W2(W1 x) + 공통값이고 x는 스텝만으로 정해진다. 폰에는 W1 x(=h)와 W2만 있으면 된다(uni/adaln.py): 더할 값 = W2 dh + dW2 (h + dh), dh = dW1 x
+// m = 판 폴더. adaln.bin = W2 bf16 [28][3][6144][256], <계획>_adaln.bin = 스텝마다 f32 x[2048] + h[28][3][256]
+static void addMods(S m, S plan, const std::vector<Lora>& us, V& out) {
+  const int Q = 256, O = 3 * D, X = D + 84 * Q; bool any = false, one = false; for (auto& u : us) for (auto& b : u.t) for (int i = 10; i < 16; i++) if (b[i] && u.s != 0) any = true, one |= i % 2 == 0; if (!any) return;
+  size_t zt, zm, zw = 0; const float *T = (const float*)mapf(m + plan + "_adaln.bin", &zt), *M = (const float*)mapf(m + plan + "_mods.bin", &zm); const int NS = zm / 4 / (84 * O); if (zm != (size_t)NS * 84 * O * 4 || zt != (size_t)NS * X * 4) die("size " + plan + "_adaln"); const char* W = one ? mapf(m + "adaln.bin", &zw) : nullptr; if (one && zw != (size_t)84 * O * Q * 2) die("size adaln.bin"); out.assign(M, M + zm / 4);
+  par(84, [&](int u) { const int b = u / 3, j = u % 3; V dh((size_t)NS * Q, 0.f), dy((size_t)NS * O, 0.f), c; // 행렬(행 R, 열 C) × 벡터를 스텝마다 더한다
+    auto mul = [&](auto at, int R, int C, const float* x, size_t sx, float* y, size_t sy, float k) { V r(C); for (int i = 0; i < R; i++) { for (int e = 0; e < C; e++) r[e] = at((size_t)i * C + e); for (int q = 0; q < NS; q++) { const float* v = x + q * sx; float z = 0; for (int e = 0; e < C; e++) z += r[e] * v[e]; y[q * sy + i] += z * k; } } };
+    auto lora = [&](const Lora& l, int i, const float* x, size_t sx, float* y, size_t sy) { const Lt* t = l.t[b][i].get(); if (!t || l.s == 0) return; const char *pa = l.f + t->oa, *pb = l.f + t->ob; c.assign((size_t)NS * t->r, 0.f); mul([&](size_t e) { return get(pa, t->ta, e); }, t->r, IN[i], x, sx, c.data(), t->r, 1); mul([&](size_t e) { return get(pb, t->tb, e); }, OU[i], t->r, c.data(), t->r, y, sy, l.s * t->al / t->r); };
+    bool w1 = false; for (auto& l : us) w1 |= l.t[b][10 + 2 * j] && l.s != 0, lora(l, 10 + 2 * j, T, X, dh.data(), Q); static const S bf = "BF16"; if (w1) { const char* p = W + (size_t)u * O * Q * 2; mul([&](size_t e) { return get(p, bf, e); }, O, Q, dh.data(), Q, dy.data(), O, 1); }
+    for (int q = 0; q < NS; q++) for (int e = 0; e < Q; e++) dh[(size_t)q * Q + e] += T[(size_t)q * X + D + u * Q + e]; for (auto& l : us) lora(l, 11 + 2 * j, dh.data(), Q, dy.data(), O);
+    for (int q = 0; q < NS; q++) for (int e = 0; e < O; e++) out[((size_t)q * 84 + u) * O + e] += dy[(size_t)q * O + e] * (e < 2 * D ? 1 : .125f); }); // 표의 gate는 8로 나눠져 있다
+  munmap((void*)T, zt); munmap((void*)M, zm); if (W) munmap((void*)W, zw); }

@@ -251,7 +251,7 @@ class AppFlowTest : AppTest() {
     @Test fun `모델 파일이 없으면 무엇이 없는지 보이고 막는다`() {
         choose(FakeScenario.MODEL_MISSING)
         waitFor("안내") { shows("p0_512.onnx, p0_1024.onnx 외 ") }
-        assertTrue("필요한 용량", shows("4.4GB") || shows("4.5GB"))
+        assertTrue("필요한 용량", shows("4.7GB"))
         screenshot(activity, "07_model_missing")
         compose.onNodeWithTag("prompt").performScrollTo().performTextInput("a")
         settle()

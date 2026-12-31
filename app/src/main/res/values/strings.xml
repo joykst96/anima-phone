@@ -183,7 +183,6 @@
     <string name="lora_rank_high">Its rank is over the limit of %1$d.</string>
     <string name="lora_no_weights">It has no LoRA weights for this model (Anima 2B).</string>
     <string name="lora_other_layers">Its layers differ from this model (Anima 2B), or it isn\'t a standard LoRA.</string>
-    <string name="lora_adaln">LoRAs trained on adaln layers can\'t be used yet.</string>
     <string name="lora_wrong_shape">The LoRA weights don\'t fit this model.</string>
     <string name="lora_wrong_type">This LoRA\'s data type can\'t be read.</string>
     <string name="lora_open_failed">Couldn\'t open the LoRA file: %1$s</string>

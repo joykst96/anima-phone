@@ -180,7 +180,6 @@
     <string name="lora_rank_high">랭크가 상한 %1$d보다 큽니다.</string>
     <string name="lora_no_weights">이 모델(Anima 2B)에 맞는 LoRA 가중치가 없습니다.</string>
     <string name="lora_other_layers">이 모델(Anima 2B)과 층 구조가 다르거나, 일반 LoRA가 아닌 형식입니다.</string>
-    <string name="lora_adaln">adaln 층까지 학습한 LoRA는 아직 쓸 수 없습니다.</string>
     <string name="lora_wrong_shape">LoRA 가중치의 크기가 이 모델과 맞지 않습니다.</string>
     <string name="lora_wrong_type">이 LoRA의 자료형은 읽을 수 없습니다.</string>
     <string name="lora_open_failed">LoRA 파일을 열지 못했습니다: %1$s</string>

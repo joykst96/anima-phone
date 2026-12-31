@@ -86,7 +86,7 @@ class ModelStoreTest {
     }
 
     // 여러 판: 0.2판의 파일은 맨 위에, 다른 판은 자기 폴더에 있다
-    private val many = listOf("enc.onnx" to 100, "u0_1024_qnn.bin" to 1993, "n0_1024.onnx" to 7, "headn.onnx" to 11, "sp8_mods.bin" to 30, "refmods_char.bin" to 40, "sp8.txt" to 5, "turbo-v1.1/u0_1024_qnn.bin" to 2100, "turbo-v1.1/final_w.bin" to 60, "turbo-v1.2/u0_1024_qnn.bin" to 2200)
+    private val many = listOf("enc.onnx" to 100, "u0_1024_qnn.bin" to 1983, "n0_1024.onnx" to 7, "headn.onnx" to 11, "sp8_mods.bin" to 30, "adaln.bin" to 7, "sp8_adaln.bin" to 3, "refmods_char.bin" to 40, "sp8.txt" to 5, "turbo-v1.1/u0_1024_qnn.bin" to 2100, "turbo-v1.1/final_w.bin" to 60, "turbo-v1.2/u0_1024_qnn.bin" to 2200)
         .associate { (path, size) -> path to ByteArray(size) { (it + size).toByte() } }
     private val manyStore get() = ModelStore(dir, many.map { (p, b) -> ModelStore.Entry(sha(b), b.size.toLong(), p) })
 
