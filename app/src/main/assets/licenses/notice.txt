@@ -13,7 +13,7 @@ Built on NVIDIA Cosmos
 Anima is a Derivative Model of NVIDIA Cosmos-Predict2-2B-Text2Image and is subject to the NVIDIA Open Model License Agreement insofar as it applies to Derivative Models.
 
 What was modified
-- Anima base v1.0 with the official Turbo LoRA v0.2 merged in (top folder), and the official checkpoints Anima Turbo v1.1, v1.2 and v1.2b (folders turbo-v1.1, turbo-v1.2, turbo-v1.2b): weights quantized to int8; rewritten and compiled for the Qualcomm Hexagon v73 NPU; inputs added for reference images and user LoRAs.
+- Anima base v1.0 with the official Turbo LoRA v0.2 merged in (top folder), and the official checkpoints Anima Turbo v1.1, v1.2 and v1.2b (folders turbo-v1.1, turbo-v1.2, turbo-v1.2b): weights quantized to int8; rewritten and compiled for the Qualcomm Hexagon v73 NPU; inputs added for reference images and user LoRAs; a second graph without those inputs added; the second-layer adaLN modulation weights extracted and stored as bfloat16 (adaln.bin).
 - Anima Pixel Decoder by sorryhyun (a derivative of Anima, CircleStone Non-Commercial License): converted to ONNX, and to fp16 for the NPU.
 - SnapRef v3 adapter by ArcAnima (a derivative of Anima, CircleStone Non-Commercial License): extracted, its mode branches merged and reduced in rank, quantized to int8. Reference code follows SnapRef (Apache 2.0), modified.
 - Qwen3-0.6B-Base text encoder (Apache 2.0, Copyright 2024 Alibaba Cloud): converted to ONNX, quantized to int8.
