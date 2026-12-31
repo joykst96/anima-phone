@@ -13,12 +13,12 @@ CircleStone Labs가 만들거나 승인한 것이 아닌 비공식 앱입니다.
 ## 설치
 
 1. [Releases](../../releases)에서 APK를 받아 설치합니다.
-2. 앱에서 모델을 받습니다. 처음 받는 판은 약 4.3GB, 그다음 판부터는 약 2.1GB입니다. 파일은 [Hugging Face](https://huggingface.co/joykst96/anima-2b-snapdragon-8gen2)에 있습니다.
+2. 앱에서 모델을 받습니다. 처음 받는 판은 약 4.5GB, 그다음 판부터는 약 2.3GB입니다. 파일은 [Hugging Face](https://huggingface.co/joykst96/anima-2b-snapdragon-8gen2)에 있습니다.
 
 ## 기능
 
 - **모델**: Anima Turbo 0.2, 1.1, 1.2, 1.2b. 8스텝.
-- **크기**: 1024급(약 30초)과 512급(약 16초), 비율 1:1 · 2:3 · 3:2 · 9:16 · 16:9. 시간은 Galaxy S23+에서 잰 값입니다.
+- **크기**: 1024급(약 26초)과 512급(약 13초), 비율 1:1 · 2:3 · 3:2 · 9:16 · 16:9. 시간은 Galaxy S23+에서 잰 값이고, LoRA나 참조 그림을 쓰거나 글이 255토큰을 넘으면 더 걸립니다.
 - **부정 프롬프트**: NegPiP 방식.
 - **참조 그림**: SnapRef. 캐릭터, 스타일, 캐릭터+스타일, 두 캐릭터. 3장까지.
 - **LoRA**: Anima 2B용 safetensors 파일을 그대로 넣습니다. adaln 층까지 고치는 LoRA는 아직 못 씁니다.

@@ -43,7 +43,7 @@ class ImportTest : AppTest() {
         compose.onNodeWithTag("generate").assertIsNotEnabled()
         assertTrue(shows("모델을 다 넣으면 생성할 수 있습니다"))
         settle(20_000)
-        assertTrue(shows("GB / 4.2GB") || shows("GB / 4.3GB"))
+        assertTrue(shows("GB / 4.4GB") || shows("GB / 4.5GB"))
         screenshot(activity, "21_importing")
 
         tapText("취소")

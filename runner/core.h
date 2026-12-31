@@ -46,7 +46,9 @@ const int MAXREF = 3; // 참조 그림 수. 토큰은 합쳐서 NR까지
 struct Slot { int n, gw, gh, at; bool all; char set[256]; }; // all = 블록 0~20에서 읽는다(그림체). 거짓이면 14~20(캐릭터)
 // sub = 판 폴더(모델 폴더 아래, 끝에 /. 비었으면 모델 폴더 그대로). gh·gw = 그래프(0 = 512², 1 = 1024²)마다 그리는 그림의 토큰 격자. 둘 다 0이면 정사각 32·64, 1만 0이면 1024² 그래프를 쓰지 않는다
 // one = 해상도 그래프를 하나만 올려 두고 바꿔 쓴다(NPU 메모리 3.6GB → 2.7~3.0GB). 거짓이면 둘 다 올린다(전 방식). hold = 다음에 쓸 해상도(0 = 512², 1 = 1024²)
-struct Shm { sem_t go[2], done; int op, res, slot, fail; bool one; int hold; volatile int busy[2]; double t[2]; Slot sl[MAXREF]; int nsl; bool all; char gen[256], sub[112]; int gh[2], gw[2]; float freq[67], rb[4][NR], ctx[512 * 1024], ctxv[512 * 1024], rc[4096 * 64], rs[4096 * 64], M[28 * 9 * D]; H h[3][4096 * D]; };
+// pre = 올릴 그래프: 'p'는 LoRA·참조를 받는 것, 'n'은 그 자리가 없고 글이 LITE-1토큰까지인 가벼운 것. cb = 'n'의 글 마스크
+const int LITE = 256;
+struct Shm { char pre; float cb[LITE]; sem_t go[2], done; int op, res, slot, fail; bool one; int hold; volatile int busy[2]; double t[2]; Slot sl[MAXREF]; int nsl; bool all; char gen[256], sub[112]; int gh[2], gw[2]; float freq[67], rb[4][NR], ctx[512 * 1024], ctxv[512 * 1024], rc[4096 * 64], rs[4096 * 64], M[28 * 9 * D]; H h[3][4096 * D]; };
 enum { LOAD, REF, KV, GEN, QUIT, SET };
 struct Lset { const char *ab, *g; size_t sab, sg, oa[28][10], ob[28][10], og[2][28][10]; };
 static Lset lset(S d, S n) { Lset l; size_t sa, sg; if (n[0] == '/') d = ""; l.ab = mapf(d + n + ".ab", &sa); l.g = mapf(d + n + ".g", &sg); l.sab = sa; l.sg = sg; size_t o = 0; for (int b = 0; b < 28; b++) for (int i = 0; i < 10; i++) { l.oa[b][i] = o; o += (size_t)IN[i] * RKS[i]; l.ob[b][i] = o; o += (size_t)OU[i] * RKS[i]; } if (o != sa) die("size " + n); o = 0; for (int z = 0; z < 2; z++) for (int b = 0; b < 28; b++) for (int i = 0; i < 10; i++) { l.og[z][b][i] = o; o += RKS[i] * 2; } if (o != sg) die("size g " + n); return l; }
@@ -57,7 +59,7 @@ static void rope(const Shm& s, float* rc, float* rs, int N, int gw, float t0, fl
 static void worker(int id, Shm* s, S d) { bool swap = false; try {
   Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "w"); std::unique_ptr<Ort::Session> ss[2]; auto mi = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault); const int b0 = id ? 14 : 0, b1 = id ? 21 : 14, n = b1 - b0; Lset gen{}, ref{}; std::vector<std::vector<H>> K(MAXREF * n), W(MAXREF * n);
   int8_t *rk[2], *rv = (int8_t*)zmap((size_t)n * D * NR); const char* zero = zmap((size_t)8192 * 128); V rks[2], rvs(n * D, 0.f); H* dump = (H*)zmap((size_t)NR * D * 4); for (int z = 0; z < 2; z++) if (z == 0 || id) { rk[z] = (int8_t*)zmap((size_t)n * D * NR); rks[z].assign(n * D, 0.f); }
-  auto load = [&](int z) { const bool cm = !getenv("NOMAP"); if (s->one) ss[1 - z].reset(); const S f = d + s->sub + "p" + std::to_string(id) + (z ? "_1024.onnx" : "_512.onnx"); size_t hk = cm ? ctxmap::on() : 0; qnnhook::only = s->one; qnnhook::use(f); auto t = clk::now();
+  auto load = [&](int z) { const bool cm = !getenv("NOMAP"); if (s->one) ss[1 - z].reset(); const S f = d + s->sub + (s->pre ? s->pre : 'p') + std::to_string(id) + (z ? "_1024.onnx" : "_512.onnx"); size_t hk = cm ? ctxmap::on() : 0; qnnhook::only = s->one; qnnhook::use(f); auto t = clk::now();
 #ifdef QTIME
     qnnhook::tOpen = qnnhook::nowms();
 #endif
@@ -69,7 +71,7 @@ static void worker(int id, Shm* s, S d) { bool swap = false; try {
   auto run = [&](int z, const Lset& L, H* in, H* out, int slot) { std::vector<S> ni, no; std::vector<Ort::Value> iv, ov; Ort::AllocatorWithDefaultOptions al; if (!ss[z]) load(z); auto& se = *ss[z]; const int64_t N = z ? 4096 : 1024;
     auto mk = [&](void* p, std::vector<int64_t> sh, ONNXTensorElementDataType ty, int sz) { size_t c = 1; for (auto v : sh) c *= v; return Ort::Value::CreateTensor(mi, p, c * sz, sh.data(), sh.size(), ty); }; const auto F = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, F16 = ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT16, I8 = ONNX_TENSOR_ELEMENT_DATA_TYPE_INT8, U16 = ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT16;
     for (size_t q = 0; q < se.GetInputCount(); q++) { S t = se.GetInputNameAllocated(q, al).get(); ni.push_back(t); int b = -1, i = -1; char c = t[0];
-      if (c == 'h') iv.push_back(mk(in, {1, N, D}, F16, 2)); else if (t == "ctx" || t == "ctx_v") iv.push_back(mk(t == "ctx" ? s->ctx : s->ctxv, {1, 512, 1024}, F, 4)); else if (t == "rc" || t == "rs") iv.push_back(mk(t == "rc" ? s->rc : s->rs, {1, N, 64}, F, 4)); else if (c == 'M') { b = atoi(&t[1]); iv.push_back(mk(s->M + (size_t)b * 9 * D, {1, 9, D}, F, 4)); }
+      if (c == 'h') iv.push_back(mk(in, {1, N, D}, F16, 2)); else if (t == "ctx" || t == "ctx_v") iv.push_back(mk(t == "ctx" ? s->ctx : s->ctxv, {1, s->pre == 'n' ? LITE : 512, 1024}, F, 4)); else if (t == "cb") iv.push_back(mk(s->cb, {1, 1, LITE}, F, 4)); else if (t == "rc" || t == "rs") iv.push_back(mk(t == "rc" ? s->rc : s->rs, {1, N, 64}, F, 4)); else if (c == 'M') { b = atoi(&t[1]); iv.push_back(mk(s->M + (size_t)b * 9 * D, {1, 9, D}, F, 4)); }
       else if (c == 'r' && t[1] == 'b') iv.push_back(mk(s->rb[atoi(&t[2])], {1, 1, NR}, F, 4));
       else if (t.compare(0, 3, "rks") == 0) iv.push_back(mk(&rks[z][(size_t)(atoi(&t[3]) - b0) * D], {1, D, 1}, F, 4)); else if (t.compare(0, 3, "rvs") == 0) iv.push_back(mk(&rvs[(size_t)(atoi(&t[3]) - b0) * D], {1, 1, D}, F, 4)); else if (c == 'r' && t[1] == 'k') iv.push_back(mk(&rk[z][(size_t)(atoi(&t[2]) - b0) * D * NR], {1, D, NR}, I8, 1)); else if (c == 'r') iv.push_back(mk(&rv[(size_t)(atoi(&t[2]) - b0) * D * NR], {1, NR, D}, I8, 1));
       else if (sscanf(&t[1], "%d_%d", &b, &i) == 2) { const uint16_t* g = (const uint16_t*)(L.g + L.og[z][b][i]); const bool off = !getenv("NOZMAP") && std::all_of(g, g + RKS[i], [](uint16_t v) { return !v; }); // 크기 g가 0이면 A·B는 결과에 영향이 없다
