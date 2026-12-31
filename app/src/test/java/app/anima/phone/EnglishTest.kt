@@ -30,12 +30,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.anima.phone.backend.FakeScenario
 import app.anima.phone.backend.Names
+import app.anima.phone.data.UpdateCheck
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.GenerationService
 import app.anima.phone.gen.ImportState
 import app.anima.phone.ui.MainViewModel
 import java.util.Locale
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -54,12 +56,13 @@ private val HANGUL = Regex("[ㄱ-ㅣ가-힣]")
 /** 영어로 쓸 때 한글이 남거나 글이 잘리지 않는지. 좁은 폰(360dp)에서 본다. */
 @Config(qualifiers = "en-w360dp-h780dp-xhdpi")
 class EnglishTest : AppTest() {
-    private val server = FakeWakaaka(mutableMapOf(FakeWakaaka.HAIR to listOf("red hair")), linkedMapOf("Hair color" to FakeWakaaka.HAIR)).also { TestApplication.wakaaka = it.url }
+    private val server = FakeWakaaka(mutableMapOf(FakeWakaaka.HAIR to listOf("red hair")), linkedMapOf("Hair color" to FakeWakaaka.HAIR)).also { TestApplication.wakaaka = it.url; TestApplication.releases = it.url }
     private val seen = mutableSetOf<String>()
 
     @After fun close() {
         server.close()
         TestApplication.wakaaka = TestApplication.NOWHERE
+        TestApplication.releases = TestApplication.NOWHERE
     }
 
     /** 화면에 있는 글과 읽어 주는 이름을 모두 모아 본다. 시험용 표시(가짜 백엔드)만 한국어다. */
@@ -181,6 +184,12 @@ class EnglishTest : AppTest() {
         tap("openSettings")
         waitFor("설정") { shows("Enter an ID to use") }
         check("30_settings")
+        for ((answer, text) in listOf("{}" to "Couldn't check.", """{"tag_name":"v0.0"}""" to "You have the latest", """{"tag_name":"v99.0"}""" to "Version 99.0 is out")) {
+            server.instead[UpdateCheck.PATH] = 200 to answer
+            tap("checkUpdate")
+            waitFor(text) { shows(text) }
+            check("30_settings_version")
+        }
         while (shadowOf(activity).nextStartedActivity != null) Unit
         tap("language")
         shadowOf(activity).nextStartedActivity.let {
@@ -258,6 +267,15 @@ class EnglishTest : AppTest() {
         scrollTo("models")
         tapText("Turbo 1.1 (missing)")
         check("49_other")
+        tap("pickModels")
+        answerPicker(Intent.ACTION_OPEN_DOCUMENT_TREE, Uri.parse("content://com.android.externalstorage.documents/tree/primary%3AAnima"))
+        waitFor("하나는 끝남") { runBlocking { fake.capabilities().models[1].keptBytes } > 0 }
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("남은 파일") { shows("Delete leftovers (") }
+        scrollTo("deleteModel")
+        check("49_leftover")
+        tap("deleteModel")
+        check("49_leftover_ask")
     }
 
     @Test @Config(fontScale = 1.3f) fun `글자를 키워도 고르는 칸이 잘리지 않는다`() {

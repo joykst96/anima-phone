@@ -39,8 +39,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anima.phone.R
 import app.anima.phone.counted
+import app.anima.phone.data.UpdateCheck
 import app.anima.phone.msg
 import app.anima.phone.sentences
 import app.anima.phone.text
@@ -59,17 +61,11 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 RowValue(stringResource(R.string.language_name))
                 TextAction(stringResource(R.string.language_change), { vm.languageIntent()?.let { openLanguage(context, it) } }, Modifier.testTag("language"))
             }
+            Version(vm)
             SettingTitle(stringResource(R.string.wildcards), Modifier.padding(top = 12.dp))
             Note(stringResource(R.string.wildcards_note))
             WakaakaUser(vm)
-            TextAction(stringResource(R.string.wakaaka_open), {
-                val intent = vm.linkIntent(Wildcards.SITE)
-                if (intent != null) try {
-                    context.startActivity(intent)
-                } catch (_: ActivityNotFoundException) {
-                    vm.linkFailed(Wildcards.SITE)
-                }
-            })
+            TextAction(stringResource(R.string.wakaaka_open), { openLink(context, vm, Wildcards.SITE) })
             RowDivider()
             SettingTitle(stringResource(R.string.usage), Modifier.padding(top = 14.dp, bottom = 4.dp))
             Usage("{smile|frown}", stringResource(R.string.usage_choice))
@@ -89,6 +85,39 @@ private fun openLanguage(context: Context, intent: Intent) = try {
 } catch (_: ActivityNotFoundException) {
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.data))
 }
+
+private fun openLink(context: Context, vm: MainViewModel, url: String) {
+    val intent = vm.linkIntent(url) ?: return
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        vm.linkFailed(url)
+    }
+}
+
+/** 새 버전은 누를 때만 확인한다. 받아서 설치하는 일은 브라우저에 맡긴다. */
+@Composable
+private fun Version(vm: MainViewModel) {
+    val context = LocalContext.current
+    val state by vm.update.collectAsStateWithLifecycle()
+    SettingRow(stringResource(R.string.version_title), below = {
+        when (val now = state) {
+            null, UpdateCheck.State.Checking -> {}
+            UpdateCheck.State.Latest -> VersionNote(stringResource(R.string.version_latest))
+            UpdateCheck.State.Failed -> VersionNote(stringResource(R.string.version_failed), bad = true)
+            is UpdateCheck.State.Newer -> {
+                VersionNote(stringResource(R.string.version_newer, now.version))
+                TextAction(stringResource(R.string.version_open), { openLink(context, vm, UpdateCheck.PAGE) }, Modifier.testTag("openRelease"))
+            }
+        }
+    }) {
+        RowValue(vm.version, Modifier.testTag("version"))
+        TextAction(stringResource(if (state == UpdateCheck.State.Checking) R.string.version_checking else R.string.version_check), vm::checkUpdate, Modifier.testTag("checkUpdate"))
+    }
+}
+
+@Composable
+private fun VersionNote(text: String, bad: Boolean = false) = Note(text, Modifier.testTag("versionStatus").padding(bottom = 10.dp), bad)
 
 @Composable
 private fun WakaakaUser(vm: MainViewModel) {

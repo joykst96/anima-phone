@@ -55,11 +55,20 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
         return files(model).filterNot { it in known && File(dir, it.path).length() == it.size }
     }
 
-    /** 이 판만 쓰는 파일을 지운다. 받다 만 조각도 지운다 */
+    /** 이 판만 쓰는 파일이 지금 차지하는 크기. 앱을 갱신해 못 쓰게 된 옛 파일과 받다 만 조각도 센다 */
+    fun keptBytes(model: String) = kept(model).sumOf { it.length() }
+
+    /** 이 판만 쓰는 파일을 지운다. 옛 파일과 받다 만 조각도 지운다 */
     fun delete(model: String) {
-        val own = manifest.filter { it.model == model }
-        writeVerified(readVerified().filter { it.path !in own.map(Entry::path) })
-        own.forEach { File(dir, it.path).delete(); part(it).delete() }
+        val files = kept(model)
+        val own = manifest.filter { it.model == model }.map { it.path }
+        writeVerified(readVerified().filter { it.path !in own })
+        files.forEach { it.delete() }
+    }
+
+    private fun kept(model: String): List<File> {
+        val own = manifest.filter { it.model == model }.mapTo(HashSet()) { it.path }
+        return dir.walk().filter { it.isFile && it.relativeTo(dir).invariantSeparatorsPath.replace(PART_NAME, "") in own }.toList()
     }
 
     private fun part(entry: Entry) = File(dir, "${entry.path}.${entry.sha256.take(8)}$PART")
@@ -190,6 +199,8 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
         /** 맨 위 폴더의 파일 가운데 0.2판만 쓰는 것: 컴파일된 블록, 마지막 층, 변조값, adaLN 가중치 */
         private val OWN = Regex("""[npu]\d_\d+.*|final_w\.bin|\w+mods(_\w+)?\.bin|(\w+_)?adaln\.bin""")
         private const val PART = ".part"
+        /** 받다 만 조각에 붙는 이름. 해시는 옛 목록의 것일 수도 있다 */
+        private val PART_NAME = Regex("""(\.[0-9a-f]{8})?\.part$""")
         private const val SPARE = 500_000_000L
         private const val STEP = 32L shl 20 // 이만큼 복사할 때마다 알린다
         private const val TELL = 250_000_000L // 받을 때는 이 시간(ns)마다 알린다

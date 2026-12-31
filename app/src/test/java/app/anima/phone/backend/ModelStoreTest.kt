@@ -104,4 +104,20 @@ class ModelStoreTest {
         manyStore.delete("turbo-v0.2")
         assertEquals(listOf("enc.onnx", "headn.onnx", "sp8.txt", "verified.tsv"), dir.walk().filter { it.isFile }.map { it.name }.sorted().toList())
     }
+
+    @Test fun 앱을_갱신해_못_쓰게_된_옛_파일도_세고_지운다() = runBlocking {
+        for (model in manyStore.models) assertEquals(ImportEvent.Done, manyStore.import(model) { sources(many) }.toList().last())
+        assertEquals(manyStore.models.map { manyStore.ownBytes(it) }, manyStore.models.map { manyStore.keptBytes(it) })
+        File(dir, "turbo-v1.1/u0_1024_qnn.bin.0123abcd.part").writeBytes(ByteArray(9)) // 옛 목록으로 받다 만 조각
+        val next = many.mapValues { (path, bytes) -> if ("u0_" in path) ByteArray(bytes.size + 50) else bytes }
+        val updated = ModelStore(dir, next.map { (p, b) -> ModelStore.Entry(sha(b), b.size.toLong(), p) })
+        assertEquals(listOf("turbo-v1.1/u0_1024_qnn.bin"), updated.missing("turbo-v1.1").map { it.path })
+        assertEquals("옛 크기에 조각까지", listOf(2070L, 2169L, 2200L), updated.models.map { updated.keptBytes(it) })
+        updated.delete("turbo-v1.1")
+        assertEquals("다른 판의 것은 남는다", listOf(2070L, 0L, 2200L), updated.models.map { updated.keptBytes(it) })
+        assertEquals(emptyList<File>(), File(dir, "turbo-v1.1").listFiles().orEmpty().toList())
+        assertEquals("같이 쓰는 파일은 그대로", listOf("u0_1024_qnn.bin"), updated.missing().map { it.path })
+    }
+
+    @Test fun 처음에는_남은_것이_없다() = assertEquals(listOf(0L, 0L, 0L), manyStore.models.map { manyStore.keptBytes(it) })
 }

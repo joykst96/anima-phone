@@ -147,6 +147,8 @@
     <string name="delete_partial">Delete partial download</string>
     <string name="delete_partial_ask">Delete the partial download of %1$s?</string>
     <string name="delete_partial_text">What was downloaded will be deleted.</string>
+    <string name="delete_leftover">Delete leftovers (%1$s)</string>
+    <string name="delete_leftover_ask">Delete the leftover files of %1$s?</string>
     <string name="delete_model_again">To use it again, you\'ll have to download it from the start. Your images and the files shared with other models are kept.</string>
 
     <!-- 참조 그림 -->
@@ -349,6 +351,13 @@
     <string name="usage_seed">A fixed seed gives the same combination. Prompts are expanded only on your phone. Wakaaka receives only the user ID and wildcard IDs.</string>
     <string name="language_title">Language</string>
     <string name="language_change">Change</string>
+    <string name="version_title">Version</string>
+    <string name="version_check">Check now</string>
+    <string name="version_checking">Checking</string>
+    <string name="version_latest">You have the latest version.</string>
+    <string name="version_newer">Version %1$s is out. Install it over this app without uninstalling to keep your models and images.</string>
+    <string name="version_open">Open download page</string>
+    <string name="version_failed">Couldn\'t check. Check your internet connection and try again in a moment.</string>
 
     <!-- 라이선스 -->
     <string name="credits_models">Models</string>

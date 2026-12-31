@@ -83,7 +83,7 @@ adb install -r build/outputs/apk/release/anima-phone-release.apk
   - `backend/` 엔진 실행, 모델 받기와 검사
   - `ui/` 화면
   - `gen/` 생성과 받기의 흐름, 대기열, 포그라운드 서비스. NPU가 한 번에 한 장만 그려서 여러 장은 `GenerationController`가 차례로 넘깁니다
-  - `data/` 저장, 태그 검색, 라이선스 자료
+  - `data/` 저장, 태그 검색, 라이선스 자료, 버전 확인
   - `wildcard/` 와카아카 와일드카드의 문법, 전개, 받기. 규칙은 와카아카의 명세를 따르며, 고치면 `WildcardConformanceTest`를 돌립니다(`app/src/test/resources/wildcard/SOURCE.md`)
 - `runner/` 그림 한 장을 만드는 엔진(C++ 실행 파일). 앱이 그림마다 새로 띄우고 표준 입출력으로 이야기합니다. 형식은 `engine.cpp` 첫머리에 있습니다.
 - `legal/` 앱에 넣는 라이선스 고지와 그것을 만드는 스크립트
@@ -98,6 +98,16 @@ adb install -r build/outputs/apk/release/anima-phone-release.apk
 - 앱은 `assets/model_source.txt`의 주소에서 받고, `assets/models.tsv`의 크기와 SHA-256으로 검사합니다.
 - 주소에 커밋이 적혀 있어, 모델 저장소를 고쳐도 이미 나간 앱은 자기에게 맞는 파일을 받습니다. 모델을 바꾸면 두 파일을 함께 고쳐야 합니다.
 - 받은 파일은 앱의 `files/models`에 있습니다. 앱을 지우면 함께 지워집니다.
+
+## 버전 확인과 릴리즈
+
+설정의 "지금 확인"은 GitHub에서 최신 릴리즈의 태그를 읽어 앱의 `versionName`과 견줍니다(`data/UpdateCheck.kt`). 누를 때만 접속합니다.
+
+- **포크해서 배포한다면** `UpdateCheck.kt`의 `PATH`(확인하는 주소)와 `PAGE`(여는 페이지)를 둘 다 자기 저장소로 바꾸세요. 그대로 두면 이 저장소의 앱을 새 버전으로 안내하는데, 서명한 키가 달라 덮어 설치되지도 않습니다.
+- GitHub 릴리즈로 배포하지 않는다면 `SettingsScreen.kt`의 `Version(vm)`을 빼세요. 공개된 릴리즈가 없으면 늘 "확인하지 못했습니다"가 나옵니다.
+- 새 버전을 낼 때는 `app/build.gradle.kts`의 `versionCode`와 `versionName`을 올리고, 태그를 `versionName`과 같은 번호로 짓습니다(`0.4`면 `v0.4`). 번호가 다르면 최신 앱에서도 새 버전이 있다고 나올 수 있습니다.
+- 태그와 `versionName`에는 숫자와 점만 씁니다(태그 앞의 `v`는 됩니다). `v0.4-beta` 같은 태그는 읽지 못하고, `versionName`에 글자를 붙이면 잘못 견줍니다.
+- 초안과 시험판(pre-release)은 알리지 않습니다.
 
 ## 화면의 글과 언어
 
