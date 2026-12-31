@@ -28,6 +28,7 @@ import app.anima.phone.data.ImageExporter
 import app.anima.phone.data.LoraItem
 import app.anima.phone.data.PromptSource
 import app.anima.phone.data.UsedLora
+import app.anima.phone.data.UpdateCheck
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenJob
 import app.anima.phone.gen.GenQueue
@@ -104,6 +105,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     var wakaakaUser by app.settings::wakaakaUser
     suspend fun wildcardList(fresh: Boolean) = app.wildcards.list(fresh)
+
+    val version get() = app.updates.current
+    private val _update = MutableStateFlow<UpdateCheck.State?>(null)
+    /** 이번에 앱을 켜고 확인한 결과. 아직 안 눌렀으면 null */
+    val update = _update.asStateFlow()
+    fun checkUpdate() {
+        if (_update.value == UpdateCheck.State.Checking) return
+        _update.value = UpdateCheck.State.Checking
+        viewModelScope.launch { _update.value = app.updates.check() }
+    }
 
     private val _scenario = MutableStateFlow(fake?.scenario ?: FakeScenario.NORMAL)
     val scenario = _scenario.asStateFlow()

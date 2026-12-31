@@ -11,6 +11,7 @@ import app.anima.phone.data.LicenseStore
 import app.anima.phone.data.ReferenceStore
 import app.anima.phone.data.SettingsStore
 import app.anima.phone.data.TagStore
+import app.anima.phone.data.UpdateCheck
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenerationController
 import app.anima.phone.gen.GenerationService
@@ -34,6 +35,7 @@ open class AnimaApplication : Application() {
     val tags by lazy { TagStore(assets) }
     val settings by lazy { SettingsStore(this) }
     val wildcards by lazy { Wildcards(scope, File(filesDir, "wildcards"), wildcardServer) { settings.wakaakaUser } }
+    val updates by lazy { UpdateCheck(updateServer, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()) }
     val controller by lazy { GenerationController(scope, backend, history, File(filesDir, "generating")) { GenerationService.start(this) } }
     val importer by lazy {
         ModelImporter(scope, backend, contentResolver, File(filesDir, "downloading"), { Connection.now(this) }) {
@@ -45,6 +47,7 @@ open class AnimaApplication : Application() {
     var inForeground = false
 
     protected open val wildcardServer get() = Wildcards.SITE
+    protected open val updateServer get() = UpdateCheck.SERVER
     protected open fun createBackend(): AnimaBackend = BackendProvider.create(this)
 
     override fun onCreate() {

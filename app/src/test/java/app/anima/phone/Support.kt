@@ -39,10 +39,12 @@ class TestApplication : AnimaApplication() {
     override fun createBackend(): AnimaBackend = nextBackend?.invoke(this) ?: FakeBackend(this)
 
     override val wildcardServer get() = wakaaka
+    override val updateServer get() = releases
 
     companion object {
         /** 시험이 띄운 서버. 안 띄웠으면 아무도 없는 주소라 실제 서버를 부르는 일이 없다 */
         var wakaaka = NOWHERE
+        var releases = NOWHERE
         const val NOWHERE = "http://127.0.0.1:1"
         var nextBackend: ((TestApplication) -> AnimaBackend)? = null
     }

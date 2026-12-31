@@ -118,6 +118,7 @@ SM8635에서는 실수 연산이 모두 거절됐습니다(오류 3110). 이 칩
 - `app/build.gradle.kts`의 `copyEngineLibs`: `libQnnHtpV73Stub.so`, `libQnnHtpV73Skel.so`를 그 세대 것으로 바꾸거나 더합니다. qnn-runtime 2.53에는 v68, v69, v73, v75, v79, v81, v85가 들어 있습니다. 바로 아래의 빠진 파일 검사도 함께 고칩니다.
 - `assets/models.tsv`(SHA-256, 크기, 경로를 탭으로 구분)와 `assets/model_source.txt`: 앱은 이 목록에 있는 파일만 받고, 폴더에서 넣을 때도 이 목록으로 검사합니다.
 - 새 체크포인트를 더하려면 `turbo-v1.2`처럼 폴더를 하나 만들어 칩·체크포인트에 묶인 파일만 넣고, `NpuBackend.kt`의 `LABELS`에 이름을 적습니다.
+- `data/UpdateCheck.kt`의 `PATH`와 `PAGE`: 설정의 "지금 확인"이 새 버전을 찾는 저장소입니다. 포크해서 배포한다면 **둘 다 자기 저장소로 바꾸세요.** 그대로 두면 이 저장소의 앱을 새 버전으로 안내합니다. 태그와 버전 이름을 짓는 규칙은 [MAINTENANCE.md](MAINTENANCE.md#버전-확인과-릴리즈)에 있습니다.
 - 칩마다 파일이 다르므로, 여러 칩을 한 앱에서 지원하려면 칩에 따라 목록을 고르는 코드가 새로 필요합니다.
 
 ## 메모리

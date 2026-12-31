@@ -124,9 +124,9 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     ) { Text(text, color = color) }
 }
 
-/** 설정 한 줄: 왼쪽 이름, 오른쪽 내용, 아래 얇은 선 */
+/** 설정 한 줄: 왼쪽 이름, 오른쪽 내용, 아래 얇은 선. [below]는 선 위에 붙는 설명 */
 @Composable
-fun SettingRow(title: String, content: @Composable RowScope.() -> Unit) {
+fun SettingRow(title: String, below: @Composable () -> Unit = {}, content: @Composable RowScope.() -> Unit) {
     Column {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 6.dp),
@@ -136,6 +136,7 @@ fun SettingRow(title: String, content: @Composable RowScope.() -> Unit) {
             SettingTitle(title, Modifier.widthIn(min = 72.dp))
             content()
         }
+        below()
         RowDivider()
     }
 }

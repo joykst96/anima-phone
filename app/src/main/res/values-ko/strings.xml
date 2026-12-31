@@ -334,6 +334,13 @@
     <string name="usage_seed">시드를 고정하면 같은 조합이 나옵니다. 프롬프트는 폰 안에서만 펼치고, 와카아카에는 유저 아이디와 와일드카드 ID만 보냅니다.</string>
     <string name="language_title">언어</string>
     <string name="language_change">바꾸기</string>
+    <string name="version_title">버전</string>
+    <string name="version_check">지금 확인</string>
+    <string name="version_checking">확인하는 중</string>
+    <string name="version_latest">최신 버전입니다.</string>
+    <string name="version_newer">새 버전이 나왔습니다: %1$s. 앱을 지우지 말고 덮어 설치하면 받아 둔 모델과 만든 그림이 남습니다.</string>
+    <string name="version_open">받는 곳 열기</string>
+    <string name="version_failed">확인하지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 누르세요.</string>
 
     <!-- 라이선스 -->
     <string name="credits_models">모델</string>
