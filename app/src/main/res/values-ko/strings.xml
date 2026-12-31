@@ -15,6 +15,8 @@
     <string name="keep">그대로 두기</string>
     <string name="back">뒤로</string>
     <string name="view_large">크게 보기</string>
+    <string name="image_previous">이전 그림</string>
+    <string name="image_next">다음 그림</string>
     <string name="prompt">프롬프트</string>
     <string name="negative_prompt">부정 프롬프트</string>
     <string name="size">크기</string>
@@ -70,6 +72,7 @@
     <string name="settings">설정</string>
     <string name="licenses">라이선스</string>
     <string name="empty_canvas">아래에 프롬프트를 쓰고 생성을 누르면\n여기에 그림이 나옵니다</string>
+    <string name="empty_canvas_wide">왼쪽에 프롬프트를 쓰고 생성을 누르면\n여기에 그림이 나옵니다</string>
     <string name="made_image">만든 그림: %1$s</string>
     <string name="preview_image">그리는 중인 그림</string>
     <string name="keep_screen_on">그리는 동안 화면을 켜 두세요. 화면을 끄거나 다른 앱으로 가면 중단될 수 있습니다.</string>

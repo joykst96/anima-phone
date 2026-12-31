@@ -20,14 +20,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -38,6 +44,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,18 +58,21 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -152,10 +162,90 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
     val adding by vm.adding.collectAsStateWithLifecycle()
     LaunchedEffect(preview, done) { if (!done) lastPreview = preview }
     val scroll = rememberScrollState()
+    val sideBySide by rememberUpdatedState(isWide())
 
     // 아래쪽 설정을 만지다 생성을 눌러도 진행 상황이 보이게 위로 올린다.
     LaunchedEffect(running != null, failed) {
-        if (generation !is GenState.Idle) scroll.animateScrollTo(0)
+        if (generation !is GenState.Idle && !sideBySide) scroll.animateScrollTo(0)
+    }
+
+    val wide = isWide()
+    // 넓은 창에서는 지난 그림 띠에서 고른 것을 크게 본다. 새로 그리기 시작하면 다시 최근 것을 따른다.
+    var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(running != null) { if (running != null) pickedId = null }
+    val shown = (if (wide) history.find { it.id == pickedId } else null) ?: latest
+
+    /** 그림 자리. 넓은 창에서는 남는 자리에 맞춘다. */
+    val canvas: @Composable () -> Unit = {
+        when {
+            running != null -> {
+                val size = running.job.request.size
+                CanvasFrame(size.width.toFloat() / size.height, fit = wide) { ProgressCanvas(running) }
+            }
+            importing != null -> {
+                val label = caps?.choices?.find { it.id == importing.modelId }?.takeIf { it.id.isNotEmpty() }?.label
+                CanvasFrame(1f, fit = wide) { ImportCanvas(importing, label, vm::cancelImport) }
+            }
+            problem != null -> {
+                // 아무 판도 없으면 아래 설정의 '모델' 대신 여기서 고른다.
+                val picker: (@Composable () -> Unit)? =
+                    if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({ ModelPicker(vm, caps, draft) }) else null
+                CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true, fit = wide) {
+                    ProblemCanvas(
+                        problem.title.text(), problem.advice.text(), problem.detail?.text(), problem.download, problem.onPickModels, problem.onRecheck,
+                        picker, problem.optional,
+                    )
+                }
+            }
+            models is ImportState.Done ->
+                CanvasFrame(1f, outlined = true, fit = wide) { ImportedCanvas((models as ImportState.Done).downloaded, vm::dismissImport) }
+            shown != null -> CanvasFrame(shown.width.toFloat() / shown.height, fit = wide) {
+                val fresh = done && shown == latest
+                ResultCanvas(vm.imageFile(shown), shown.info.prompt, lastPreview.takeIf { fresh }, { if (fresh) lastPreview = null }) { onOpen(shown) }
+            }
+            // 고른 비율을 따르면 비율을 누를 때마다 아래 설정이 밀린다.
+            else -> CanvasFrame(1f, outlined = true, fit = wide) { EmptyCanvas() }
+        }
+    }
+
+    /** 그림 바로 아래에 딸린 것 */
+    val caption: @Composable () -> Unit = {
+        when {
+            running != null -> {
+                Text(
+                    stringResource(R.string.keep_screen_on), Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                RowDivider()
+            }
+            importing != null -> {
+                Text(
+                    stringResource(if (importing.downloading) R.string.downloading_note else R.string.adding_note),
+                    Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                RowDivider()
+            }
+            problem != null || models is ImportState.Done -> Unit
+            shown != null -> {
+                ResultActions(vm, shown) {
+                    TextAction(stringResource(R.string.fix_seed), { vm.fixSeed(shown.info.seed) })
+                    RowValue(stringResource(R.string.time_seconds, shown.info.timings.values.sum() / 1000))
+                }
+                if (shown.info.promptCut) CutNotice(shown.info)
+            }
+        }
+    }
+    val form: @Composable () -> Unit = {
+        if (caps != null) Form(vm, caps, draft, typing, onSettings) {
+            // 그리는 동안에는 모델을 받거나 지울 수 없어 고르기만 한다
+            if (running != null && caps.choices.size > 1) {
+                SettingTitle(stringResource(R.string.model), Modifier.padding(top = 14.dp, bottom = 8.dp))
+                ModelPicker(vm, caps, draft)
+                Spacer(Modifier.height(12.dp))
+                RowDivider()
+            } else if (caps.modelReady && caps.choices.size > 1) ModelSection(vm, caps, draft, importing, resumable != null, offer)
+        }
     }
 
     Column(Modifier.imePadding()) {
@@ -172,79 +262,80 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                 }
             },
         )
-        Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp)) {
+        if (wide) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.weight(1f)) {
+                // 그리는 동안에도 설정을 그대로 두어, 고쳐서 바로 대기열에 더할 수 있다.
+                Column(Modifier.width(SIDE_WIDTH).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp)) {
+                        form()
+                        Spacer(Modifier.height(24.dp))
+                    }
+                    GenerateBar(vm, caps, draft, running, importing, failed, queue, adding = true, wide = true)
+                }
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.weight(1f).fillMaxHeight().testTag("stage").navigationBarsPadding().padding(16.dp)) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { canvas() }
+                    caption()
+                    if (running != null) Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                        QueueSection(vm, running, queue, addMore = false)
+                    }
+                    if (history.isNotEmpty()) {
+                        val showing = running == null && importing == null && problem == null && models !is ImportState.Done
+                        HistoryStrip(vm, history, shown.takeIf { showing }) { if (showing) pickedId = it.id else onOpen(it) }
+                    }
+                }
+            }
+            return@Column
+        }
+        Column(Modifier.weight(1f).verticalScroll(scroll).testTag("form").padding(horizontal = 16.dp).pageWidth()) {
             when {
-                running != null && typing -> CollapsedCanvas(null, queueTitle(progressLabel(running), queue).text())
-                running != null -> {
-                    val size = running.job.request.size
-                    CanvasFrame(size.width.toFloat() / size.height) { ProgressCanvas(running) }
-                    Text(
-                        stringResource(R.string.keep_screen_on), Modifier.padding(vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    RowDivider()
+                !typing -> {
+                    canvas()
+                    caption()
                 }
-                importing != null && typing -> CollapsedCanvas(null, sentences(importTitle(importing), importLabel(importing)).text())
-                importing != null -> {
-                    val label = caps?.choices?.find { it.id == importing.modelId }?.takeIf { it.id.isNotEmpty() }?.label
-                    CanvasFrame(1f) { ImportCanvas(importing, label, vm::cancelImport) }
-                    Text(
-                        stringResource(if (importing.downloading) R.string.downloading_note else R.string.adding_note),
-                        Modifier.padding(vertical = 12.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    RowDivider()
-                }
-                typing && problem != null -> CollapsedCanvas(
+                running != null -> CollapsedCanvas(null, queueTitle(progressLabel(running), queue).text())
+                importing != null -> CollapsedCanvas(null, sentences(importTitle(importing), importLabel(importing)).text())
+                problem != null -> CollapsedCanvas(
                     null, problem.title.text(), if (problem.optional) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
-                typing && latest != null -> CollapsedCanvas(vm.thumbFile(latest), stringResource(R.string.latest_result))
-                typing -> Unit
-                problem != null -> {
-                    // 아무 판도 없으면 아래 설정의 '모델' 대신 여기서 고른다.
-                    val picker: (@Composable () -> Unit)? =
-                        if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({ ModelPicker(vm, caps, draft) }) else null
-                    CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true) {
-                        ProblemCanvas(
-                            problem.title.text(), problem.advice.text(), problem.detail?.text(), problem.download, problem.onPickModels, problem.onRecheck,
-                            picker, problem.optional,
-                        )
-                    }
-                }
-                models is ImportState.Done ->
-                    CanvasFrame(1f, outlined = true) { ImportedCanvas((models as ImportState.Done).downloaded, vm::dismissImport) }
-                latest != null -> {
-                    CanvasFrame(latest.width.toFloat() / latest.height) {
-                        ResultCanvas(vm.imageFile(latest), latest.info.prompt, lastPreview.takeIf { done }, { lastPreview = null }) { onOpen(latest) }
-                    }
-                    ResultActions(vm, latest) {
-                        TextAction(stringResource(R.string.fix_seed), { vm.fixSeed(latest.info.seed) })
-                        RowValue(stringResource(R.string.time_seconds, latest.info.timings.values.sum() / 1000))
-                    }
-                    if (latest.info.promptCut) CutNotice(latest.info)
-                }
-                // 고른 비율을 따르면 비율을 누를 때마다 아래 설정이 밀린다.
-                else -> CanvasFrame(1f, outlined = true) { EmptyCanvas() }
+                latest != null -> CollapsedCanvas(vm.thumbFile(latest), stringResource(R.string.latest_result))
             }
-            when {
-                running != null && !(adding && caps != null) -> {
-                    QueueSection(vm, running, queue)
-                    RunningSummary(running.job)
-                }
-                caps != null -> Form(vm, caps, draft, typing) {
-                    // 그리는 동안에는 모델을 받거나 지울 수 없어 고르기만 한다
-                    if (running != null && caps.choices.size > 1) {
-                        SettingTitle(stringResource(R.string.model), Modifier.padding(top = 14.dp, bottom = 8.dp))
-                        ModelPicker(vm, caps, draft)
-                        Spacer(Modifier.height(12.dp))
-                        RowDivider()
-                    } else if (caps.modelReady && caps.choices.size > 1) ModelSection(vm, caps, draft, importing, resumable != null, offer)
-                }
-            }
+            if (running != null && !(adding && caps != null)) {
+                QueueSection(vm, running, queue)
+                RunningSummary(running.job)
+            } else form()
             Spacer(Modifier.height(24.dp))
         }
         if (typing && (running == null || adding) && vm.suggestions.open) TagList(vm.suggestions, onSettings)
         GenerateBar(vm, caps, draft, running, importing, failed, queue, adding)
+    }
+}
+
+/** 지난 그림을 한 줄로 늘어놓는다. [on]은 지금 크게 보이는 것. */
+@Composable
+private fun HistoryStrip(vm: MainViewModel, entries: List<HistoryEntry>, on: HistoryEntry?, onPick: (HistoryEntry) -> Unit) {
+    val state = rememberLazyListState()
+    val newest = entries.first().id
+    LaunchedEffect(newest) { state.scrollToItem(0) }
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 12.dp).testTag("strip").onWheel { event, delta ->
+            // 세로로 굴리는 휠로 옆으로 움직인다
+            if (delta.x == 0f) state.dispatchRawDelta(delta.y * 64.dp.toPx())
+            delta.x == 0f && !event.keyboardModifiers.isCtrlPressed
+        },
+        state, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(entries, key = { it.id }) { entry ->
+            val image by rememberImage(vm.thumbFile(entry), target = 192)
+            val shape = MaterialTheme.shapes.small
+            val colors = MaterialTheme.colorScheme
+            Box(
+                Modifier.size(80.dp).clip(shape).background(colors.surfaceContainerLowest)
+                    .then(if (entry == on) Modifier.border(3.dp, colors.primary, shape) else Modifier)
+                    .selectable(entry == on, onClick = { onPick(entry) }).testTag("stripItem"),
+            ) { image?.let { Image(it, entry.info.prompt, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+        }
     }
 }
 
@@ -350,7 +441,7 @@ fun CutNotice(info: ResultInfo) {
 
 /** 몇 번째를 그리는지와 기다리는 것들. 한 장만 만들 때는 더하는 단추만 있다. */
 @Composable
-private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: GenQueue) {
+private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: GenQueue, addMore: Boolean = true) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     if (queue.total > 1) {
         val jobs = queue.batches.flatMap { it.jobs }
@@ -369,6 +460,7 @@ private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: Ge
             IconButton({ vm.removeBatch(batch.id) }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.queue_remove), tint = muted) }
         }
     }
+    if (!addMore) return
     TextAction(stringResource(R.string.queue_add_more), { vm.setAdding(true) }, Modifier.testTag("addMore"))
     RowDivider()
 }
@@ -402,13 +494,18 @@ private fun WrittenText(title: String, text: String) {
 }
 
 @Composable
-private fun Form(vm: MainViewModel, caps: Capabilities, draft: Draft, typing: Boolean, modelSection: @Composable () -> Unit) {
+private fun Form(
+    vm: MainViewModel, caps: Capabilities, draft: Draft, typing: Boolean, onSettings: () -> Unit, modelSection: @Composable () -> Unit,
+) {
+    val wide = isWide()
+    // 화면 키보드가 없으면 생성 단추 위가 아니라 쓰는 칸 바로 아래에 후보를 띄운다
+    val tags: (@Composable () -> Unit)? = if (hasKeyboard() && (wide || !typing) || wide && typing) ({ TagList(vm.suggestions, onSettings, popup = true) }) else null
     SettingTitle(stringResource(R.string.prompt), Modifier.padding(top = 12.dp, bottom = 6.dp))
-    PromptField(draft.prompt, { vm.draft.value.prompt }, vm::setPrompt, vm.suggestions, "prompt", stringResource(R.string.prompt), typing)
+    PromptField(draft.prompt, { vm.draft.value.prompt }, vm::setPrompt, vm.suggestions, "prompt", stringResource(R.string.prompt), typing, lines = if (wide) 6 else 1, popup = tags)
     SettingTitle(stringResource(R.string.negative_prompt), Modifier.padding(top = 12.dp, bottom = 6.dp))
     PromptField(
         draft.negativePrompt, { vm.draft.value.negativePrompt }, vm::setNegativePrompt, vm.suggestions, "negative",
-        stringResource(R.string.negative_prompt), typing, hint = stringResource(R.string.negative_hint),
+        stringResource(R.string.negative_prompt), typing, hint = stringResource(R.string.negative_hint), lines = if (wide) 3 else 1, popup = tags,
     )
     Spacer(Modifier.height(10.dp))
 
@@ -760,13 +857,28 @@ private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
 @Composable
 private fun GenerateBar(
     vm: MainViewModel, caps: Capabilities?, draft: Draft, running: GenState.Running?, importing: ImportState.Running?, failed: Boolean,
-    queue: GenQueue, adding: Boolean,
+    queue: GenQueue, adding: Boolean, wide: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     // 권한 창이 앱을 가린 채로 그리면 시스템이 앱을 종료한다(실측). 그래서 대답을 받은 뒤에 시작한다.
     // 거절하거나 창을 닫아도 생성은 되고, 이미 정해졌으면 창 없이 곧바로 대답이 온다.
     val askThenGenerate = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.generate() }
     val filling by vm.filling.collectAsStateWithLifecycle()
+    val reason = when {
+        importing != null -> msg(if (importing.downloading) R.string.wait_download else R.string.wait_add)
+        caps == null -> msg(R.string.wait_caps)
+        else -> MainViewModel.blockedReason(draft, caps)
+    }
+    val start = { if (running != null) vm.generate() else askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    val mayStart = reason == null && (running == null || adding) && (filling == null || filling?.error != null)
+    OnKey {
+        val mine = it.isEnter && it.isCtrlPressed
+        if (mine && it.first && mayStart) {
+            vm.suggestions.close()
+            start()
+        }
+        mine
+    }
     BottomBar {
         if (filling?.error == null && filling != null) {
             BarNote(stringResource(R.string.wait_filling))
@@ -776,20 +888,15 @@ private fun GenerateBar(
             ) { Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurface) }
             return@BottomBar
         }
-        if (running != null && !adding) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (running != null && (wide || !adding)) {
+            Row(Modifier.padding(bottom = if (wide) 10.dp else 0.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (queue.waiting > 0) SideButton(stringResource(R.string.queue_skip), vm::skip, Modifier.weight(1f).testTag("skip"), enabled = !running.cancelling)
                 SideButton(
                     stringResource(if (queue.waiting > 0) R.string.cancel_all else if (running.cancelling) R.string.cancelling else R.string.cancel),
                     vm::cancel, Modifier.weight(1f).testTag("cancel"), enabled = !running.cancelling || queue.waiting > 0,
                 )
             }
-            return@BottomBar
-        }
-        val reason = when {
-            importing != null -> msg(if (importing.downloading) R.string.wait_download else R.string.wait_add)
-            caps == null -> msg(R.string.wait_caps)
-            else -> MainViewModel.blockedReason(draft, caps)
+            if (!wide) return@BottomBar
         }
         val error = filling?.error
         if (reason != null) BarNote(reason.text()) else if (error != null) BarNote(error.text(), MaterialTheme.colorScheme.error)
@@ -805,15 +912,15 @@ private fun GenerateBar(
             if (running != null) R.string.generate_queue_count else if (failed) R.string.generate_again_count else R.string.generate_count, draft.count,
         ) else msg(if (running != null) R.string.generate_queue else if (failed) R.string.generate_again else R.string.generate)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (running != null) SideButton(stringResource(R.string.close), { vm.setAdding(false) }, Modifier.testTag("closeAdding"))
+            if (running != null && !wide) SideButton(stringResource(R.string.close), { vm.setAdding(false) }, Modifier.testTag("closeAdding"))
             CountPicker(draft.count, vm::setCount)
             PrimaryButton(
                 (if (reason == null && seconds > 0 && running == null) msg(R.string.generate_time, text, roughTime(seconds * draft.count)) else text).text(),
                 {
                     focus.clearFocus()
-                    if (running != null) vm.generate() else askThenGenerate.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    start()
                 },
-                Modifier.weight(1f).testTag("generate"), enabled = reason == null,
+                Modifier.weight(1f).testTag("generate"), enabled = reason == null, keys = if (hasKeyboard()) "Ctrl+Enter" else null,
             )
         }
     }

@@ -1,16 +1,23 @@
 package app.anima.phone.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -40,11 +47,24 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -52,7 +72,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import app.anima.phone.Msg
 import app.anima.phone.R
 import app.anima.phone.data.Tag
@@ -91,6 +118,14 @@ class TagSuggestions(
 
     /** 화면에 보이는 분류. 이어 치는 동안 이 분류의 후보를 먼저 찾는다. */
     var shown: Tag.Kind? = null
+        set(kind) {
+            if (kind != field) active = 0
+            field = kind
+        }
+
+    /** 물리 키보드로 고를 줄. 보이는 목록에서 몇 번째인지 */
+    var active by mutableIntStateOf(0)
+        private set
     var names by mutableStateOf(emptyList<WildcardName>())
         private set
 
@@ -126,6 +161,7 @@ class TagSuggestions(
             word = slot.start
             pages = kinds
             tags = mapOf<Tag.Kind?, List<Tag>>(null to found) + first
+            active = 0
             // 넘겼을 때 바로 보이게 나머지 분류도 찾아 둔다
             for (kind in kinds) if (kind !in tags) tags += kind to store.search(query, kind)
         }
@@ -140,6 +176,7 @@ class TagSuggestions(
             delay(PAUSE_MILLIS)
             val list = wildcards.list()
             names = list.search(query)
+            active = 0
             notice = when (list.state) {
                 WildcardList.State.NO_USER -> msg(R.string.names_no_user)
                 WildcardList.State.BAD_USER, WildcardList.State.NOT_FOUND -> msg(R.string.names_not_found)
@@ -147,6 +184,20 @@ class TagSuggestions(
                 WildcardList.State.OK -> null
             }
         }
+    }
+
+    /** 위아래로 옮긴다. 끝에서 더 가면 반대쪽 끝이다. */
+    fun move(by: Int) {
+        val count = if (names.isNotEmpty()) names.size else tags[shown].orEmpty().size
+        if (count > 0) active = (active + by).mod(count)
+    }
+
+    /** 고를 줄이 없으면 false */
+    fun pickActive(): Boolean {
+        val name = names.getOrNull(active)
+        val tag = tags[shown]?.getOrNull(active)
+        if (name != null) pick(name) else pick(tag ?: return false)
+        return true
     }
 
     fun pick(name: WildcardName) {
@@ -190,12 +241,15 @@ class TagSuggestions(
  * 태그 후보가 나오는 여러 줄 칸. 커서와 한글 조합 상태는 여기에만 있고 밖에는 글만 알린다.
  * [text]는 한 박자 늦게 올 수 있어 바뀌었다는 신호로만 쓰고, 비교는 늘 최신인 [latest]와 한다.
  * [text]와 바로 비교하면, 늦게 온 글이 방금 친 글자를 지우고 한글 조합을 끊을 수 있다.
+ * [popup]은 후보가 있을 때 칸 바로 아래에 띄운다.
  */
 @Composable
 fun PromptField(
     text: String, latest: () -> String, onChange: (String) -> Unit, suggestions: TagSuggestions,
-    tag: String, name: String, typing: Boolean, hint: String? = null,
+    tag: String, name: String, typing: Boolean, hint: String? = null, lines: Int = 1, popup: (@Composable () -> Unit)? = null,
 ) {
+    val keyboard = hasKeyboard()
+    var width by remember { mutableIntStateOf(0) }
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(text) {
@@ -205,45 +259,78 @@ fun PromptField(
             if (focused) suggestions.close()
         }
     }
-    OutlinedTextField(
-        value,
-        { next ->
-            val typed = next.text != value.text
-            val moved = next.selection != value.selection
-            value = next
-            if (typed) onChange(next.text)
-            if (typed || moved) {
-                val at = next.selection.start.takeIf { next.selection.collapsed }
-                val ref = at?.let { RefSlot.at(next.text, it) }
-                val slot = if (ref == null) at?.let { TagSlot.at(next.text, it) } else null
-                fun put(result: Pair<String, Int>) {
-                    value = TextFieldValue(result.first, TextRange(result.second))
-                    onChange(result.first)
-                }
-                if (ref != null) suggestions.lookName(ref.query) { put(RefSlot.put(next.text, ref, it)) }
-                else suggestions.look(slot, typed) { put(TagSlot.put(next.text, slot!!, it)) }
+    Box { // 후보 목록은 이 상자의 아래에 붙는다
+        if (popup != null && focused && suggestions.open) {
+            // 초점을 가져가지 않아 이어서 칠 수 있다
+            Popup(remember { BelowField() }, suggestions::close, PopupProperties(focusable = false)) {
+                Surface(
+                    Modifier.width(with(LocalDensity.current) { width.toDp() }), MaterialTheme.shapes.small, shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) { popup() }
             }
-        },
-        Modifier.fillMaxWidth().onFocusChanged {
-            if (focused && !it.isFocused) suggestions.close()
-            focused = it.isFocused
-        }.testTag(tag).semantics { contentDescription = name },
-        placeholder = hint?.let { { Text(it) } },
-        minLines = if (typing && focused) 4 else 1, maxLines = 8,
-        shape = MaterialTheme.shapes.small,
-        colors = fieldColors(),
-    )
+        }
+        OutlinedTextField(
+            value,
+            { next ->
+                val typed = next.text != value.text
+                val moved = next.selection != value.selection
+                value = next
+                if (typed) onChange(next.text)
+                if (typed || moved) {
+                    val at = next.selection.start.takeIf { next.selection.collapsed }
+                    val ref = at?.let { RefSlot.at(next.text, it) }
+                    val slot = if (ref == null) at?.let { TagSlot.at(next.text, it) } else null
+                    fun put(result: Pair<String, Int>) {
+                        value = TextFieldValue(result.first, TextRange(result.second))
+                        onChange(result.first)
+                    }
+                    if (ref != null) suggestions.lookName(ref.query) { put(RefSlot.put(next.text, ref, it)) }
+                    else suggestions.look(slot, typed) { put(TagSlot.put(next.text, slot!!, it)) }
+                }
+            },
+            Modifier.fillMaxWidth().onSizeChanged { width = it.width }.onPreviewKeyEvent { keyboard && suggestions.open && suggestions.onKey(it) }.onFocusChanged {
+                if (focused && !it.isFocused) suggestions.close()
+                focused = it.isFocused
+            }.testTag(tag).semantics { contentDescription = name },
+            placeholder = hint?.let { { Text(it) } },
+            minLines = if (lines > 1) lines else if (typing && focused) 4 else 1, maxLines = 8,
+            shape = MaterialTheme.shapes.small,
+            colors = fieldColors(),
+        )
+    }
+}
+
+/** 후보가 있을 때의 물리 키보드. 웹 아니마와 같다: 위아래로 옮기고 Enter나 Tab으로 고른다. 한글을 조합하는 중의 키는 키보드 앱이 먼저 받는다. */
+private fun TagSuggestions.onKey(event: KeyEvent): Boolean {
+    val plain = !event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed && !event.isMetaPressed
+    if (!plain || event.type != KeyEventType.KeyDown) return false
+    when (event.key) {
+        Key.DirectionDown -> move(1)
+        Key.DirectionUp -> move(-1)
+        Key.Enter, Key.NumPadEnter, Key.Tab -> return pickActive()
+        else -> return false
+    }
+    return true
+}
+
+/** 칸 바로 아래. 자리가 모자라면 위로 간다. */
+private class BelowField : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val fits = anchorBounds.bottom + popupContentSize.height <= windowSize.height
+        val top = anchorBounds.top - popupContentSize.height
+        return IntOffset(anchorBounds.left, if (fits || top < 0) anchorBounds.bottom else top)
+    }
 }
 
 /** 생성 단추 바로 위, 키보드와 쓰는 칸 사이에 놓인다. 마지막 줄을 반만 보여 더 있다는 것을 알린다. 태그는 옆으로 밀어 분류별로 본다. */
 @Composable
-fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
+fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit, popup: Boolean = false) {
     val names = suggestions.names
     // 화면이 낮거나 글자가 크면 쓰던 줄이 가려지지 않게 한 줄 줄인다
-    val rows = if (LocalConfiguration.current.run { screenHeightDp / fontScale } < 700) 2.5f else 3.5f
+    val rows = (if (LocalConfiguration.current.run { screenHeightDp / fontScale } < 700) 2.5f else 3.5f) + if (popup) 2 else 0
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.testTag("tags")) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (!popup) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             suggestions.notice?.let {
                 Text(
                     it.text(), Modifier.fillMaxWidth().clickable { suggestions.close(); onSettings() }.heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 14.dp)
@@ -253,8 +340,9 @@ fun TagList(suggestions: TagSuggestions, onSettings: () -> Unit) {
             }
             if (suggestions.tags.isNotEmpty()) key(suggestions.word) { TagPages(suggestions, rows) }
             if (names.isNotEmpty()) key(names) { // 새 후보는 맨 위부터
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows)) {
-                    items(names) { SuggestionRow(it.name, "", stringResource(R.string.tag_wildcard)) { suggestions.pick(it) } }
+                val active = suggestions.activeRow()
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = ROW * rows), rememberListAt(active)) {
+                    itemsIndexed(names) { i, it -> SuggestionRow(it.name, "", stringResource(R.string.tag_wildcard), i == active) { suggestions.pick(it) } }
                 }
             }
         }
@@ -282,10 +370,11 @@ private fun TagPages(suggestions: TagSuggestions, rows: Float) {
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
         )
         key(tags) { // 새 후보는 맨 위부터
-            LazyColumn(Modifier.fillMaxWidth().testTag("tags:${kind ?: "ALL"}")) {
-                items(tags) {
+            val active = if (page == pager.currentPage) suggestions.activeRow() else null
+            LazyColumn(Modifier.fillMaxWidth().testTag("tags:${kind ?: "ALL"}"), rememberListAt(active)) {
+                itemsIndexed(tags) { i, it ->
                     val detail = if (aliases) it.keywords.joinToString(", ") else ""
-                    SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}") { suggestions.pick(it) }
+                    SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}", i == active) { suggestions.pick(it) }
                 }
             }
         }
@@ -307,11 +396,33 @@ private fun KindTab(kind: Tag.Kind?, on: Boolean, onSelect: () -> Unit) {
     )
 }
 
+/** 손으로 누를 때는 고른 줄을 표시하지 않는다. */
 @Composable
-private fun SuggestionRow(name: String, detail: String, side: String, onClick: () -> Unit) {
+private fun TagSuggestions.activeRow(): Int? = if (hasKeyboard()) active else null
+
+/** [active]번째 줄이 늘 다 보이는 목록 */
+@Composable
+private fun rememberListAt(active: Int?): LazyListState {
+    val state = rememberLazyListState()
+    LaunchedEffect(active) {
+        val info = state.layoutInfo
+        val row = info.visibleItemsInfo.find { it.index == active }
+        when {
+            active == null || info.totalItemsCount == 0 -> Unit
+            row == null -> state.scrollToItem(active)
+            row.offset < 0 -> state.scrollBy(row.offset.toFloat())
+            row.offset + row.size > info.viewportEndOffset -> state.scrollBy((row.offset + row.size - info.viewportEndOffset).toFloat())
+        }
+    }
+    return state
+}
+
+@Composable
+private fun SuggestionRow(name: String, detail: String, side: String, on: Boolean, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 6.dp).testTag("tag"),
+        Modifier.fillMaxWidth().then(if (on) Modifier.background(MaterialTheme.colorScheme.primaryContainer).semantics { selected = true } else Modifier)
+            .clickable(onClick = onClick).heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 6.dp).testTag("tag"),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Text(

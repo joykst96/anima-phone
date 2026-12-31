@@ -67,16 +67,20 @@ import app.anima.phone.text
 import java.io.File
 import kotlinx.coroutines.delay
 
-/** 그림이 놓이는 자리. 비었을 때·만드는 중·오류·결과가 모두 같은 자리에서 바뀐다. [ratio]가 null이면 내용만큼 길어진다. */
+/** 그림이 놓이는 자리. 비었을 때·만드는 중·오류·결과가 모두 같은 자리에서 바뀐다. [ratio]가 null이면 내용만큼 길어진다. [fit]이면 주어진 자리에 폭과 높이를 모두 맞춘다. */
 @Composable
-fun CanvasFrame(ratio: Float?, modifier: Modifier = Modifier, outlined: Boolean = false, content: @Composable () -> Unit) {
+fun CanvasFrame(ratio: Float?, modifier: Modifier = Modifier, outlined: Boolean = false, fit: Boolean = false, content: @Composable () -> Unit) {
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
     // 세로로 긴 그림도 스크롤하지 않고 다 보이게, 높이가 넘치면 폭을 줄인다.
     val width = if (ratio != null) Modifier.widthIn(max = maxPictureHeight() * ratio) else Modifier
+    val place = when {
+        !fit -> modifier.fillMaxWidth().wrapContentWidth().then(width).fillMaxWidth().then(if (ratio != null) Modifier.aspectRatio(ratio) else Modifier)
+        ratio != null -> modifier.aspectRatio(ratio)
+        else -> modifier.widthIn(max = 560.dp).verticalScroll(rememberScrollState())
+    }
     Box(
-        modifier.fillMaxWidth().wrapContentWidth().then(width).fillMaxWidth()
-            .then(if (ratio != null) Modifier.aspectRatio(ratio) else Modifier).clip(shape).background(colors.surfaceContainerLowest)
+        place.clip(shape).background(colors.surfaceContainerLowest)
             // 어두운 화면에서는 빈 칸이 바탕과 거의 같은 색이라 옅은 테두리로 구분한다.
             .then(if (outlined) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier),
         contentAlignment = Alignment.Center,
@@ -90,7 +94,7 @@ fun maxPictureHeight(): Dp = (LocalConfiguration.current.screenHeightDp * 0.62f)
 @Composable
 fun EmptyCanvas() {
     Text(
-        stringResource(R.string.empty_canvas),
+        stringResource(if (isWide()) R.string.empty_canvas_wide else R.string.empty_canvas),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )

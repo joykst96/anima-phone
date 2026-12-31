@@ -25,8 +25,13 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|colorMode"
+            android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
+            <!-- 창으로 처음 열 때의 크기(One UI 9의 DeX는 따르지 않고 제 크기로 연다). dp로 적으면 폰의 밀도로 환산돼
+                 DeX에서는 몇 배로 커지므로(최소 크기도 마찬가지) 비율로만 적는다.
+                 폰에서 세로로 고정하는 것은 MainActivity가 한다 -->
+            <layout android:defaultWidth="80%" android:defaultHeight="85%" android:gravity="center" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

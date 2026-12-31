@@ -17,6 +17,8 @@
     <string name="keep">Keep</string>
     <string name="back">Back</string>
     <string name="view_large">View larger</string>
+    <string name="image_previous">Previous image</string>
+    <string name="image_next">Next image</string>
     <string name="prompt">Prompt</string>
     <string name="negative_prompt">Negative prompt</string>
     <string name="size">Size</string>
@@ -72,6 +74,7 @@
     <string name="settings">Settings</string>
     <string name="licenses">Licenses</string>
     <string name="empty_canvas">Write a prompt below and tap Generate.\nYour image will appear here.</string>
+    <string name="empty_canvas_wide">Write a prompt on the left and tap Generate.\nYour image appears here.</string>
     <string name="made_image">Generated image: %1$s</string>
     <string name="preview_image">Image in progress</string>
     <string name="keep_screen_on">Keep the screen on while drawing. Turning it off or switching apps may stop it.</string>
