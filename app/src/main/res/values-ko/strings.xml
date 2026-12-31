@@ -144,6 +144,8 @@
     <string name="delete_partial">받던 것 지우기</string>
     <string name="delete_partial_ask">받던 %1$s 모델을 지울까요?</string>
     <string name="delete_partial_text">받은 만큼 지워집니다.</string>
+    <string name="delete_leftover">남은 파일 지우기 (%1$s)</string>
+    <string name="delete_leftover_ask">%1$s 모델의 남은 파일을 지울까요?</string>
     <string name="delete_model_again">다시 쓰려면 처음부터 받아야 합니다. 만든 그림과, 다른 모델과 함께 쓰는 파일은 남습니다.</string>
 
     <!-- 참조 그림 -->

@@ -31,7 +31,7 @@ interface AnimaBackend {
     /** [modelId] 판에 없는 파일을 [Capabilities.modelPage]에서 받는다. 끊기면 스스로 다시 잇고, 취소하거나 실패해도 받던 데서 이어 받을 수 있다 */
     fun downloadModels(modelId: String = ""): Flow<ImportEvent> = flowOf(ImportEvent.Failed(msg(R.string.import_no_download)))
 
-    /** [modelId] 판에만 쓰는 파일을 지운다([ModelChoice.ownBytes]만큼 빈다). 다른 판과 같이 쓰는 파일은 남긴다. 그리거나 받는 중이면 지우지 않고 false */
+    /** [modelId] 판에만 쓰는 파일을 지운다([ModelChoice.keptBytes]만큼 빈다). 다른 판과 같이 쓰는 파일은 남긴다. 그리거나 받는 중이면 지우지 않고 false */
     suspend fun deleteModel(modelId: String): Boolean = false
 }
 
@@ -75,9 +75,9 @@ data class SizeOption(val ratio: String, val size: Size)
 
 /**
  * 모델 판. [ready]면 바로 그릴 수 있다. [missingBytes] = 이 판을 쓰려면 더 받아야 하는 크기(다른 판과 같이 쓰는 파일이 없으면 그것까지),
- * [ownBytes] = 이 판만 쓰는 크기(지우면 비는 크기)
+ * [ownBytes] = 이 판만 쓰는 크기, [keptBytes] = 그 가운데 지금 폰에 있는 크기(지우면 비는 크기). 쓸 수 없는 판에도 옛 파일이 남아 있을 수 있다
  */
-data class ModelChoice(val id: String, val label: Msg, val ready: Boolean, val missingBytes: Long, val ownBytes: Long)
+data class ModelChoice(val id: String, val label: Msg, val ready: Boolean, val missingBytes: Long, val ownBytes: Long, val keptBytes: Long = 0)
 
 /** [approxSeconds]는 모델이 올라가 있을 때의 시간. 모델 올리기와 참조 그림 읽기는 빠져 있다. */
 data class Plan(val id: String, val label: Msg, val steps: Int, val approxSeconds: Int)

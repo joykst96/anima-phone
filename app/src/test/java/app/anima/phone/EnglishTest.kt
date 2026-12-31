@@ -37,6 +37,7 @@ import app.anima.phone.gen.GenerationService
 import app.anima.phone.gen.ImportState
 import app.anima.phone.ui.MainViewModel
 import java.util.Locale
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -266,6 +267,15 @@ class EnglishTest : AppTest() {
         scrollTo("models")
         tapText("Turbo 1.1 (missing)")
         check("49_other")
+        tap("pickModels")
+        answerPicker(Intent.ACTION_OPEN_DOCUMENT_TREE, Uri.parse("content://com.android.externalstorage.documents/tree/primary%3AAnima"))
+        waitFor("하나는 끝남") { runBlocking { fake.capabilities().models[1].keptBytes } > 0 }
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+        waitFor("남은 파일") { shows("Delete leftovers (") }
+        scrollTo("deleteModel")
+        check("49_leftover")
+        tap("deleteModel")
+        check("49_leftover_ask")
     }
 
     @Test @Config(fontScale = 1.3f) fun `글자를 키워도 고르는 칸이 잘리지 않는다`() {

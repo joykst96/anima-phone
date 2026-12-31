@@ -49,7 +49,7 @@ class NpuBackend(private val context: Context) : AnimaBackend {
 
     override suspend fun capabilities(): Capabilities = withContext(Dispatchers.IO) {
         val missing = store.missing()
-        val models = store.models.map { ModelChoice(it, Names.model(it), store.missing(it).isEmpty(), store.missing(it).sumOf { f -> f.size }, store.ownBytes(it)) }
+        val models = store.models.map { ModelChoice(it, Names.model(it), store.missing(it).isEmpty(), store.missing(it).sumOf { f -> f.size }, store.ownBytes(it), store.keptBytes(it)) }
         Capabilities(
             sizes = SIZES.flatMap { g -> g.options.map { it.size } },
             plans = listOf(Plan("sp8", Names.plan("sp8"), 8, 24)),

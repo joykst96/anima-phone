@@ -14,6 +14,7 @@ import app.anima.phone.gen.GenerationService
 import app.anima.phone.gen.ImportState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,6 +63,29 @@ class ImportTest : AppTest() {
         tapText("확인")
         assertTrue(!showsTag("imported"))
         generateToEnd()
+    }
+
+    /** 앱을 갱신해 모델 파일이 바뀐 뒤와 같다: 쓸 수 있는 판은 없는데 그 판의 파일이 남아 있다. */
+    @Test fun `아무 판도 쓸 수 없어도 남은 파일을 지운다`() {
+        choose(FakeScenario.MODEL_MISSING)
+        waitFor("고르기 단추") { showsTag("pickModels") }
+        assertFalse("남은 것이 없으면 안 보인다", showsTag("deleteModel"))
+        pick()
+        waitFor("이 판의 파일이 하나는 끝남") { runBlocking { fake.capabilities().models.first().keptBytes } > 0 }
+        tapText("취소")
+        waitFor("남은 파일") { shows("남은 파일 지우기 (") }
+        compose.onNodeWithTag("deleteModel").performScrollTo()
+        settle(3000)
+        screenshot(activity, "24_leftover")
+        val before = runBlocking { fake.capabilities().models.first() }
+        compose.onNodeWithTag("deleteModel").performClick()
+        settle()
+        assertTrue(shows("터보 0.2 모델의 남은 파일을 지울까요?") && shows("저장 공간"))
+        tapText("지우기")
+        waitFor("지움") { !showsTag("deleteModel") }
+        val after = runBlocking { fake.capabilities().models.first() }
+        assertEquals(0L, after.keptBytes)
+        assertEquals("다시 받을 양은 지운 만큼 는다", before.missingBytes + before.keptBytes, after.missingBytes)
     }
 
     @Test fun `모델을 넣지 못하면 이유를 보이고 다시 고를 수 있다`() {

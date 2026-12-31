@@ -94,6 +94,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.anima.phone.Msg
 import app.anima.phone.R
 import app.anima.phone.backend.Capabilities
+import app.anima.phone.backend.ModelChoice
 import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.FakeScenario
 import app.anima.phone.backend.LoraProblem
@@ -189,7 +190,12 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
             problem != null -> {
                 // 아무 판도 없으면 아래 설정의 '모델' 대신 여기서 고른다.
                 val picker: (@Composable () -> Unit)? =
-                    if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({ ModelPicker(vm, caps, draft) }) else null
+                    if (problem.forModel && caps != null && !caps.modelReady && caps.choices.size > 1) ({
+                        Column {
+                            ModelPicker(vm, caps, draft)
+                            if (model != null) DeleteModel(vm, model, resumable != null)
+                        }
+                    }) else null
                 CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true, fit = wide) {
                     ProblemCanvas(
                         problem.title.text(), problem.advice.text(), problem.detail?.text(), problem.download, problem.onPickModels, problem.onRecheck,
@@ -619,8 +625,6 @@ private fun ModelSection(
     vm: MainViewModel, caps: Capabilities, draft: Draft, importing: ImportState.Running?, resumable: Boolean, offer: DownloadOffer,
 ) {
     val model = caps.chosen(draft)
-    var deleting by remember { mutableStateOf(false) }
-    val danger = MaterialTheme.colorScheme.error
     SettingTitle(stringResource(R.string.model), Modifier.padding(top = 14.dp, bottom = 8.dp))
     ModelPicker(vm, caps, draft, importing?.modelId)
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
@@ -629,18 +633,36 @@ private fun ModelSection(
             return@Row
         }
         if (!model.ready && caps.modelPage != null) TextAction(offer.text.text(), offer.onStart, Modifier.testTag("downloadChosen"))
-        if (model.ready) TextAction(stringResource(R.string.delete_model_size, fileSize(model.ownBytes)), { deleting = true }, Modifier.testTag("deleteModel"), danger)
-        else if (resumable) TextAction(stringResource(R.string.delete_partial), { deleting = true }, Modifier.testTag("deleteModel"), danger)
+        DeleteModel(vm, model, resumable)
     }
     RowDivider()
+}
+
+/** 고른 판이 폰에 남긴 것이 있을 때만 보인다. 앱을 갱신해 모델 파일이 바뀌면, 다시 받지 않은 판에는 못 쓰는 옛 파일이 남는다. */
+@Composable
+private fun DeleteModel(vm: MainViewModel, model: ModelChoice, resumable: Boolean) {
+    if (!model.ready && !resumable && model.keptBytes == 0L) return
+    var deleting by remember { mutableStateOf(false) }
+    val danger = MaterialTheme.colorScheme.error
+    val name = when {
+        model.ready -> stringResource(R.string.delete_model_size, fileSize(model.keptBytes))
+        resumable -> stringResource(R.string.delete_partial)
+        else -> stringResource(R.string.delete_leftover, fileSize(model.keptBytes))
+    }
+    TextAction(name, { deleting = true }, Modifier.testTag("deleteModel"), danger)
     if (!deleting) return
+    val title = when {
+        model.ready -> R.string.delete_model_ask
+        resumable -> R.string.delete_partial_ask
+        else -> R.string.delete_leftover_ask
+    }
     AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text(msg(if (model.ready) R.string.delete_model_ask else R.string.delete_partial_ask, model.label).text()) },
+        title = { Text(msg(title, model.label).text()) },
         text = {
             Text(
                 sentences(
-                    if (model.ready) msg(R.string.delete_model_frees, fileSize(model.ownBytes)) else msg(R.string.delete_partial_text),
+                    if (resumable && !model.ready) msg(R.string.delete_partial_text) else msg(R.string.delete_model_frees, fileSize(model.keptBytes)),
                     msg(R.string.delete_model_again),
                 ).text(),
             )

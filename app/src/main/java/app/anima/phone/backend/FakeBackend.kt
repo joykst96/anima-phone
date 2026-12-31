@@ -64,7 +64,11 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
 
     override suspend fun capabilities(): Capabilities {
         val missing = missing(ModelStore.FIRST)
-        val models = MODELS.map { (id, label) -> missing(id).let { m -> ModelChoice(id, label, m.isEmpty(), m.sumOf { it.size }, own(id).sumOf { it.size }) } }
+        val models = MODELS.map { (id, label) ->
+            val absent = missing(id)
+            val kept = own(id).sumOf { if (it in absent) parts[it.path] ?: 0 else it.size }
+            ModelChoice(id, label, absent.isEmpty(), absent.sumOf { it.size }, own(id).sumOf { it.size }, kept)
+        }
         val extras = scenario != FakeScenario.NO_EXTRAS
         return Capabilities(
             sizes = SIZES.flatMap { g -> g.options.map { it.size } },

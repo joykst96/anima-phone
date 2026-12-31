@@ -147,6 +147,8 @@
     <string name="delete_partial">Delete partial download</string>
     <string name="delete_partial_ask">Delete the partial download of %1$s?</string>
     <string name="delete_partial_text">What was downloaded will be deleted.</string>
+    <string name="delete_leftover">Delete leftovers (%1$s)</string>
+    <string name="delete_leftover_ask">Delete the leftover files of %1$s?</string>
     <string name="delete_model_again">To use it again, you\'ll have to download it from the start. Your images and the files shared with other models are kept.</string>
 
     <!-- 참조 그림 -->
