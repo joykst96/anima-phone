@@ -19,14 +19,17 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
         private const val MAX_HEADER = 32L * 1024 * 1024
         private const val BLOCKS = 28
 
-        // 순서는 runner/core.h의 RKS·IN·OU와 같다
+        // 순서는 runner/core.h의 IN·OU와 같다. adaLN은 그래프의 랭크 자리(RKS)를 쓰지 않고, 엔진이 스텝별 변조표에 더한다
         private val MODULES = listOf(
             "self_attn_q_proj", "self_attn_k_proj", "self_attn_v_proj", "self_attn_output_proj",
             "cross_attn_q_proj", "cross_attn_k_proj", "cross_attn_v_proj", "cross_attn_output_proj",
             "mlp_layer1", "mlp_layer2",
+            "adaln_modulation_self_attn_1", "adaln_modulation_self_attn_2", "adaln_modulation_cross_attn_1", "adaln_modulation_cross_attn_2",
+            "adaln_modulation_mlp_1", "adaln_modulation_mlp_2",
         )
-        private val INPUTS = listOf(2048, 2048, 2048, 2048, 2048, 1024, 1024, 2048, 2048, 8192)
-        private val OUTPUTS = listOf(2048, 2048, 2048, 2048, 2048, 2048, 2048, 2048, 8192, 2048)
+        private const val SLOTS = 10
+        private val INPUTS = listOf(2048, 2048, 2048, 2048, 2048, 1024, 1024, 2048, 2048, 8192, 2048, 256, 2048, 256, 2048, 256)
+        private val OUTPUTS = listOf(2048, 2048, 2048, 2048, 2048, 2048, 2048, 2048, 8192, 2048, 256, 6144, 256, 6144, 256, 6144)
         private val KEY = Regex(
             """^(?:lora_unet_|(?:base_model\.model\.)?(?:diffusion_model\.|transformer\.|model\.)?)blocks[._](\d+)[._](.+?)""" +
                 """\.(lora_down|lora_A|lora_up|lora_B|alpha)(?:\.default)?(?:\.weight)?$""",
@@ -66,7 +69,6 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
 
         private fun parse(json: JSONObject, base: Long, scalar: (Tensor) -> Float): LoraFile {
             val parts = sortedMapOf<Pair<Int, Int>, Parts>(compareBy({ it.first }, { it.second }))
-            var adaln = false
             var foreign = false
             for (key in json.keys()) {
                 if (key == "__metadata__" || key.startsWith("lora_te") || key.startsWith("text_encoder")) continue
@@ -74,10 +76,7 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
                 val block = m?.groupValues?.get(1)?.toInt()
                 if (m == null || block == null || block >= BLOCKS) { foreign = true; continue }
                 val module = MODULES.indexOf(m.groupValues[2].replace('.', '_'))
-                if (module < 0) {
-                    if (m.groupValues[2].startsWith("adaln")) adaln = true else foreign = true
-                    continue
-                }
+                if (module < 0) { foreign = true; continue }
                 val o = json.getJSONObject(key)
                 val shape = o.getJSONArray("shape").let { a -> List(a.length()) { a.getLong(it) } }
                 val tensor = Tensor(o.getString("dtype"), shape, base + o.getJSONArray("data_offsets").getLong(0))
@@ -89,11 +88,12 @@ internal class LoraFile private constructor(val table: String, val rank: Int, va
                 }
             }
             val usable = parts.filterValues { it.down != null || it.up != null }
-            val rank = usable.values.maxOfOrNull { it.down?.shape?.firstOrNull()?.toInt() ?: 0 } ?: 0
+            fun rank(of: Collection<Parts>) = of.maxOfOrNull { it.down?.shape?.firstOrNull()?.toInt() ?: 0 } ?: 0
+            // 상한과 견주는 값이라 자리를 쓰는 층의 랭크만 센다. adaLN만 학습한 파일이면 그 랭크를 보인다
+            val rank = rank(usable.filterKeys { it.second < SLOTS }.values.ifEmpty { usable.values })
             fun no(why: LoraProblem) = LoraFile("", rank, why)
             if (usable.isEmpty()) return no(LoraProblem.NO_WEIGHTS)
             if (foreign) return no(LoraProblem.OTHER_LAYERS)
-            if (adaln) return no(LoraProblem.ADALN)
             val table = StringBuilder()
             for ((at, p) in usable) {
                 val (block, module) = at

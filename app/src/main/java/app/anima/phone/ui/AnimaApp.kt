@@ -1,6 +1,8 @@
 package app.anima.phone.ui
 
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,9 +27,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.anima.phone.R
 import app.anima.phone.gen.GenState
@@ -77,6 +79,15 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
     BackHandler(showLicenses, leaveLicense)
     BackHandler(showSettings) { showSettings = false }
 
+    // Esc는 후보 목록을 닫거나 앞 화면으로 돌아간다. 첫 화면에서는 앱을 나가지 않는다.
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val inside = open != null || showHistory || showLicenses || showSettings || adding
+    OnKey {
+        val mine = it.keyCode == KeyEvent.KEYCODE_ESCAPE && (vm.suggestions.open || inside)
+        if (mine && it.first) if (vm.suggestions.open) vm.suggestions.close() else back?.onBackPressed()
+        mine
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             when {
@@ -92,8 +103,9 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
                     onOpen = { openId = it.id },
                 )
             }
-            // 아래 생성 단추를 가리지 않는 높이
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
+            // 아래 생성 단추를 가리지 않는 높이. 넓은 창에서는 단추가 있는 왼쪽 열을 비켜 간다
+            val side = if (isWide()) SIDE_WIDTH else 0.dp
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = side).navigationBarsPadding().padding(bottom = 84.dp))
         }
     }
 }

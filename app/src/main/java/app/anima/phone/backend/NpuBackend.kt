@@ -329,8 +329,11 @@ class NpuBackend(private val context: Context) : AnimaBackend {
             repeat(2) { add(Triple(Stage.LOAD, it + 1, 2900L)) }
             repeat(refs) { add(Triple(Stage.REFERENCE, refs + it + 1, 1200L)) }
             // 6번째 스텝은 1024²용 그래프로 바꿔 올리는 시간(약 4초)이 든다
-            if (small(req.size)) repeat(8) { add(Triple(Stage.SAMPLE, it + 1, 950L)) }
-            else repeat(8) { add(Triple(Stage.SAMPLE, it + 1, if (it < 5) 950L else if (it == 5) 8500L else 4800L)) }
+            // LoRA와 참조가 없으면 엔진이 가벼운 그래프를 쓴다(글이 255토큰을 넘을 때만 아니다)
+            val light = refs == 0 && req.loras.none { it.strength != 0f }
+            val (low, swap, high) = if (light) listOf(650L, 7300L, 4100L) else listOf(950L, 8500L, 4800L)
+            if (small(req.size)) repeat(8) { add(Triple(Stage.SAMPLE, it + 1, low)) }
+            else repeat(8) { add(Triple(Stage.SAMPLE, it + 1, if (it < 5) low else if (it == 5) swap else high)) }
             add(Triple(Stage.DECODE, 0, 1000L))
         }
         private val total = parts.sumOf { it.third }.toFloat()
@@ -364,11 +367,11 @@ class NpuBackend(private val context: Context) : AnimaBackend {
          * 768급은 큰 그래프를 써야 해서 1024급보다 빠르지 않아 넣지 않았고, 1280급은 6,400토큰짜리 그래프가 따로 있어야 한다.
          */
         val SIZES = listOf(
-            SizeGroup("1024", msg(R.string.size_group, "1024"), 29, listOf(
+            SizeGroup("1024", msg(R.string.size_group, "1024"), 25, listOf(
                 SizeOption("1:1", Size(1024, 1024)), SizeOption("2:3", Size(832, 1216)), SizeOption("3:2", Size(1216, 832)),
                 SizeOption("9:16", Size(768, 1344)), SizeOption("16:9", Size(1344, 768)),
             )),
-            SizeGroup("512", msg(R.string.size_group, "512"), 15, listOf(
+            SizeGroup("512", msg(R.string.size_group, "512"), 12, listOf(
                 SizeOption("1:1", Size(512, 512)), SizeOption("2:3", Size(384, 576)), SizeOption("3:2", Size(576, 384)),
                 SizeOption("9:16", Size(384, 672)), SizeOption("16:9", Size(672, 384)),
             )),

@@ -27,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -126,7 +127,7 @@ private fun LicenseText(vm: MainViewModel, file: String, title: String, onBack: 
 }
 
 @Composable
-private fun pagePadding() = PaddingValues(
-    start = 16.dp, end = 16.dp, top = 4.dp,
-    bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-)
+private fun pagePadding(): PaddingValues {
+    val side = maxOf(16.dp, (LocalConfiguration.current.screenWidthDp.dp - PAGE_WIDTH) / 2)
+    return PaddingValues(side, 4.dp, side, 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+}

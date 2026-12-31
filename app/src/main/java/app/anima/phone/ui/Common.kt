@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,8 +20,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
@@ -35,6 +38,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -71,7 +75,8 @@ fun TopBar(
     action: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).heightIn(min = 56.dp)
+        // DeX 창에서는 상태 표시줄 대신 창 제목 줄이 있다
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar)).heightIn(min = 56.dp)
             .padding(start = if (onBack == null) 16.dp else 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -93,14 +98,21 @@ fun BottomBar(content: @Composable () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp)) { content() }
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).pageWidth()) { content() }
         }
     }
 }
 
+/** 넓은 창에서 글과 단추가 끝에서 끝까지 늘어나지 않게 가운데에 모은다. 폰에서는 아무 일도 하지 않는다. */
+fun Modifier.pageWidth() = fillMaxWidth().wrapContentWidth().widthIn(max = PAGE_WIDTH).fillMaxWidth()
+
+/** [keys]는 같은 일을 하는 단축키 */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = MaterialTheme.shapes.medium) { Text(text) }
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, keys: String? = null) {
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled, shape = MaterialTheme.shapes.medium) {
+        Text(text)
+        if (keys != null) Text(keys, Modifier.padding(start = 10.dp).alpha(0.65f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
 }
 
 /** 누를 수 있는 글자. TextButton은 좌우 여백 때문에 다른 글자와 줄이 안 맞아 직접 만들었다. */

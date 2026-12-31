@@ -54,7 +54,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().imePadding()) {
         TopBar(stringResource(R.string.settings), onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp).pageWidth()) {
             SettingRow(stringResource(R.string.language_title)) {
                 RowValue(stringResource(R.string.language_name))
                 TextAction(stringResource(R.string.language_change), { vm.languageIntent()?.let { openLanguage(context, it) } }, Modifier.testTag("language"))

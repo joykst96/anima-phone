@@ -1,10 +1,14 @@
 package app.anima.phone.ui
 
+import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -18,10 +22,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,17 +43,22 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,9 +67,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -81,6 +95,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.pow
+import kotlinx.coroutines.launch
 
 @Composable
 fun HistoryScreen(vm: MainViewModel, grid: LazyGridState, onBack: () -> Unit, onOpen: (HistoryEntry) -> Unit) {
@@ -211,12 +227,49 @@ fun DetailScreen(
     // 저장해 두지 않는다. 다시 만들어질 때는 쪽 번호가 아니라 보던 그림에서 시작해야 그 사이 늘어난 결과에 밀리지 않는다.
     val pager = remember { PagerState(entries.indexOf(entry)) { latest.size } }
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page -> latest.getOrNull(page)?.let(show) } }
+    val scope = rememberCoroutineScope()
+    // 누르는 대로 바로 넘긴다. 움직임을 넣으면 키를 누르고 있을 때 밀린다.
+    fun turn(by: Int) {
+        val page = pager.currentPage + by
+        if (page in entries.indices) scope.launch { pager.scrollToPage(page) }
+    }
+    OnKey {
+        val by = when (it.keyCode) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
+        if (by != 0 && it.action == KeyEvent.ACTION_DOWN) turn(by)
+        by != 0
+    }
+    // 초점이 어디에도 없으면 안드로이드가 첫 방향키를 초점을 옮기는 데 써 버려 그림이 넘어가지 않는다(폰에서 확인)
+    val keyed = isWide() || hasKeyboard()
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(keyed) { if (keyed) focus.requestFocus() }
     val danger = MaterialTheme.colorScheme.error
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().then(if (keyed) Modifier.focusRequester(focus).focusable().testTag("detailKeys") else Modifier)) {
         TopBar(
             dateFormat().format(Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.systemDefault())), onBack,
             action = { TextAction(stringResource(R.string.delete), { confirming = true }, Modifier.padding(end = 12.dp), danger) },
         )
+        if (isWide()) {
+            // 그림이 만들기 화면과 같은 자리에 오게 설명을 왼쪽에 둔다
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.weight(1f)) {
+                Column(Modifier.width(SIDE_WIDTH).fillMaxHeight()) {
+                    key(entry.id) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                            ResultActions(vm, entry)
+                            Details(entry) { vm.reuse(entry, original = true); onReuse() }
+                        }
+                    }
+                    BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onReuse() }) }
+                }
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(Modifier.weight(1f).fillMaxHeight().navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+                    PageButton(R.drawable.ic_prev, R.string.image_previous, pager.currentPage > 0) { turn(-1) }
+                    HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), key = { entries[it].id }) { page -> ZoomableImage(vm, entries[page], wheel = true) }
+                    PageButton(R.drawable.ic_next, R.string.image_next, pager.currentPage < entries.lastIndex) { turn(1) }
+                }
+            }
+            return@Column
+        }
         // 보는 동안 새 결과가 앞에 들어와도 key 덕분에 보던 그림에 머문다.
         HorizontalPager(pager, Modifier.weight(1f), key = { entries[it].id }) { page ->
             DetailPage(vm, entries[page]) { vm.reuse(entries[page], original = true); onReuse() }
@@ -227,6 +280,11 @@ fun DetailScreen(
         DeleteDialog(1, onDelete = { confirming = false; onBack(); vm.delete(listOf(entry)) }, onDismiss = { confirming = false })
     }
 }
+
+/** 마우스로는 밀어서 넘길 수 없어 단추를 둔다. */
+@Composable
+private fun PageButton(@DrawableRes icon: Int, @StringRes name: Int, enabled: Boolean, onClick: () -> Unit) =
+    IconButton(onClick, Modifier.padding(horizontal = 4.dp), enabled) { Icon(painterResource(icon), stringResource(name)) }
 
 @Composable
 private fun DetailPage(vm: MainViewModel, entry: HistoryEntry, onOriginal: () -> Unit) {
@@ -242,9 +300,12 @@ private fun DetailPage(vm: MainViewModel, entry: HistoryEntry, onOriginal: () ->
     }
 }
 
-/** 두 손가락으로 확대하고, 두 번 두드리면 원래 크기로 */
+/**
+ * 두 손가락이나 마우스 휠로 확대하고, 두 번 두드리면 원래 크기로.
+ * 휠은 [wheel]이 아니면 화면을 스크롤하는 데 쓰므로 Ctrl을 누른 채 굴려야 한다.
+ */
 @Composable
-private fun ZoomableImage(vm: MainViewModel, entry: HistoryEntry) {
+private fun ZoomableImage(vm: MainViewModel, entry: HistoryEntry, wheel: Boolean = false) {
     val image by rememberImage(vm.imageFile(entry))
     val thumb by rememberImage(vm.thumbFile(entry))
     var scale by remember { mutableFloatStateOf(1f) }
@@ -261,6 +322,19 @@ private fun ZoomableImage(vm: MainViewModel, entry: HistoryEntry) {
                     val y = height * (scale - 1) / 2
                     offset = (offset + pan).let { Offset(it.x.coerceIn(-x, x), it.y.coerceIn(-y, y)) }
                 }
+            }
+            .onWheel { event, delta ->
+                val mine = wheel || event.keyboardModifiers.isCtrlPressed
+                if (mine) {
+                    // 가리킨 곳이 제자리에 있게 확대한다
+                    val next = (scale * 1.2f.pow(-delta.y)).coerceIn(1f, 6f)
+                    val at = event.changes.first().position - Offset(size.width / 2f, size.height / 2f)
+                    val x = size.width * (next - 1) / 2
+                    val y = size.height * (next - 1) / 2
+                    offset = (at - (at - offset) * (next / scale)).let { Offset(it.x.coerceIn(-x, x), it.y.coerceIn(-y, y)) }
+                    scale = next
+                }
+                mine
             }
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scale = 1f; offset = Offset.Zero }) },
     ) {

@@ -135,7 +135,8 @@ class WildcardFlowTest : AppTest() {
 
     @Test fun `설정에서 아이디를 넣고 이름을 골라 만든다`() {
         openSettings()
-        assertTrue(shows("아이디를 넣으면") && shows("# 메모"))
+        waitFor("아이디 안내") { shows("아이디를 넣으면") } // 그 전에는 확인하는 중이라고 나온다
+        assertTrue(shows("# 메모"))
         compose.onNodeWithTag("wakaakaUser").performTextInput("ghost")
         compose.mainClock.advanceTimeBy(1000)
         waitFor("없는 유저") { shows("그런 유저가 없습니다") }
