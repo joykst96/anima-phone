@@ -127,7 +127,7 @@ enum class LoraProblem(@param:StringRes private val text: Int) {
     ;
 
     /** [limit] = [Capabilities.loraRankLimit] */
-    fun msg(limit: Int): Msg = if (this == RANK) msg(text, limit) else msg(text)
+    fun msg(limit: Int): Msg = Msg.Res(text, if (this == RANK) listOf(limit) else emptyList()) // msg(text)로 쓰면 이 함수 자신을 부른다
 }
 
 sealed interface GenEvent {

@@ -10,10 +10,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class LoraFileTest {
@@ -107,5 +109,12 @@ class LoraFileTest {
             val file = File("F:/ComfyUI/models/loras/anima/$path.safetensors")
             if (table.exists() && file.exists()) assertEquals(rows(table.readText()), rows(LoraFile.read(file).table))
         }
+    }
+
+    /** 0.3까지는 까닭을 글로 바꾸다가 자기를 끝없이 불러 앱이 꺼졌다 */
+    @Test fun `못 쓰는 까닭마다 보여 줄 글이 있다`() {
+        val res = RuntimeEnvironment.getApplication().resources
+        for (p in LoraProblem.entries) assertTrue(p.name, p.msg(64).get(res).isNotBlank())
+        assertTrue(LoraProblem.RANK.msg(64).get(res).contains("64"))
     }
 }
