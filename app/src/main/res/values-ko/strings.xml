@@ -36,7 +36,16 @@
 
     <!-- 백엔드가 준 id마다의 이름 -->
     <string name="model_turbo">터보 %1$s</string>
-    <string name="plan_default">기본</string>
+    <string name="speed_on">켬</string>
+    <string name="speed_off">끔</string>
+    <string name="speed_on_hint">절반 크기로 시작해 마지막 3스텝만 고른 크기로 그립니다. 그만큼 빠릅니다.</string>
+    <string name="speed_off_hint">8스텝을 모두 고른 크기로 그립니다. 더 오래 걸립니다.</string>
+    <string name="speed_locked">이 모델에서는 구도 제어, 인페인트, 스케치를 쓰는 동안 끌 수 없습니다.</string>
+    <string name="speed_switch">SPEED 켜기</string>
+    <string name="sparse">희소 어텐션</string>
+    <string name="sparse_hint">가까운 곳은 모두, 먼 곳은 드문드문 보고 그립니다. 더 빠르지만 세부가 조금 달라집니다.</string>
+    <string name="sparse_resting">SPEED를 끄고 구도 제어나 인페인트를 쓰는 동안에는 쓰지 않습니다.</string>
+    <string name="sparse_switch">희소 어텐션 켜기</string>
     <string name="mode_char">캐릭터</string>
     <string name="mode_char_style">캐릭터+스타일</string>
     <string name="mode_style">스타일</string>
@@ -45,6 +54,7 @@
     <!-- 진행 단계 -->
     <string name="stage_text">프롬프트 읽기</string>
     <string name="stage_reference">참조 그림 읽기</string>
+    <string name="stage_guide">바탕 그림 읽기</string>
     <string name="stage_load">모델 올리기</string>
     <string name="stage_lora">LoRA 넣기</string>
     <string name="stage_sample">그리는 중</string>
@@ -59,7 +69,13 @@
     <string name="error_model">모델 파일이 없습니다</string>
     <string name="error_model_advice">모델 폴더를 골라 앱에 넣으세요.</string>
     <string name="error_device">이 기기에서는 그림을 만들 수 없습니다</string>
-    <string name="error_device_advice">지금은 스냅드래곤 8 Gen 2가 든 기기에서만 됩니다.</string>
+    <string name="error_device_advice">스냅드래곤 8 Gen 2와 그보다 새로운 스냅드래곤 8 시리즈에서만 됩니다. 8s Gen 3에서는 되지 않습니다.</string>
+    <string name="compatible">호환 모드</string>
+    <string name="compatible_tag">호환 모드</string>
+    <string name="compatible_about">모델이 스냅드래곤 8 Gen 2에 맞춰져 있습니다. 더 새로운 스냅드래곤인 이 기기에서도 그대로 돌려 보지만, 시험하지 않아 안 될 수 있습니다. 안 되면 포팅 문서를 보고 이 기기에 맞게 직접 바꿔야 합니다.</string>
+    <string name="compatible_untested">이 기기에서는 호환 모드로 돌아갑니다. 시험하지 않은 칩이라, 모델을 받아도 그림이 나오지 않을 수 있습니다.</string>
+    <string name="compatible_failed">그래도 안 되면 이 기기의 칩과 모델이 맞지 않는 것일 수 있습니다. 직접 맞추는 방법은 포팅 문서에 있습니다.</string>
+    <string name="porting_open">포팅 문서 보기</string>
     <string name="error_image">참조 그림을 읽지 못했습니다</string>
     <string name="error_image_advice">다른 그림을 고르거나 참조 그림을 지우세요.</string>
     <string name="error_lora">켠 LoRA를 쓸 수 없습니다</string>
@@ -76,7 +92,7 @@
     <string name="made_image">만든 그림: %1$s</string>
     <string name="preview_image">그리는 중인 그림</string>
     <string name="keep_screen_on">그리는 동안 화면을 켜 두세요. 화면을 끄거나 다른 앱으로 가면 중단될 수 있습니다.</string>
-    <string name="latest_result">방금 결과</string>
+    <string name="latest_result">방금 만든 그림</string>
     <string name="fix_seed">이 시드로 고정</string>
     <string name="cut_notice">글이 너무 길어 뒤쪽은 그림에 반영되지 않았습니다.</string>
     <string name="cut_notice_negative">부정 프롬프트의 뒤쪽부터 빠집니다.</string>
@@ -168,6 +184,94 @@
     <string name="two_limit_follow">남는 그림은 %1$s만 따라 하게 바꾸세요.</string>
     <string name="two_limit_remove">남는 그림을 지우세요.</string>
 
+    <!-- 구도 제어 -->
+    <string name="control">구도 제어</string>
+    <string name="control_about">그림 한 장의 구도나 자세를 따라 그립니다.</string>
+    <string name="control_resting">인페인트나 스케치를 하는 동안에는 쓰지 않습니다.</string>
+    <string name="control_switch">구도 제어 켜기</string>
+    <string name="control_add">구도를 따라 할 그림 넣기</string>
+    <string name="control_chosen">구도를 따라 할 그림</string>
+    <string name="control_remove">그림 지우기</string>
+    <string name="resize">크기 조절</string>
+    <string name="resize_hint">그림을 끌어 옮기고 크기를 바꾸세요. 줄여서 생긴 여백은 프롬프트에 맞춰 그립니다.</string>
+    <string name="resize_hint_alike">그림을 키우고 끌어 옮겨 쓸 부분을 정하세요.</string>
+    <string name="resize_crop">자르기</string>
+    <string name="resize_margins">여백 넣기</string>
+    <string name="resize_size">크기</string>
+    <string name="control_strength">구도 제어 강도</string>
+    <string name="control_gray">흑백</string>
+    <string name="control_gray_hint">윤곽과 명암까지 따라 그립니다.</string>
+    <string name="control_line">선화</string>
+    <string name="control_line_hint">윤곽만 따라 그립니다. 색과 명암은 프롬프트를 따릅니다.</string>
+    <string name="control_depth">깊이</string>
+    <string name="control_depth_hint">앞뒤 거리와 전체 형태만 따라 그려 옷이나 머리를 바꾸기 쉽습니다.</string>
+    <string name="control_pose">포즈 그림</string>
+    <string name="control_pose_hint">검은 바탕에 3D 인체 모형이 있는 포즈 그림을 넣으세요. 일반 그림에서는 포즈를 읽지 못합니다.</string>
+    <string name="control_as">그대로</string>
+    <string name="control_as_hint">넣은 그림이 이미 선화, 스케치, 깊이 그림일 때 고르세요. 바꾸지 않고 씁니다.</string>
+
+    <!-- 인페인트와 스케치 -->
+    <string name="inpaint">인페인트</string>
+    <string name="sketch">스케치</string>
+    <string name="inpaint_about">그림의 칠한 곳만 다시 그리거나, 대충 그린 스케치에서 시작합니다. 방금 만든 그림을 고치려면 그림 아래의 인페인트를 누르세요.</string>
+    <string name="sketch_start">빈 캔버스에 그리기</string>
+    <string name="inpaint_ready">칠한 곳만 다시 그립니다. 그곳에 나올 것을 프롬프트에 쓰세요.</string>
+    <string name="inpaint_empty">아직 칠한 곳이 없습니다.</string>
+    <string name="sketch_ready">스케치를 바탕으로 그림 전체를 그립니다. 무엇을 그렸는지 프롬프트에 쓰세요.</string>
+    <string name="sketch_empty">아직 그린 것이 없습니다.</string>
+    <string name="inpaint_open">칠하기</string>
+    <string name="inpaint_again">다시 칠하기</string>
+    <string name="inpaint_leave">끝내기</string>
+    <string name="inpaint_done">완료</string>
+    <string name="inpaint_keys">휠: 확대, 오른쪽 버튼이나 Space를 누르고 끌기: 이동, [ ]: 굵기, %1$s: 도구, Ctrl+Z: 되돌리기, Alt+클릭: 색 고르기</string>
+    <string name="paint_area">칠하는 곳</string>
+    <string name="tool_region">마스크</string>
+    <string name="tool_object">자동 선택</string>
+    <string name="object_intro">사람이나 물건을 누르면 그 모양대로 마스크를 칠합니다. 처음 한 번은 모델을 받아야 합니다.</string>
+    <string name="object_download">받기 (%1$s)</string>
+    <string name="object_download_metered">모바일 데이터로 받기 (%1$s)</string>
+    <string name="object_downloading">자동 선택 모델 받는 중</string>
+    <string name="object_reading">그림 읽는 중 (그림마다 한 번)</string>
+    <string name="object_reading_picked">다 읽으면 누른 곳에 마스크를 칠합니다.</string>
+    <string name="object_hint">사람이나 물건을 누르면 마스크에 더해집니다. 마스크와 지우개로 다듬을 수 있습니다.</string>
+    <string name="object_finding">누른 곳을 찾는 중</string>
+    <string name="object_next">후보 %1$d/%2$d. 같은 곳을 다시 누르면 더 넓거나 좁은 범위로 바뀝니다.</string>
+    <string name="object_none">여기서는 아무것도 찾지 못했습니다. 다른 곳을 누르거나 마스크로 직접 칠하세요.</string>
+    <string name="object_retry">다시 시도</string>
+    <string name="object_low_memory">메모리가 부족해 그림을 읽지 못했습니다. 다른 앱을 닫고 다시 시도하세요.</string>
+    <string name="object_failed">자동으로 선택하지 못했습니다: %1$s</string>
+    <string name="tool_pen">펜</string>
+    <string name="tool_eraser">지우개</string>
+    <string name="brush_width">굵기</string>
+    <string name="region_hint">다시 그릴 곳을 칠합니다. 물건을 지울 때는 그림자까지 넉넉히 칠하세요.</string>
+    <string name="erase_what">지울 것</string>
+    <string name="pen_color">펜 색 %1$s</string>
+    <string name="eyedropper">스포이트</string>
+    <string name="eyedropper_on">그림에서 색을 누르세요</string>
+    <string name="color_mix">색 만들기</string>
+    <string name="color_hue">색상</string>
+    <string name="color_saturation">채도</string>
+    <string name="color_value">밝기</string>
+    <string name="undo">되돌리기</string>
+    <string name="redo">다시 실행</string>
+    <string name="clear_all">전체 지우기</string>
+    <string name="zoom_in">확대</string>
+    <string name="zoom_out">축소</string>
+    <string name="zoom_fit">맞춤</string>
+    <string name="denoise">디노이즈</string>
+    <string name="denoise_value">디노이즈 %1$s</string>
+    <string name="denoise_hint">높을수록 원래 그림과 많이 달라집니다.</string>
+    <string name="denoise_color">색, 장식</string>
+    <string name="denoise_shape">자세, 모양</string>
+    <string name="denoise_replace">교체</string>
+    <string name="grow">마스크 넓히기</string>
+    <string name="size_of_picture">그림과 같음 (%1$s)</string>
+    <string name="before">고치기 전 그림</string>
+    <string name="before_hold">누르는 동안 고치기 전 보기</string>
+    <string name="discard_ask">칠한 것을 버릴까요?</string>
+    <string name="discard_text">지금 칠한 것은 사라집니다.</string>
+    <string name="discard">버리기</string>
+
     <!-- LoRA -->
     <string name="lora_add">LoRA 파일 추가</string>
     <string name="lora_rank">랭크 %1$d</string>
@@ -211,7 +315,7 @@
         <item quantity="other">대기열에 %1$d장을 넣었습니다</item>
     </plurals>
     <plurals name="queue_dropped">
-        <item quantity="other">빈 글이 나온 %1$d장은 뺐습니다</item>
+        <item quantity="other">프롬프트가 빈 %1$d장은 뺐습니다</item>
     </plurals>
     <plurals name="queue_left">
         <item quantity="other">남은 %1$d장은 앱에서 이어서 만들 수 있습니다.</item>
@@ -229,6 +333,8 @@
     <string name="blocked_prompt">프롬프트를 입력하세요.</string>
     <string name="blocked_prompt_syntax">프롬프트: %1$s.</string>
     <string name="blocked_negative_syntax">부정 프롬프트: %1$s.</string>
+    <string name="blocked_inpaint">다시 그릴 곳을 칠하세요.</string>
+    <string name="blocked_sketch">빈 캔버스에 그리세요.</string>
     <string name="blocked_seed">고정할 시드를 입력하세요.</string>
     <string name="blocked_seed_max">시드는 0부터 %1$d까지 쓸 수 있습니다.</string>
     <string name="blocked_rank">켠 LoRA의 랭크 합이 상한을 넘습니다.</string>
@@ -246,11 +352,13 @@
     <string name="said_offline">인터넷에 연결돼 있지 않습니다. 연결한 뒤 다시 누르세요.</string>
     <string name="said_delete_busy">그림을 그리거나 모델을 받는 중에는 지울 수 없습니다</string>
     <string name="said_model_deleted">%1$s 모델을 지웠습니다</string>
-    <string name="said_seed_fixed">시드를 %1$d(으)로 고정했습니다</string>
+    <string name="said_seed_fixed">시드를 고정했습니다: %1$d</string>
     <string name="said_bad_image">이 파일은 그림으로 읽을 수 없습니다. 다른 그림을 고르세요.</string>
     <string name="said_left_app">앱을 벗어나 있어서 시작하지 않았습니다. 다시 누르세요.</string>
-    <string name="said_empty_prompt">고른 보기가 모두 비어 프롬프트가 없습니다. 프롬프트나 시드를 바꾸세요.</string>
+    <string name="said_empty_prompt">뽑힌 글이 모두 비어 프롬프트가 없습니다. 프롬프트나 시드를 바꾸세요.</string>
     <string name="said_busy_pick">그리는 중에는 파일을 고를 수 없습니다. 다 그린 뒤에 고르세요.</string>
+    <string name="said_busy_paint">그리는 중에는 칠할 수 없습니다. 다 그린 뒤에 여세요.</string>
+    <string name="said_picture_resized">그림 크기를 맞췄습니다: %1$d × %2$d → %3$d × %4$d</string>
     <string name="said_busy_share">그리는 중에는 공유할 수 없습니다. 다 그린 뒤에 공유하세요.</string>
     <string name="said_busy_link">그리는 중에는 링크를 열 수 없습니다. 다 그린 뒤에 여세요.</string>
     <string name="said_busy_language">그리는 중에는 언어를 바꿀 수 없습니다. 다 그린 뒤에 바꾸세요.</string>
@@ -266,10 +374,10 @@
         <item quantity="other">%1$d장을 삭제했습니다</item>
     </plurals>
     <string name="said_reused">프롬프트와 설정을 불러왔습니다.</string>
-    <string name="said_reused_written">적은 글과 설정을 불러왔습니다. 시드가 무작위라 새 조합이 나옵니다.</string>
-    <string name="said_reused_lost">이제 쓸 수 없는 %1$s: 지금 값을 그대로 씁니다.</string>
+    <string name="said_reused_written">원래 프롬프트와 설정을 불러왔습니다. 시드가 무작위라 새 조합이 나옵니다.</string>
+    <string name="said_reused_lost">%1$s: 이제 쓸 수 없어 지금 설정을 그대로 둡니다.</string>
     <string name="said_reused_model">%1$s 모델은 받아야 그릴 수 있습니다.</string>
-    <string name="said_reused_again">따로 고를 것: %1$s</string>
+    <string name="said_reused_again">다시 넣어야 하는 것: %1$s</string>
     <string name="said_leaving">지금 나가면 그림이 중단될 수 있습니다. 나가려면 한 번 더 누르세요.</string>
 
     <!-- 시스템 알림 -->
@@ -301,9 +409,9 @@
     </plurals>
     <string name="delete_images_text">앱 안의 원본이 지워지고 되돌릴 수 없습니다. 갤러리에 저장한 그림은 남습니다.</string>
     <string name="reuse">이 설정으로 만들기</string>
-    <string name="reuse_written">적은 글로 새로 만들기</string>
-    <string name="written">적은 글</string>
-    <string name="written_negative">적은 부정 글</string>
+    <string name="reuse_written">원래 프롬프트로 새로 만들기</string>
+    <string name="written">원래 프롬프트</string>
+    <string name="written_negative">원래 부정 프롬프트</string>
     <string name="cut_short">글이 너무 길어 뒤쪽은 반영되지 않음</string>
     <string name="time_taken">걸린 시간</string>
 
@@ -347,7 +455,7 @@
     <!-- 라이선스 -->
     <string name="credits_models">모델</string>
     <string name="credits_software">소프트웨어</string>
-    <string name="credits_thanks">감사</string>
+    <string name="credits_thanks">감사의 말</string>
     <string name="credit_by">만든 곳: %1$s</string>
     <string name="credit_license">라이선스: %1$s</string>
     <string name="credit_change">바꾼 점: %1$s</string>
@@ -393,17 +501,17 @@
     <string name="import_no_result">결과 없이 끝났습니다.</string>
     <string name="import_metered">와이파이가 끊겨 모바일 데이터를 쓰게 되어 멈췄습니다.</string>
     <string name="import_absent">고른 폴더에 모델 파일이 없습니다: %1$s</string>
-    <string name="import_wrong_size">파일 크기가 다릅니다. 복사가 덜 됐거나 다른 판입니다: %1$s</string>
-    <string name="import_no_space">저장 공간이 모자랍니다. %1$sGB를 더 비워 주세요.</string>
-    <string name="import_corrupt">파일이 손상됐거나 다른 판입니다: %1$s</string>
+    <string name="import_wrong_size">파일 크기가 다릅니다. 복사가 덜 됐거나 다른 버전입니다: %1$s</string>
+    <string name="import_no_space">저장 공간이 부족합니다. %1$sGB를 더 비워 주세요.</string>
+    <string name="import_corrupt">파일이 손상됐거나 다른 버전입니다: %1$s</string>
     <string name="import_copy_failed">파일을 복사하지 못했습니다: %1$s</string>
     <string name="import_denied">고른 폴더를 읽을 권한이 없습니다.</string>
     <string name="import_folder_unopened">폴더를 열지 못함</string>
     <string name="import_file_unopened">열 수 없음: %1$s</string>
     <string name="import_disconnected">인터넷 연결이 끊겼습니다. 다시 누르면 받던 데서 이어집니다.</string>
-    <string name="import_download_corrupt">받은 파일이 손상됐거나 다른 판입니다: %1$s</string>
+    <string name="import_download_corrupt">받은 파일이 손상됐거나 다른 버전입니다: %1$s</string>
     <string name="import_no_access">모델 저장소를 열 수 없습니다. 비공개이거나 없어졌습니다. (%1$d)</string>
-    <string name="import_server_differs">서버의 파일이 이 앱 판과 다릅니다: %1$s</string>
+    <string name="import_server_differs">서버의 파일이 이 앱 버전과 맞지 않습니다: %1$s</string>
     <string name="import_write_failed">받은 파일을 저장하지 못했습니다: %1$s</string>
 
     <!-- 그리지 못한 이유 -->
@@ -418,7 +526,9 @@
     <string name="fail_reference_mode">모르는 참조 방식입니다: %1$s</string>
     <string name="fail_references">참조 그림은 %1$d장까지입니다.</string>
     <string name="fail_reference">참조 그림을 읽지 못했습니다.</string>
-    <string name="fail_reference_nth">참조 그림 %1$d을 읽지 못했습니다.</string>
+    <string name="fail_control">구도 제어에 쓸 그림을 읽지 못했습니다.</string>
+    <string name="fail_inpaint">인페인트할 그림을 읽지 못했습니다.</string>
+    <string name="fail_reference_nth">%1$d번째 참조 그림을 읽지 못했습니다.</string>
     <string name="fail_silent">엔진이 응답하지 않아 멈췄습니다.</string>
     <string name="fail_died">그리는 중에 엔진이 종료됐습니다.</string>
 
@@ -444,4 +554,104 @@
     <string name="engine_lora_space">LoRA 자료를 저장할 공간이 없습니다.</string>
     <string name="engine_lora_rank">LoRA 랭크의 합이 너무 큽니다(남은 자리 %1$s, 필요 %2$s).</string>
     <string name="engine_lora_store">LoRA 자료를 저장하지 못했습니다.</string>
+
+    <!-- 포즈 편집 -->
+    <string name="pose_make">포즈 만들기</string>
+    <string name="pose_edit">포즈 편집</string>
+    <string name="pose_use">이 포즈 쓰기</string>
+    <string name="pose_made_hint">만든 포즈를 따라 그립니다. sitting, crossed legs 같은 자세 태그를 프롬프트에 함께 적으면 팔다리가 덜 틀립니다.</string>
+    <string name="pose_flat">2D 관절</string>
+    <string name="pose_body">3D 몸</string>
+    <string name="pose_turn">관절 돌리기</string>
+    <string name="pose_move">사람 옮기기</string>
+    <string name="pose_pick_joint">돌릴 관절(점)을 누르세요.</string>
+    <string name="pose_drag_ring">%s: 바깥 고리부터 끌어 보세요.</string>
+    <string name="pose_drag_arrow">가운데 네모나 화살표를 끌어 옮기세요.</string>
+    <string name="pose_view_hint">빈 곳을 끌면 시점이 돌고, 두 손가락으로 확대합니다.</string>
+    <string name="pose_add_someone">사람을 추가하세요.</string>
+    <string name="pose_mirror">좌우 뒤집기</string>
+    <string name="pose_reset">자세 초기화</string>
+    <string name="pose_reset_view">시점 초기화</string>
+    <string name="pose_add">사람 추가</string>
+    <string name="pose_remove">사람 삭제</string>
+    <string name="pose_fov">화각</string>
+    <string name="pose_female">여성</string>
+    <string name="pose_male">남성</string>
+    <string name="pose_child">아이</string>
+    <string name="pose_plain">기본형</string>
+    <string name="pose_lift">3D로 바꾸기</string>
+    <string name="pose_lifting">3D로 바꾸는 중</string>
+    <string name="pose_flat_hint">관절을 끌어 옮기세요. 뼈를 끌면 사람 전체가 움직입니다.</string>
+    <string name="pose_joint_picked">고른 관절: %s. 두 번 누르면 숨깁니다.</string>
+    <string name="pose_joints_picked">관절 %d개를 골랐습니다. 하나를 끌면 함께 움직입니다.</string>
+    <string name="pose_crowded">빈 자리가 없어 다른 사람과 겹쳤습니다. 옮기거나 줄이세요.</string>
+    <string name="pose_hide">관절 숨기기</string>
+    <string name="pose_show">관절 보이기</string>
+    <string name="pose_bigger">크게</string>
+    <string name="pose_smaller">작게</string>
+    <string name="pose_pick_person">옮길 사람의 점을 누르세요.</string>
+    <string name="pose_pick_next">%s: 다시 누르면 가까운 다른 관절을 고릅니다.</string>
+    <string name="pose_view_mouse">빈 곳 끌기: 시점 회전, 오른쪽 단추: 이동, 휠: 확대</string>
+    <string name="pose_whose">%1$d번 사람, %2$s</string>
+    <string name="pose_flat_apart">3D 몸과 따로 고칩니다. 자세를 잡고 3D로 바꾸세요.</string>
+    <string name="pose_lift_ask">고친 관절을 3D에 반영할까요?</string>
+    <string name="pose_lift_text">반영하면 지금 3D 자세가 바뀝니다. 3D에서 되돌릴 수 있습니다.</string>
+    <string name="pose_lift_no">그냥 3D 보기</string>
+    <string name="pose_more">더보기</string>
+    <string name="pose_less">간단히</string>
+    <string name="pose_start_over">처음부터</string>
+    <string name="pose_open">OpenPose 그림 열기</string>
+    <string name="pose_under">밑그림 넣기</string>
+    <string name="pose_under_remove">밑그림 지우기</string>
+    <string name="pose_under_strength">밑그림 진하기</string>
+    <string name="pose_body_hint">체형은 사람을 추가하거나 3D로 바꿀 때 씁니다.</string>
+    <string name="pose_flat_area">2D 관절 편집 화면</string>
+    <string name="pose_body_area">3D 포즈 편집 화면</string>
+    <string name="pose_discard_ask">고친 포즈를 버릴까요?</string>
+    <string name="pose_discard_text">지금 고친 것은 사라집니다.</string>
+    <string name="said_busy_pose">그리는 중에는 포즈를 고칠 수 없습니다. 다 그린 뒤에 여세요.</string>
+    <string name="said_pose_empty">포즈에 사람이 없습니다. 사람을 추가하세요.</string>
+    <string name="said_pose_unreadable">3D로 바꾸지 못했습니다. 목과, 목에 이어진 팔이나 다리가 보여야 합니다.</string>
+    <string name="said_no_openpose">OpenPose 관절을 찾지 못했습니다. 검은 바탕에 색 있는 관절이 그려진 그림을 고르세요.</string>
+    <string-array name="pose_joints">
+        <item>코</item>
+        <item>목</item>
+        <item>오른쪽 어깨</item>
+        <item>오른쪽 팔꿈치</item>
+        <item>오른쪽 손목</item>
+        <item>왼쪽 어깨</item>
+        <item>왼쪽 팔꿈치</item>
+        <item>왼쪽 손목</item>
+        <item>오른쪽 엉덩이</item>
+        <item>오른쪽 무릎</item>
+        <item>오른쪽 발목</item>
+        <item>왼쪽 엉덩이</item>
+        <item>왼쪽 무릎</item>
+        <item>왼쪽 발목</item>
+        <item>오른쪽 눈</item>
+        <item>왼쪽 눈</item>
+        <item>오른쪽 귀</item>
+        <item>왼쪽 귀</item>
+    </string-array>
+    <string-array name="pose_bones">
+        <item>골반</item>
+        <item>허리</item>
+        <item>가슴</item>
+        <item>목</item>
+        <item>머리</item>
+        <item>왼쪽 빗장뼈</item>
+        <item>오른쪽 빗장뼈</item>
+        <item>왼쪽 어깨</item>
+        <item>오른쪽 어깨</item>
+        <item>왼쪽 팔꿈치</item>
+        <item>오른쪽 팔꿈치</item>
+        <item>왼쪽 손목</item>
+        <item>오른쪽 손목</item>
+        <item>왼쪽 엉덩관절</item>
+        <item>오른쪽 엉덩관절</item>
+        <item>왼쪽 무릎</item>
+        <item>오른쪽 무릎</item>
+        <item>왼쪽 발목</item>
+        <item>오른쪽 발목</item>
+    </string-array>
 </resources>

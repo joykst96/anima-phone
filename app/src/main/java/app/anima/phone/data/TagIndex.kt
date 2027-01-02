@@ -13,8 +13,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** 자동완성 후보 하나. [keywords]는 한글 별명, [count]는 Danbooru에서 쓰인 수 */
-data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: List<String>) {
+/** 자동완성 후보 하나. [keywords]는 한글 별명, [count]는 Danbooru에서 쓰인 수, [meaning]은 영어 뜻(영어 화면에서만, 없으면 빈 글) */
+data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: List<String>, val meaning: String = "") {
     enum class Kind(@param:StringRes val label: Int) {
         GENERAL(R.string.tag_general), ARTIST(R.string.tag_artist), WORK(R.string.tag_work), CHARACTER(R.string.tag_character), META(R.string.tag_meta)
     }
@@ -26,8 +26,19 @@ data class Tag(val name: String, val kind: Kind, val count: Int, val keywords: L
 /**
  * assets/tags.tsv(uni/tags.py가 만든다, 많이 쓰인 순)에서 찾는다. 검색은 폰 안에서만 한다.
  * 줄마다 객체를 만들면 그림 만들 메모리를 수십 MB 차지하므로, 파일 그대로(약 16MB) 두고 훑는다.
+ * [meanings]는 assets/tags.en.txt(uni/tagsen.py가 만든다). 줄이 태그와 차례로 맞는다.
  */
-class TagIndex(private val data: ByteArray) {
+class TagIndex(private val data: ByteArray, private val meanings: ByteArray? = null) {
+    val english get() = meanings != null
+
+    /** 뜻마다의 첫 자리. 찾을 때마다 처음부터 세지 않게 한다. */
+    private val starts = meanings?.let { m ->
+        IntArray(m.count { it == NEWLINE } + 1).also { at ->
+            var row = 0
+            for (i in m.indices) if (m[i] == NEWLINE) at[++row] = i + 1
+        }
+    }
+
     /**
      * 영어는 태그의 앞부분, 한글은 별명으로 찾는다. 똑같은 것, 앞부분이 맞는 것, 들어 있는 것 순이고 그 안에서는 많이 쓰인 순이다.
      * 똑같은 것 중 가장 많이 쓰인 것이 일반 태그면, 똑같은 다른 분류는 들어 있는 것으로 친다. 캐릭터의 별명에 "긴 머리" 같은 외모가 섞여 있다.
@@ -43,11 +54,11 @@ class TagIndex(private val data: ByteArray) {
         var general = false
         val first = ArrayList<Tag>()
         val second = ArrayList<Tag>()
-        fun ArrayList<Tag>.put(from: Int, end: Int) {
-            if (size < limit) add(read(from, end))
-        }
         var from = 0
         var row = 0
+        fun ArrayList<Tag>.put(from: Int, end: Int) {
+            if (size < limit) add(read(from, end, row - 1))
+        }
         while (from < data.size && same.size < limit) {
             if (row++ % 4096 == 0) check()
             val tab = next(TAB, from)
@@ -94,10 +105,13 @@ class TagIndex(private val data: ByteArray) {
 
     private fun find(key: ByteArray, from: Int, end: Int): Int = (from..end - key.size).firstOrNull { startsWith(key, it, end) } ?: -1
 
-    private fun read(from: Int, end: Int): Tag {
+    private fun read(from: Int, end: Int, row: Int): Tag {
         val (name, kind, count, keywords) = String(data, from, end - from, Charsets.UTF_8).split('\t')
-        return Tag(name, KINDS[kind] ?: Tag.Kind.GENERAL, count.toInt(), keywords.split(", ").filter { it.isNotEmpty() })
+        return Tag(name, KINDS[kind] ?: Tag.Kind.GENERAL, count.toInt(), keywords.split(", ").filter { it.isNotEmpty() }, meaning(row))
     }
+
+    private fun meaning(row: Int) =
+        if (starts == null || row + 1 >= starts.size) "" else String(meanings!!, starts[row], starts[row + 1] - 1 - starts[row], Charsets.UTF_8)
 
     private companion object {
         const val LIMIT = 30
@@ -111,15 +125,18 @@ class TagIndex(private val data: ByteArray) {
     }
 }
 
-/** 처음 찾을 때 읽어 두고, 글을 다 쓰면 [release]로 놓는다. */
-class TagStore(private val assets: AssetManager) {
+/** 처음 찾을 때 읽어 두고, 글을 다 쓰면 [release]로 놓는다. 뜻은 [english]일 때만 읽는다(약 14MB). */
+class TagStore(private val assets: AssetManager, private val english: () -> Boolean) {
     private val lock = Mutex()
     private var index: TagIndex? = null
 
     /** 자료를 읽지 못하면 후보가 없는 것으로 한다. 글쓰기를 막지 않는다. */
     suspend fun search(query: String, kind: Tag.Kind? = null): List<Tag> = withContext(Dispatchers.Default) {
         try {
-            val found = lock.withLock { index ?: TagIndex(assets.open("tags.tsv").use { it.readBytes() }).also { index = it } }
+            val found = lock.withLock {
+                val english = english()
+                index?.takeIf { it.english == english } ?: TagIndex(read("tags.tsv"), if (english) read("tags.en.txt") else null).also { index = it }
+            }
             found.search(query, kind) { ensureActive() }
         } catch (e: CancellationException) {
             throw e
@@ -127,6 +144,8 @@ class TagStore(private val assets: AssetManager) {
             emptyList()
         }
     }
+
+    private fun read(name: String) = assets.open(name).use { it.readBytes() }
 
     suspend fun release() = lock.withLock { index = null }
 }

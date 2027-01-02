@@ -4,8 +4,11 @@
 !/.gitattributes
 !/.github/
 !/README.md
+!/README.en.md
 !/MAINTENANCE.md
+!/MAINTENANCE.en.md
 !/PORTING.md
+!/PORTING.en.md
 !/LICENSE
 !/app/
 !/runner/
@@ -21,8 +24,10 @@
 /runner/*
 !/runner/build.sh
 !/runner/engine.cpp
+!/runner/finder.cpp
 !/runner/core.h
 !/runner/prep.h
+!/runner/lllite.h
 !/runner/text.h
 !/runner/tok.h
 !/runner/qnnhook.h
@@ -38,6 +43,7 @@
 
 /uni/*
 !/uni/tags.py
+!/uni/tagsen.py
 
 /docs/*
 !/docs/*.svg
@@ -51,6 +57,7 @@
 *.jks
 *.so
 *.bin
+!/app/src/main/assets/pose/*.bin
 *.onnx
 *.safetensors
 *.apk

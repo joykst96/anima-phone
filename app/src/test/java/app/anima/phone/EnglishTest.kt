@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModelProvider
@@ -107,6 +109,94 @@ class EnglishTest : AppTest() {
         settle()
     }
 
+    @Test fun `구도 제어와 인페인트`() {
+        compose.onNodeWithTag("prompt").performTextReplacement("1girl")
+        compose.onNodeWithTag("pickControl").performScrollTo().performClick()
+        settle()
+        answerPicker(android.provider.MediaStore.ACTION_PICK_IMAGES, refImage)
+        waitFor("크기 조절") { showsTag("resizeFrame") }
+        check("resize at once")
+        compose.onNodeWithTag("resizeUse").performClick()
+        waitFor("미리 보기") { showsTag("controlMap") }
+        for (kind in listOf("Grayscale", "Line art", "Depth", "Pose", "As is")) {
+            compose.onNodeWithText(kind).performScrollTo().performClick()
+            settle()
+            compose.onNodeWithTag("clearControl").performScrollTo()
+            check("control $kind")
+        }
+        compose.onNodeWithText("3:2").performScrollTo().performClick()
+        settle(1000)
+        compose.onNodeWithTag("resize").performScrollTo().performClick()
+        settle(1000)
+        check("resize dialog")
+        compose.onNodeWithText("Cancel").performClick()
+        settle()
+        compose.onNodeWithTag("sketch").performScrollTo().performClick()
+        waitFor("칠하는 화면") { showsTag("paint") }
+        check("sketch")
+        compose.onNodeWithTag("inpaintDone").performClick()
+        waitFor("카드") { showsTag("inpaintCard") }
+        check("sketch card")
+        compose.onNodeWithTag("leaveInpaint").performScrollTo().performClick()
+        settle()
+        generateToEnd()
+        compose.onNodeWithTag("inpaint").performScrollTo()
+        check("result with inpaint")
+        compose.onNodeWithTag("inpaint").performClick()
+        waitFor("칠하는 화면") { showsTag("paint") }
+        for (tool in listOf("Pen", "Eraser", "Mask")) {
+            compose.onNode(hasText(tool) and hasAnyAncestor(hasTestTag("tools"))).performClick()
+            settle()
+            check("tool $tool")
+        }
+        compose.onNode(hasText("Auto select") and hasAnyAncestor(hasTestTag("tools"))).performClick()
+        waitFor("받기") { showsTag("objectDownload") }
+        check("object missing")
+        compose.onNodeWithTag("objectDownload").performClick()
+        waitFor("받는 중") { shows("Downloading the auto select model") }
+        check("object downloading")
+        waitFor("읽는 중") { shows("Reading the picture") }
+        check("object reading")
+        waitFor("준비") { shows("Tap a person or object to add") && !shows("Reading") }
+        compose.onNodeWithTag("paint").performTouchInput { down(center); up() }
+        waitFor("후보") { shows("Match 2 of 3") }
+        check("object found")
+        compose.onNode(hasText("Mask") and hasAnyAncestor(hasTestTag("tools"))).performClick()
+        settle()
+        compose.onNodeWithTag("paint").performTouchInput { down(center); moveBy(Offset(60f, 60f)); up() }
+        settle()
+        compose.onNodeWithTag("inpaintDone").performClick()
+        waitFor("카드") { showsTag("inpaintCard") }
+        compose.onNodeWithTag("leaveInpaint").performScrollTo()
+        check("inpaint card")
+        compose.onNodeWithTag("leaveInpaint").performClick()
+        settle()
+        check("discard")
+    }
+
+    @Test fun `포즈 편집`() {
+        tap("makePose")
+        waitFor("포즈 편집") { showsTag("poseBodyArea") }
+        settle(600)
+        check("pose body")
+        tap("poseAdd")
+        check("pose two")
+        tap("poseMore")
+        check("pose more")
+        tap("poseMore")
+        compose.onNodeWithText("2D joints").performClick()
+        settle()
+        check("pose flat")
+        compose.onNodeWithTag("poseFlat").performTouchInput { down(center + Offset(0f, -60f)); moveBy(Offset(40f, 0f)); moveBy(Offset(20f, 0f)); up() }
+        settle()
+        check("pose flat changed")
+        tap("poseMore")
+        check("pose flat more")
+        compose.onNodeWithText("3D body").performClick()
+        settle()
+        check("pose ask")
+    }
+
     @Test fun `만들기부터 이전 결과까지`() {
         check("01_empty")
         pickReference(0)
@@ -174,7 +264,7 @@ class EnglishTest : AppTest() {
         tap("thumb")
         waitFor("한 장") { showsTag("detail") }
         check("19_detail")
-        assertTrue(shows("Turbo 0.2") && shows("Standard") && shows("Character"))
+        assertTrue(shows("Turbo 0.2") && shows("SPEED") && shows("Character"))
         tapText("Use these settings")
         waitFor("불러옴") { shows("Prompt and settings loaded.") }
         check("20_reuse")
@@ -203,10 +293,11 @@ class EnglishTest : AppTest() {
         }
         back()
         keyboard(true)
-        compose.onNodeWithTag("prompt").performScrollTo().performTextInput("blue ha")
+        compose.onNodeWithTag("prompt").performScrollTo().performTextInput("long h")
         settle(500)
         waitFor("후보") { showsTag("tag") }
         check("32_tags")
+        assertTrue("영어 뜻", shows("Hair long enough to extend past the shoulders"))
         compose.onNodeWithTag("prompt").performTextReplacement("\${hair")
         settle(500)
         waitFor("이름 후보") { shows("Hair color") }
@@ -220,7 +311,7 @@ class EnglishTest : AppTest() {
         tap("openLicenses")
         waitFor("라이선스") { showsTag("notice") }
         check("35_licenses")
-        for (name in listOf("SnapRef v3", "T5 tokenizer", "danbooru-tags-kr (tag suggestion data)", "NegPiP")) {
+        for (name in listOf("SnapRef v3", "T5 tokenizer", "danbooru-tags-kr (tag suggestion data)", "danbooru-tags-embeddinggemma-2 (English tag meanings)", "NegPiP")) {
             compose.onNodeWithTag("licenses").performScrollToNode(hasTestTag("credit:$name"))
             settle()
             check("36_$name", shot = name == "SnapRef v3")
@@ -304,6 +395,21 @@ class EnglishTest : AppTest() {
             settle()
             check("51_$s")
         }
+        choose(FakeScenario.COMPATIBLE)
+        waitFor("호환 모드") { showsTag("compatible") }
+        check("52_compatible")
+        compose.onNodeWithTag("compatible").performClick()
+        settle()
+        check("52b_compatible_about")
+        compose.onNodeWithText("OK").performClick()
+        settle()
+        choose(FakeScenario.COMPATIBLE_FAILS)
+        startGenerating()
+        waitFor("실패") { showsTag("openPorting") }
+        assertTrue(shows("The porting guide explains how")) // 자세한 글은 가짜 백엔드의 것이라 한국어다
+        compose.onNodeWithTag("openPorting").performScrollTo().performClick()
+        settle()
+        assertEquals("https://github.com/joykst96/anima-phone/blob/main/PORTING.en.md", org.robolectric.Shadows.shadowOf(activity).nextStartedActivity.dataString)
     }
 
     @Test fun `알림도 영어다`() {

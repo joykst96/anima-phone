@@ -18,6 +18,10 @@ import org.json.JSONObject
 
 data class UsedLora(val name: String, val strength: Float)
 
+/** [kind] = ControlKind.id */
+data class UsedControl(val kind: String, val strength: Float)
+data class UsedInpaint(val denoise: Float, val sketch: Boolean)
+
 /** 펼치기 전에 사용자가 적은 글. [wildcards]는 쓴 `${이름}`마다의 와카아카 ID */
 data class PromptSource(val prompt: String, val negativePrompt: String, val wildcards: Map<String, String>)
 
@@ -44,6 +48,10 @@ data class ResultInfo(
     val modelLabel: String = "",
     /** 적은 글과 그림에 쓴 글이 같으면 null */
     val source: PromptSource? = null,
+    val control: UsedControl? = null,
+    /** 인페인트로 만들었으면. 스케치가 아니면 고치기 전 그림([HistoryStore.beforeFile])도 남긴다 */
+    val inpaint: UsedInpaint? = null,
+    val sparse: Boolean = false,
 )
 
 /** 판을 고를 수 있기 전의 결과는 모두 이 판이다 */
@@ -63,6 +71,7 @@ class HistoryStore(private val dir: File) {
 
     fun imageFile(id: String) = File(dir, "$id.png")
     fun thumbFile(id: String) = File(dir, "$id.jpg")
+    fun beforeFile(id: String) = File(dir, "$id.before.png")
     private fun metaFile(id: String) = File(dir, "$id.json")
 
     suspend fun load() = withContext(Dispatchers.IO) {
@@ -77,7 +86,8 @@ class HistoryStore(private val dir: File) {
         _entries.update { now -> (now + found).distinctBy { it.id }.sortedByDescending { it.createdAt } }
     }
 
-    suspend fun add(image: Bitmap, info: ResultInfo): HistoryEntry = withContext(Dispatchers.IO) {
+    /** [before] = 고치기 전 그림의 파일 */
+    suspend fun add(image: Bitmap, info: ResultInfo, before: File? = null): HistoryEntry = withContext(Dispatchers.IO) {
         val entry = HistoryEntry(UUID.randomUUID().toString(), System.currentTimeMillis(), image.width, image.height, info)
         try {
             if (!dir.isDirectory && !dir.mkdirs()) throw IOException("폴더를 만들지 못함: $dir")
@@ -90,6 +100,7 @@ class HistoryStore(private val dir: File) {
                 true,
             )
             write(thumbFile(entry.id), thumb, Bitmap.CompressFormat.JPEG)
+            before?.copyTo(beforeFile(entry.id))
             metaFile(entry.id).writeText(encode(entry).toString()) // 마지막에 써서 반쯤 저장된 것은 목록에 안 뜬다
         } catch (e: IOException) {
             deleteFiles(entry.id)
@@ -108,6 +119,7 @@ class HistoryStore(private val dir: File) {
         metaFile(id).delete()
         imageFile(id).delete()
         thumbFile(id).delete()
+        beforeFile(id).delete()
     }
 
     private fun write(file: File, bitmap: Bitmap, format: Bitmap.CompressFormat) {
@@ -117,7 +129,7 @@ class HistoryStore(private val dir: File) {
     private fun encode(e: HistoryEntry) = JSONObject()
         .put("createdAt", e.createdAt).put("width", e.width).put("height", e.height)
         .put("prompt", e.info.prompt).put("negativePrompt", e.info.negativePrompt).put("seed", e.info.seed).put("promptCut", e.info.promptCut)
-        .put("planId", e.info.planId).put("planLabel", e.info.planLabel)
+        .put("planId", e.info.planId).put("planLabel", e.info.planLabel).put("sparse", e.info.sparse)
         .put("modelId", e.info.modelId).put("modelLabel", e.info.modelLabel)
         .put("refModes", JSONArray(e.info.refModes)).put("twoCharacters", e.info.twoCharacters)
         .put("loras", JSONArray(e.info.loras.map { JSONObject().put("name", it.name).put("strength", it.strength.toDouble()) }))
@@ -125,6 +137,8 @@ class HistoryStore(private val dir: File) {
         .putOpt("source", e.info.source?.let {
             JSONObject().put("prompt", it.prompt).put("negativePrompt", it.negativePrompt).put("wildcards", JSONObject(it.wildcards))
         })
+        .putOpt("control", e.info.control?.let { JSONObject().put("kind", it.kind).put("strength", it.strength.toDouble()) })
+        .putOpt("inpaint", e.info.inpaint?.let { JSONObject().put("denoise", it.denoise.toDouble()).put("sketch", it.sketch) })
 
     private fun decode(id: String, o: JSONObject): HistoryEntry {
         val loras = o.getJSONArray("loras")
@@ -141,6 +155,7 @@ class HistoryStore(private val dir: File) {
                 seed = o.getLong("seed") and MAX_SEED, // 엔진은 원래 이만큼만 썼다. 그래서 같은 그림이다
                 planId = o.getString("planId"),
                 planLabel = o.getString("planLabel"),
+                sparse = o.optBoolean("sparse"),
                 refModes = refModes,
                 loras = List(loras.length()) { i ->
                     loras.getJSONObject(i).let { UsedLora(it.getString("name"), it.getDouble("strength").toFloat()) }
@@ -154,6 +169,8 @@ class HistoryStore(private val dir: File) {
                     val ids = s.getJSONObject("wildcards")
                     PromptSource(s.getString("prompt"), s.getString("negativePrompt"), ids.keys().asSequence().associateWith { ids.getString(it) })
                 },
+                control = o.optJSONObject("control")?.let { UsedControl(it.getString("kind"), it.getDouble("strength").toFloat()) },
+                inpaint = o.optJSONObject("inpaint")?.let { UsedInpaint(it.getDouble("denoise").toFloat(), it.getBoolean("sketch")) },
             ),
         )
     }

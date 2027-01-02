@@ -15,6 +15,7 @@ val Stage.label
     get() = when (this) {
         Stage.TEXT -> msg(R.string.stage_text)
         Stage.REFERENCE -> msg(R.string.stage_reference)
+        Stage.GUIDE -> msg(R.string.stage_guide)
         Stage.LOAD -> msg(R.string.stage_load)
         Stage.LORA -> msg(R.string.stage_lora)
         Stage.SAMPLE -> msg(R.string.stage_sample)

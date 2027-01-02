@@ -82,8 +82,48 @@
    "name": "Qwen-Image VAE",
    "by": "Alibaba Cloud",
    "license": "Apache 2.0",
-   "change": "인코더만 ONNX로 변환",
+   "change": "ONNX와 NPU용으로 변환",
    "url": "https://huggingface.co/Qwen/Qwen-Image",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "SAM 2.1 Hiera Base+",
+   "by": "Meta",
+   "license": "Apache 2.0",
+   "change": "ONNX로 변환하고 가중치를 fp16으로 줄임",
+   "url": "https://huggingface.co/facebook/sam2.1-hiera-base-plus",
+   "files": [
+    "apache-2.0.txt"
+   ]
+  },
+  {
+   "name": "Anima LLLite (any-test-like v2, inpainting v2)",
+   "by": "kohya-ss",
+   "license": "CircleStone 비상업 라이선스 v1.2",
+   "change": "NPU용으로 변환",
+   "url": "https://huggingface.co/kohya-ss/Anima-LLLite",
+   "files": [
+    "circlestone-1.2.txt"
+   ]
+  },
+  {
+   "name": "Anima ControlNet-LLLite (3dpose outline)",
+   "by": "toyxyz",
+   "license": "CircleStone 비상업 라이선스 v1.2",
+   "change": "NPU용으로 변환",
+   "url": "https://huggingface.co/toyxyz/Anima_ControlNet-LLLite",
+   "files": [
+    "circlestone-1.2.txt"
+   ]
+  },
+  {
+   "name": "Depth Anything V2 Small",
+   "by": "Depth Anything",
+   "license": "Apache 2.0",
+   "change": "ONNX로 변환",
+   "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small",
    "files": [
     "apache-2.0.txt"
    ]
@@ -142,6 +182,27 @@
    ]
   },
   {
+   "name": "danbooru-tags-embeddinggemma-2 (영어 태그 뜻)",
+   "by": "joykst96",
+   "license": "CC BY 4.0(상위 자료는 전문 참고)",
+   "change": "영어 뜻만 남기고, 이름을 되풀이할 뿐인 뜻은 뺌",
+   "url": "https://huggingface.co/datasets/joykst96/danbooru-tags-embeddinggemma-2",
+   "files": [
+    "danbooru-tags-en.txt"
+   ]
+  },
+  {
+   "name": "MHR(Momentum Human Rig)",
+   "by": "Meta",
+   "license": "Apache 2.0",
+   "change": "포즈 편집에 쓸 네 체형만 가벼운 모형으로 줄임",
+   "url": "https://github.com/facebookresearch/MHR",
+   "files": [
+    "mhr-notice.txt",
+    "apache-2.0.txt"
+   ]
+  },
+  {
    "name": "Kotlin, kotlinx.coroutines",
    "by": "JetBrains",
    "license": "Apache 2.0",
@@ -170,8 +231,10 @@
   "pixel-decoder-notice.txt": "Anima Pixel Decoder NOTICE",
   "speed-mit.txt": "SPEED License (MIT)",
   "danbooru-tags-kr.txt": "danbooru-tags-kr License and Attribution",
+  "danbooru-tags-en.txt": "danbooru-tags-embeddinggemma-2 NOTICE",
   "onnxruntime-mit.txt": "ONNX Runtime License (MIT)",
   "onnxruntime-third-party.txt": "ONNX Runtime Third Party Notices",
-  "qualcomm-notice.txt": "Qualcomm NOTICE"
+  "qualcomm-notice.txt": "Qualcomm NOTICE",
+  "mhr-notice.txt": "MHR NOTICE"
  }
 }

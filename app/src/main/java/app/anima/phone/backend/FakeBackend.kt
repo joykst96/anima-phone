@@ -34,6 +34,11 @@ enum class FakeScenario(val label: String) {
     LORA_UNSUPPORTED("LoRA 사용 불가"),
     INTERNAL("그리는 중 오류"),
     NO_EXTRAS("참조·LoRA 미지원 기기"),
+    OLD_GRAPHS("LLLite를 받는 1024급 그래프 없음"),
+    COMPATIBLE("호환 모드, 모델 파일 없음"),
+    COMPATIBLE_FAILS("호환 모드, 그리는 중 오류");
+
+    val newChip get() = this == COMPATIBLE || this == COMPATIBLE_FAILS
 }
 
 /**
@@ -67,13 +72,14 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
         val models = MODELS.map { (id, label) ->
             val absent = missing(id)
             val kept = own(id).sumOf { if (it in absent) parts[it.path] ?: 0 else it.size }
-            ModelChoice(id, label, absent.isEmpty(), absent.sumOf { it.size }, own(id).sumOf { it.size }, kept)
+            ModelChoice(id, label, absent.isEmpty(), absent.sumOf { it.size }, own(id).sumOf { it.size }, kept, sparse = true, guidedFull = scenario != FakeScenario.OLD_GRAPHS)
         }
         val extras = scenario != FakeScenario.NO_EXTRAS
         return Capabilities(
             sizes = SIZES.flatMap { g -> g.options.map { it.size } },
             plans = PLANS,
             deviceSupported = scenario != FakeScenario.UNSUPPORTED_DEVICE,
+            compatible = scenario.newChip,
             refModes = if (extras) REF_MODES else emptyList(),
             loraRankLimit = if (extras) LORA_RANK_LIMIT else 0,
             modelReady = models.any { it.ready },
@@ -85,7 +91,32 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
             modelPage = PAGE.takeIf { scenario != FakeScenario.NO_DOWNLOAD },
             sizeGroups = SIZES,
             models = models,
+            controlKinds = if (extras) Names.CONTROLS else emptyList(),
+            inpaint = extras,
+            objects = extras,
         )
+    }
+
+    /** 물건 찾는 모델은 늘 처음부터 받는다 */
+    private var objects = false
+    override suspend fun objectBytes() = if (objects) 0 else OBJECT_BYTES
+    override fun downloadObjects(): Flow<ImportEvent> = flow {
+        if (scenario == FakeScenario.DOWNLOAD_FAILS) return@flow emit(ImportEvent.Failed(msg(R.string.import_disconnected)))
+        for (i in 0..20) {
+            emit(ImportEvent.Progress(OBJECT_BYTES * i / 20, OBJECT_BYTES))
+            delay((400 * timeScale).toLong())
+        }
+        objects = true
+        emit(ImportEvent.Done)
+    }
+    override suspend fun readObjects(picture: Bitmap, key: String) = delay((6000 * timeScale).toLong())
+
+    /** 그림은 보지 않고 누른 자리에 크기가 다른 동그라미 셋을 낸다 */
+    override suspend fun findObjects(key: String, x: Float, y: Float, size: Size): FoundObjects {
+        delay((200 * timeScale).toLong())
+        return FoundObjects(listOf(60, 140, 300).map { r ->
+            ByteArray(size.width * size.height) { i -> val dx = i % size.width - x; val dy = i / size.width - y; if (dx * dx + dy * dy < r * r) 1 else 0 }
+        }, 1)
     }
 
     private fun own(model: String) = manifest.filter { it.model == model }
@@ -164,7 +195,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
     }
 
     override fun estimateSeconds(req: GenRequest): Int =
-        timeline(req, fresh = true)?.let { (it.sumOf(Slice::millis) / 1000f).roundToInt() } ?: 0
+        if (scenario.newChip) 0 else timeline(req, fresh = true)?.let { (it.sumOf(Slice::millis) / 1000f).roundToInt() } ?: 0
 
     override fun generate(req: GenRequest): Flow<GenEvent> = flow {
         if (!busy.compareAndSet(false, true)) {
@@ -198,6 +229,16 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
                 emit(GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("참조 그림의 수나 방식이 맞지 않습니다.")))
                 return@flow
             }
+            val plan = PLANS.first { it.id == req.planId }
+            if ((req.control != null || req.inpaint != null) && !plan.guided && capabilities().models.find { it.id == req.modelId }?.guidedFull != true || req.control != null && req.inpaint != null) {
+                emit(GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("구도 제어나 인페인트를 쓸 수 없는 설정입니다.")))
+                return@flow
+            }
+            val edit = req.inpaint?.let { withContext(Dispatchers.IO) { Inpainting.read(context, it) } }
+            if (edit != null && (Size(edit.original.width, edit.original.height) != req.size || edit.mask.none { it == 1.toByte() })) {
+                emit(GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("고칠 그림의 크기가 다르거나 칠한 곳이 없습니다.")))
+                return@flow
+            }
             val total = slices.sumOf { it.millis }.toFloat()
             val timings = linkedMapOf<Stage, Long>()
             var elapsed = 0L
@@ -211,17 +252,31 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
                 elapsed += s.millis
                 timings.merge(s.stage, s.millis, Long::plus)
                 if (s.stage == Stage.REFERENCE && s.step == s.total) encodedReferences = req.references
-                if (sampling) preview = previewOf(sample ?: loadSample(req).also { sample = it }, s.step, s.total)
+                if (sampling) preview = previewOf(sample ?: draw(req, edit).also { sample = it }, s.step, s.total)
             }
-            emit(GenEvent.Done(sample ?: loadSample(req), req.seed, timings, promptCut = req.prompt.length + req.negativePrompt.length > CUT_LETTERS))
+            emit(GenEvent.Done(sample ?: draw(req, edit), req.seed, timings, promptCut = req.prompt.length + req.negativePrompt.length > CUT_LETTERS))
         } finally {
             busy.set(false)
         }
     }
 
+    /** 인페인트면 진짜처럼 칠한 곳에만 새 그림을 얹는다. */
+    private suspend fun draw(req: GenRequest, edit: Inpainting.Input?): Bitmap {
+        val drawn = loadSample(req)
+        if (edit == null || req.inpaint!!.sketch) return drawn
+        return withContext(Dispatchers.Default) {
+            Inpainting.paste(edit.original, drawn, Inpainting.blend(edit.mask, drawn.width, drawn.height, req.inpaint.grow))
+        }
+    }
+
+    override suspend fun controlMap(image: Uri, kind: String, size: Size, place: Placement): Bitmap? = withContext(Dispatchers.Default) {
+        val (picture, at) = readControl(context, image, size, place)
+        ControlMap.of(picture, kind)?.onto(size, at, kind)
+    }
+
     /** [fresh]면 참조 그림을 처음 읽는 것으로 친다. */
     private fun timeline(req: GenRequest, fresh: Boolean = false): List<Slice>? {
-        val steps = (if (req.size.width * req.size.height <= 512 * 512) SMALL_STEP_MILLIS else STEP_MILLIS)[req.planId] ?: return null
+        val steps = (if (req.size.width * req.size.height <= 512 * 512) SMALL_STEP_MILLIS else STEP_MILLIS)[req.planId]?.map { if (req.sparse && it == FULL_STEP) it - 1000 else it } ?: return null
         return buildList {
             add(Slice(Stage.TEXT, 1, 1, 3500))
             if (req.loras.isNotEmpty()) add(Slice(Stage.LORA, 1, 1, 800))
@@ -230,6 +285,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
                 // 인코딩은 장수와 상관없이 합쳐서 7.5초, 읽기는 장마다 1.2초
                 repeat(count) { add(Slice(Stage.REFERENCE, it + 1, count, 7500L / count + 1200)) }
             }
+            if (req.control != null || req.inpaint != null) add(Slice(Stage.GUIDE, 1, 1, if (req.inpaint != null) 2400 else 200))
             repeat(2) { add(Slice(Stage.LOAD, it + 1, 2, 4500)) } // 한 장마다 새로 올린다
             steps.forEachIndexed { i, ms -> add(Slice(Stage.SAMPLE, i + 1, steps.size, ms)) }
             add(Slice(Stage.DECODE, 1, 1, 1000))
@@ -243,7 +299,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
             GenEvent.Failed(ErrorCode.BAD_IMAGE, Msg.Raw("참조 그림의 형식을 알 수 없습니다."))
         s.stage == Stage.LORA && scenario == FakeScenario.LORA_UNSUPPORTED ->
             GenEvent.Failed(ErrorCode.LORA_UNSUPPORTED, Msg.Raw("LoRA의 층 구조가 이 모델과 맞지 않습니다."))
-        s.stage == Stage.SAMPLE && s.step == 4 && scenario == FakeScenario.INTERNAL ->
+        s.stage == Stage.SAMPLE && s.step == 4 && scenario in setOf(FakeScenario.INTERNAL, FakeScenario.COMPATIBLE_FAILS) ->
             GenEvent.Failed(ErrorCode.INTERNAL, Msg.Raw("NPU가 4번째 스텝에서 응답하지 않았습니다."))
         else -> null
     }
@@ -332,7 +388,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
         const val COPY_PER_SECOND = 70_000_000L
         const val DOWNLOAD_PER_SECOND = 40_000_000L
         const val PAGE = "https://example.com/anima-models"
-        val WITHOUT_MODELS = setOf(FakeScenario.MODEL_MISSING, FakeScenario.IMPORT_FAILS, FakeScenario.DOWNLOAD_FAILS, FakeScenario.NO_DOWNLOAD)
+        val WITHOUT_MODELS = setOf(FakeScenario.MODEL_MISSING, FakeScenario.IMPORT_FAILS, FakeScenario.DOWNLOAD_FAILS, FakeScenario.NO_DOWNLOAD, FakeScenario.COMPATIBLE)
         const val CUT_LETTERS = 2000 // 512토큰쯤
         const val MAX_HEADER = 32L * 1024 * 1024
         val DOWN_SUFFIXES = listOf("lora_down.weight", "lora_A.weight", "lora_A.default.weight")
@@ -342,14 +398,18 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
             RefMode("style", Names.mode("style"), false, 64),
         )
         const val MAX_REFERENCES = 3
+        const val OBJECT_BYTES = 165_780_783L
         val TWO = TwoCharacters(maxImages = 2, loraRankLimit = 32)
         val PLANS = listOf(
-            Plan("sp8", Names.plan("sp8"), 8, 24),
+            Plan("sp8", Names.plan("sp8"), 8, 24, speed = true),
+            Plan("full8", Names.plan("full8"), 8, 45, guided = false, speed = false),
         )
 
         // S23+ 실측: 512² 스텝 1.2초, 1024² 스텝 5.6초
+        const val FULL_STEP = 5600L
         val STEP_MILLIS = mapOf(
-            "sp8" to List(5) { 1200L } + List(3) { 5600L },
+            "sp8" to List(5) { 1200L } + List(3) { FULL_STEP },
+            "full8" to List(8) { FULL_STEP },
         )
         val SMALL_STEP_MILLIS = mapOf("sp8" to List(8) { 950L })
 
@@ -362,7 +422,7 @@ class FakeBackend(private val context: Context, private val timeScale: Float = 1
             SizeGroup("512", msg(R.string.size_group, "512"), 21, listOf(
                 SizeOption("1:1", Size(512, 512)), SizeOption("2:3", Size(384, 576)), SizeOption("3:2", Size(576, 384)),
                 SizeOption("9:16", Size(384, 672)), SizeOption("16:9", Size(672, 384)),
-            )),
+            ), fixedPlan = true),
         )
     }
 }

@@ -32,7 +32,7 @@ open class AnimaApplication : Application() {
     val drafts by lazy { DraftStore(this) }
     val references by lazy { ReferenceStore(this) }
     val licenses by lazy { LicenseStore(assets) }
-    val tags by lazy { TagStore(assets) }
+    val tags by lazy { TagStore(assets) { getString(R.string.language) != "ko" } }
     val settings by lazy { SettingsStore(this) }
     val wildcards by lazy { Wildcards(scope, File(filesDir, "wildcards"), wildcardServer) { settings.wakaakaUser } }
     val updates by lazy { UpdateCheck(updateServer, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()) }

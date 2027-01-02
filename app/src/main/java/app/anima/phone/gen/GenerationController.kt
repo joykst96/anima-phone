@@ -14,6 +14,8 @@ import app.anima.phone.data.HistoryEntry
 import app.anima.phone.data.HistoryStore
 import app.anima.phone.data.PromptSource
 import app.anima.phone.data.ResultInfo
+import app.anima.phone.data.UsedControl
+import app.anima.phone.data.UsedInpaint
 import app.anima.phone.data.UsedLora
 import app.anima.phone.msg
 import app.anima.phone.said
@@ -223,6 +225,7 @@ class GenerationController(
             seed = done.seed,
             planId = job.plan.id,
             planLabel = job.planLabel,
+            sparse = job.request.sparse,
             refModes = job.refModes.map { it.id },
             twoCharacters = job.request.twoCharacters,
             loras = job.loras,
@@ -231,9 +234,12 @@ class GenerationController(
             modelId = job.request.modelId,
             modelLabel = job.modelLabel,
             source = job.source,
+            control = job.request.control?.let { UsedControl(it.kind, it.strength) },
+            inpaint = job.request.inpaint?.let { UsedInpaint(it.denoise, it.sketch) },
         )
+        val before = job.request.inpaint?.takeIf { !it.sketch }?.image?.path?.let(::File)
         return try {
-            GenState.Done(history.add(done.image, info))
+            GenState.Done(history.add(done.image, info, before))
         } catch (e: IOException) {
             Log.e(TAG, "결과 저장 실패", e)
             GenState.Failed(ErrorCode.INTERNAL, msg(R.string.fail_store))

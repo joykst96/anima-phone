@@ -1,5 +1,7 @@
 package app.anima.phone
 
+import app.anima.phone.backend.libraryPath
+import android.os.Build
 import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
@@ -48,7 +50,7 @@ class ProbeActivity : Activity() {
         thread {
             try {
                 val p = ProcessBuilder(listOf("$lib/libanima_${cmd[0]}.so") + cmd.drop(1)).redirectErrorStream(true)
-                    .apply { environment()["LD_LIBRARY_PATH"] = "$lib:/vendor/lib64"; environment()["ADSP_LIBRARY_PATH"] = lib }.start()
+                    .apply { environment()["LD_LIBRARY_PATH"] = libraryPath(File(lib), Build.VERSION.SDK_INT); environment()["ADSP_LIBRARY_PATH"] = lib }.start()
                 p.inputStream.bufferedReader().forEachLine { log(it) }
                 log("exit=${p.waitFor()}")
             } catch (e: Exception) {

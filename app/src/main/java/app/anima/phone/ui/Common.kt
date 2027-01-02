@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
@@ -26,16 +27,23 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,14 +54,17 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.anima.phone.R
 import app.anima.phone.data.decodeImage
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -191,3 +202,38 @@ const val SEGMENTS_PER_ROW = 3
 @Composable
 fun buttonBorder(enabled: Boolean = true) =
     BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+
+/**
+ * 이름, 막대, 지금 값을 한 줄에. 끄는 동안에는 화면 값만 바꾸고 손을 떼면 [onSet]을 부른다. [live]면 끄는 동안에도 부른다.
+ * [name] = 막대만 읽어 줄 때의 이름
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ValueSlider(
+    label: String?, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, text: (Float) -> String, name: String, live: Boolean = false, onSet: (Float) -> Unit,
+) {
+    val state = remember(if (live) Unit else value, range) { SliderState(value, trackRange = range) }
+    SideEffect { if (live && state.value != value) state.value = value }
+    val perUnit = (1 / step).roundToInt().toFloat()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (label != null) Text(label)
+        Slider(
+            state,
+            {
+                state.value = ((it * perUnit).roundToInt() / perUnit).coerceIn(range)
+                if (live) onSet(state.value)
+            },
+            Modifier.weight(1f).padding(start = if (label != null) 14.dp else 0.dp, end = 14.dp)
+                .semantics { contentDescription = name; stateDescription = text(state.value) },
+            onValueChangeFinished = { onSet(state.value) },
+            thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
+            track = {
+                SliderDefaults.Track(
+                    it, Modifier.height(4.dp), thumbTrackGapSize = 0.dp, drawStopIndicator = null,
+                    colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+            },
+        )
+        Text(text(state.value))
+    }
+}
