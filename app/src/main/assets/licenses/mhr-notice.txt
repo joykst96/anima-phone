@@ -1,0 +1,16 @@
+MHR body files for comfyui-kludge (OpenPose to 3D Body, 3D Pose Editor)
+
+Made 2026-12-04 by comfyui-kludge tools/make_mhr_assets.py from:
+  MHR, Momentum Human Rig, Copyright (c) Meta Platforms, Inc. and affiliates.
+  https://github.com/facebookresearch/MHR/releases/tag/v1.2.2
+  mhr-assets-v1-common.zip (rig.npz), mhr-assets-v1-lod1.zip (lod1.npz)
+  Licensed under the Apache License, Version 2.0 (LICENSE.txt in this folder).
+
+Changes from the original files:
+  - LOD1 mesh only; lengths converted from centimetres to metres.
+  - The mesh is the neutral body (base_shape, all identity coefficients 0).
+  - mhr_identity45.bin.gz holds identity components 0-44 of shape_vectors; the 72 expression components and the
+    corrective blendshapes are left out.
+  - Skin influences cut from 8 to 4 per vertex (no vertex has more than 4 nonzero weights).
+  - Twist bones (*_proc) written as rules derived from parameter_transform.
+  - Five face points (nose, eyes, ears) added, chosen by geometric rules on the mesh (see the script).

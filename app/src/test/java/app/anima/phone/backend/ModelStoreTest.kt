@@ -105,6 +105,14 @@ class ModelStoreTest {
         assertEquals(listOf("enc.onnx", "headn.onnx", "sp8.txt", "verified.tsv"), dir.walk().filter { it.isFile }.map { it.name }.sorted().toList())
     }
 
+    @Test fun 맨_위_폴더의_판마다_다른_파일을_이름으로_가려낸다() {
+        val model = { path: String -> ModelStore.Entry("0", 1, path).model }
+        for (name in listOf("u0_1024_qnn.bin", "p0_512.onnx", "n1_512.onnx", "ps0_1024.onnx", "ns1_1024.onnx", "pl0_1024.onnx", "pl1_1024.onnx", "final_w.bin", "sp8_mods.bin", "lo8_fmods.bin", "refmods_cs.bin", "adaln.bin", "lo8_adaln.bin"))
+            assertEquals(name, "turbo-v0.2", model(name))
+        for (name in listOf("enc.onnx", "encn.onnx", "encn_qnn.bin", "decn_qnn.bin", "headn.onnx", "lq.bin", "g_none.ab", "sp8.txt", "lo8.txt", "t/te8.onnx", "lite/pose.bin")) assertEquals(name, null, model(name))
+        assertEquals("turbo-v1.1", model("turbo-v1.1/pl0_1024.onnx"))
+    }
+
     @Test fun 앱을_갱신해_못_쓰게_된_옛_파일도_세고_지운다() = runBlocking {
         for (model in manyStore.models) assertEquals(ImportEvent.Done, manyStore.import(model) { sources(many) }.toList().last())
         assertEquals(manyStore.models.map { manyStore.ownBytes(it) }, manyStore.models.map { manyStore.keptBytes(it) })

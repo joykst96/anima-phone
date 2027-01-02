@@ -237,6 +237,9 @@ class TagSuggestions(
     }
 }
 
+/** 겹친 쉼표는 하나로 줄이고 끝에 남은 쉼표는 지운다. 태그 사이의 줄바꿈과 나머지 글은 그대로 둔다. 생성을 누를 때만 쓴다 */
+fun tidyCommas(text: String) = text.replace(Regex(",(\\s*,)+"), ",").replace(Regex("\\s*,\\s*$"), "")
+
 /**
  * 태그 후보가 나오는 여러 줄 칸. 커서와 한글 조합 상태는 여기에만 있고 밖에는 글만 알린다.
  * [text]는 한 박자 늦게 올 수 있어 바뀌었다는 신호로만 쓰고, 비교는 늘 최신인 [latest]와 한다.
@@ -255,7 +258,8 @@ fun PromptField(
     LaunchedEffect(text) {
         val now = latest()
         if (now != value.text) {
-            value = TextFieldValue(now, TextRange(now.length))
+            // 쉼표만 정리된 것이면 쓰던 자리를 지킨다
+            value = TextFieldValue(now, TextRange(if (now == tidyCommas(value.text)) value.selection.end.coerceAtMost(now.length) else now.length))
             if (focused) suggestions.close()
         }
     }
@@ -359,7 +363,7 @@ private fun TagPages(suggestions: TagSuggestions, rows: Float) {
     if (pages.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp).selectableGroup()) {
         pages.forEachIndexed { i, kind -> KindTab(kind, i == pager.currentPage) { scope.launch { pager.animateScrollToPage(i) } } }
     }
-    val aliases = stringResource(R.string.language) == "ko" // 영어 화면에서는 한글 별명을 읽을 수 없다
+    val aliases = stringResource(R.string.language) == "ko" // 영어 화면에서는 한글 별명 대신 영어 뜻을 보인다
     // 후보가 적은 분류로 넘겨도 높이가 흔들리지 않게 전체의 높이를 지킨다
     val height = ROW * minOf(rows, suggestions.tags[null].orEmpty().size.toFloat())
     HorizontalPager(pager, Modifier.fillMaxWidth().heightIn(height, ROW * rows), verticalAlignment = Alignment.Top) { page ->
@@ -374,7 +378,7 @@ private fun TagPages(suggestions: TagSuggestions, rows: Float) {
             LazyColumn(Modifier.fillMaxWidth().testTag("tags:${kind ?: "ALL"}"), rememberListAt(active)) {
                 itemsIndexed(tags) { i, it ->
                     val detail = if (aliases) it.keywords.joinToString(", ") else ""
-                    SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}", i == active) { suggestions.pick(it) }
+                    SuggestionRow(it.name, detail, "${stringResource(it.kind.label)} ${countText(it.count)}", i == active, if (aliases) "" else it.meaning) { suggestions.pick(it) }
                 }
             }
         }
@@ -418,21 +422,24 @@ private fun rememberListAt(active: Int?): LazyListState {
 }
 
 @Composable
-private fun SuggestionRow(name: String, detail: String, side: String, on: Boolean, onClick: () -> Unit) {
+private fun SuggestionRow(name: String, detail: String, side: String, on: Boolean, meaning: String = "", onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
+    Column(
         Modifier.fillMaxWidth().then(if (on) Modifier.background(MaterialTheme.colorScheme.primaryContainer).semantics { selected = true } else Modifier)
-            .clickable(onClick = onClick).heightIn(min = ROW).padding(horizontal = 16.dp, vertical = 6.dp).testTag("tag"),
-        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            .clickable(onClick = onClick).heightIn(min = ROW).padding(horizontal = 16.dp, vertical = if (meaning.isEmpty()) 6.dp else 4.dp).testTag("tag"),
+        Arrangement.Center,
     ) {
-        Text(
-            buildAnnotatedString {
-                append(name)
-                if (detail.isNotEmpty()) withStyle(SpanStyle(color = muted)) { append("  $detail") }
-            },
-            Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        Text(side, color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                buildAnnotatedString {
+                    append(name)
+                    if (detail.isNotEmpty()) withStyle(SpanStyle(color = muted)) { append("  $detail") }
+                },
+                Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(side, color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        }
+        if (meaning.isNotEmpty()) Text(meaning, color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

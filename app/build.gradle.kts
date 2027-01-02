@@ -70,14 +70,17 @@ dependencies {
     robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-14663667-2-i7")
 }
 
+// NPU 세대마다 쓰는 라이브러리가 다르다. 73 = 모델을 컴파일한 8 Gen 2, 나머지는 그 모델을 호환 모드로 돌려 볼 더 새로운 칩(backend/Chip.kt)
+val htp = listOf(73, 75, 79, 81, 85).flatMap { listOf("libQnnHtpV${it}Stub.so", "libQnnHtpV${it}Skel.so") }
+
 // 엔진 실행 파일과 NPU 라이브러리: ../runner(빌드는 runner/build.sh), ../pkg에서 모은다
 val copyEngineLibs = tasks.register<Sync>("copyEngineLibs") {
     into(layout.buildDirectory.dir("engine-libs/arm64-v8a"))
-    from("../runner") { include("engine"); rename { "libanima_$it.so" } }
+    from("../runner") { include("engine", "finder"); rename { "libanima_$it.so" } }
     from("../pkg/ort-android/jni/arm64-v8a") { include("libonnxruntime.so") }
-    from("../pkg/qnn-runtime-2.53/jni/arm64-v8a") { include("libQnnHtp.so", "libQnnSystem.so", "libQnnHtpV73Stub.so", "libQnnHtpV73Skel.so") }
+    from("../pkg/qnn-runtime-2.53/jni/arm64-v8a") { include(listOf("libQnnHtp.so", "libQnnSystem.so") + htp) }
     doLast {
-        val missing = listOf("libanima_engine.so", "libonnxruntime.so", "libQnnHtp.so", "libQnnSystem.so", "libQnnHtpV73Stub.so", "libQnnHtpV73Skel.so").filterNot { destinationDir.resolve(it).exists() }
+        val missing = (listOf("libanima_engine.so", "libanima_finder.so", "libonnxruntime.so", "libQnnHtp.so", "libQnnSystem.so") + htp).filterNot { destinationDir.resolve(it).exists() }
         if (missing.isNotEmpty()) logger.warn("경고: $missing 이(가) 없어 이 APK로는 그림을 만들 수 없습니다. MAINTENANCE.md의 '준비'와 '빌드'를 보세요.")
     }
 }

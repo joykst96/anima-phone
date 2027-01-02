@@ -1,5 +1,6 @@
 package app.anima.phone.ui
 
+import android.util.Size
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -219,9 +220,10 @@ private fun DeleteDialog(count: Int, onDelete: () -> Unit, onDismiss: () -> Unit
 @Composable
 fun DetailScreen(
     vm: MainViewModel, entries: List<HistoryEntry>, entry: HistoryEntry,
-    onShow: (HistoryEntry) -> Unit, onBack: () -> Unit, onReuse: () -> Unit,
+    onShow: (HistoryEntry) -> Unit, onBack: () -> Unit, onLeave: () -> Unit,
 ) {
     var confirming by remember { mutableStateOf(false) }
+    var before by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(entries)
     val show by rememberUpdatedState(onShow)
     // 저장해 두지 않는다. 다시 만들어질 때는 쪽 번호가 아니라 보던 그림에서 시작해야 그 사이 늘어난 결과에 밀리지 않는다.
@@ -255,16 +257,17 @@ fun DetailScreen(
                 Column(Modifier.width(SIDE_WIDTH).fillMaxHeight()) {
                     key(entry.id) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                            ResultActions(vm, entry)
-                            Details(entry) { vm.reuse(entry, original = true); onReuse() }
+                            ResultActions(vm, entry, onLeave)
+                            vm.beforeFile(entry)?.let { BeforeButton { before = it } }
+                            Details(vm, entry) { vm.reuse(entry, original = true); onLeave() }
                         }
                     }
-                    BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onReuse() }) }
+                    BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onLeave() }) }
                 }
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(Modifier.weight(1f).fillMaxHeight().navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
                     PageButton(R.drawable.ic_prev, R.string.image_previous, pager.currentPage > 0) { turn(-1) }
-                    HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), key = { entries[it].id }) { page -> ZoomableImage(vm, entries[page], wheel = true) }
+                    HorizontalPager(pager, Modifier.weight(1f).fillMaxHeight(), key = { entries[it].id }) { page -> ZoomableImage(vm, entries[page], wheel = true, before = before && entries[page] == entry) }
                     PageButton(R.drawable.ic_next, R.string.image_next, pager.currentPage < entries.lastIndex) { turn(1) }
                 }
             }
@@ -272,9 +275,9 @@ fun DetailScreen(
         }
         // 보는 동안 새 결과가 앞에 들어와도 key 덕분에 보던 그림에 머문다.
         HorizontalPager(pager, Modifier.weight(1f), key = { entries[it].id }) { page ->
-            DetailPage(vm, entries[page]) { vm.reuse(entries[page], original = true); onReuse() }
+            DetailPage(vm, entries[page], onLeave) { vm.reuse(entries[page], original = true); onLeave() }
         }
-        BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onReuse() }) }
+        BottomBar { PrimaryButton(stringResource(R.string.reuse), { vm.reuse(entry); onLeave() }) }
     }
     if (confirming) {
         DeleteDialog(1, onDelete = { confirming = false; onBack(); vm.delete(listOf(entry)) }, onDismiss = { confirming = false })
@@ -287,15 +290,17 @@ private fun PageButton(@DrawableRes icon: Int, @StringRes name: Int, enabled: Bo
     IconButton(onClick, Modifier.padding(horizontal = 4.dp), enabled) { Icon(painterResource(icon), stringResource(name)) }
 
 @Composable
-private fun DetailPage(vm: MainViewModel, entry: HistoryEntry, onOriginal: () -> Unit) {
+private fun DetailPage(vm: MainViewModel, entry: HistoryEntry, onLeave: () -> Unit, onOriginal: () -> Unit) {
+    var before by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // 세로로 긴 그림은 폭을 다 채우면 한눈에 안 들어온다. 자리는 폭을 다 쓰게 두어 확대했을 때 넓게 본다.
         val screen = LocalConfiguration.current
         val ratio = maxOf(entry.width.toFloat() / entry.height, screen.screenWidthDp / maxPictureHeight().value)
-        Box(Modifier.fillMaxWidth().aspectRatio(ratio)) { ZoomableImage(vm, entry) }
+        Box(Modifier.fillMaxWidth().aspectRatio(ratio)) { ZoomableImage(vm, entry, before = before) }
         Column(Modifier.padding(horizontal = 16.dp)) {
-            ResultActions(vm, entry)
-            Details(entry, onOriginal)
+            ResultActions(vm, entry, onLeave)
+            vm.beforeFile(entry)?.let { BeforeButton { before = it } }
+            Details(vm, entry, onOriginal)
         }
     }
 }
@@ -305,8 +310,10 @@ private fun DetailPage(vm: MainViewModel, entry: HistoryEntry, onOriginal: () ->
  * 휠은 [wheel]이 아니면 화면을 스크롤하는 데 쓰므로 Ctrl을 누른 채 굴려야 한다.
  */
 @Composable
-private fun ZoomableImage(vm: MainViewModel, entry: HistoryEntry, wheel: Boolean = false) {
-    val image by rememberImage(vm.imageFile(entry))
+private fun ZoomableImage(vm: MainViewModel, entry: HistoryEntry, wheel: Boolean = false, before: Boolean = false) {
+    val made by rememberImage(vm.imageFile(entry))
+    val original by rememberImage(vm.beforeFile(entry))
+    val image = original.takeIf { before } ?: made
     val thumb by rememberImage(vm.thumbFile(entry))
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -382,7 +389,7 @@ private suspend fun PointerInputScope.detectZoom(canPan: () -> Boolean, onMove: 
 }
 
 @Composable
-private fun Details(entry: HistoryEntry, onOriginal: () -> Unit) {
+private fun Details(vm: MainViewModel, entry: HistoryEntry, onOriginal: () -> Unit) {
     val info = entry.info
     Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Fact(stringResource(R.string.prompt), info.prompt)
@@ -394,10 +401,14 @@ private fun Details(entry: HistoryEntry, onOriginal: () -> Unit) {
         }
         if (info.promptCut) Fact("", stringResource(R.string.cut_short), muted = true)
         if (info.modelId.isNotEmpty()) Fact(stringResource(R.string.model), Names.model(info.modelId, info.modelLabel).text())
-        Fact(stringResource(R.string.speed), Names.plan(info.planId, info.planLabel).text())
+        if (info.planId !in Names.PLANS) Fact(stringResource(R.string.speed), info.planLabel.ifEmpty { info.planId })
+        else if (vm.usesSpeed(Size(entry.width, entry.height))) Fact(SPEED, Names.plan(info.planId).text())
+        if (info.sparse) Fact(stringResource(R.string.sparse), stringResource(R.string.speed_on))
         Fact(stringResource(R.string.seed), info.seed.toString())
         if (info.refModes.isNotEmpty()) Fact(stringResource(R.string.reference_images), referenceLabel(info.refModes.map(Names::mode), info.twoCharacters).text())
         info.loras.forEach { Fact("LoRA", stringResource(R.string.lora_with_strength, it.name, strengthText(it.strength))) }
+        info.control?.let { Fact(stringResource(R.string.control), usedControl(it)) }
+        info.inpaint?.let { Fact(stringResource(if (it.sketch) R.string.sketch else R.string.inpaint), stringResource(R.string.denoise_value, strengthText(it.denoise))) }
         Fact(stringResource(R.string.size), "${entry.width} × ${entry.height}")
         Fact(stringResource(R.string.time_taken), seconds(info.timings.values.sum()).text())
         // 단계별 시간은 백엔드를 다듬을 때 쓴다.

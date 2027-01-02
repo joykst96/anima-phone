@@ -39,6 +39,7 @@ class FakeBackendTest {
 
     @Test fun `문서에 적힌 시간대로 끝난다`() = runTest {
         for (plan in backend.capabilities().plans) for (ref in listOf(true, false)) {
+            val backend = FakeBackend(ApplicationProvider.getApplicationContext()) // 앞에서 읽어 둔 참조 그림을 다시 쓰지 않게
             val start = currentTime
             val events = backend.generate(request(plan.id, ref)).toList()
             assertEquals("예상 시간", backend.estimateSeconds(request(plan.id, ref)).toDouble(), (currentTime - start) / 1000.0, 0.6)
@@ -131,7 +132,7 @@ class FakeBackendTest {
 
     @Test fun `단계 순서와 진행률이 되돌아가지 않는다`() = runTest {
         val progress = backend.generate(request(ref = true, loras = true)).toList().filterIsInstance<GenEvent.Progress>()
-        assertEquals(Stage.entries.toList(), progress.map { it.stage }.distinct())
+        assertEquals(Stage.entries - Stage.GUIDE, progress.map { it.stage }.distinct()) // 구도 제어와 인페인트는 InpaintFlowTest에서 본다
         progress.zipWithNext { a, b -> assertTrue(a.fraction < b.fraction && a.stage <= b.stage) }
         assertTrue(progress.all { it.fraction in 0f..1f })
         assertEquals("스텝 번호는 그리는 단계에서만", (1..8).toList(), progress.map { it.step }.filter { it != 0 })

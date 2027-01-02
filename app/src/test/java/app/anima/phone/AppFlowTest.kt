@@ -5,12 +5,14 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -29,6 +31,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.ViewModelProvider
 import app.anima.phone.backend.AnimaBackend
 import app.anima.phone.backend.Capabilities
 import app.anima.phone.backend.FakeBackend
@@ -40,6 +43,8 @@ import app.anima.phone.backend.Plan
 import app.anima.phone.backend.RefMode
 import app.anima.phone.gen.GenState
 import app.anima.phone.gen.GenerationService
+import app.anima.phone.ui.MainViewModel
+import app.anima.phone.ui.tidyCommas
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -158,6 +163,78 @@ abstract class AppTest {
 
 /** 생성, 취소, 오류, 서비스 */
 class AppFlowTest : AppTest() {
+    @Test fun `생성을 누르면 남은 쉼표를 정리한다`() {
+        for ((typed, tidy) in listOf(
+            "1girl, smile, " to "1girl, smile", "1girl,, smile , ,hat,\n" to "1girl, smile ,hat", "1girl,\nsmile" to "1girl,\nsmile",
+            "{red, |blue}, hat" to "{red, |blue}, hat", "a cat. " to "a cat. ", ", " to "", "(hat:1.2),," to "(hat:1.2)",
+        )) assertEquals(tidy, tidyCommas(typed))
+        compose.onNodeWithTag("prompt").performTextReplacement("1girl, , smile, ")
+        compose.onNodeWithTag("negative").performTextReplacement("hat,")
+        settle()
+        assertEquals("쓰는 동안에는 그대로 둔다", "1girl, , smile, ", ViewModelProvider(activity)[MainViewModel::class.java].draft.value.prompt)
+        compose.onNodeWithTag("generate").performClick()
+        waitFor("시작") { app.controller.state.value is GenState.Running }
+        val request = (app.controller.state.value as GenState.Running).job.request
+        assertEquals("1girl, smile" to "hat", request.prompt to request.negativePrompt)
+        assertEquals("1girl, smile", ViewModelProvider(activity)[MainViewModel::class.java].draft.value.prompt)
+        waitFor("완성") { app.controller.state.value is GenState.Done }
+    }
+
+    @Test fun `SPEED는 1024급에서만 켜고 끄고 512급에는 적용하지 않는다`() {
+        val speed = compose.onNodeWithTag("speed")
+        speed.performScrollTo().assertIsOn()
+        screenshot(activity, "102_speed_on")
+        speed.performClick()
+        settle()
+        speed.assertIsOff()
+        assertTrue(shows("1024급 (약 58초)"))
+        compose.onNodeWithText("512급 (약 21초)").performScrollTo().performClick()
+        settle()
+        speed.assertDoesNotExist()
+        generateToEnd()
+        assertEquals("sp8", app.history.entries.value.single().info.planId)
+        compose.onNodeWithTag("result").performScrollTo().performClick()
+        settle(1000)
+        assertFalse("512급 그림에는 SPEED를 적지 않는다", shows("SPEED"))
+        activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+        compose.onNodeWithText("1024급 (약 58초)").performScrollTo().performClick()
+        settle()
+        speed.assertIsOff()
+        generateToEnd()
+        assertEquals("full8", app.history.entries.value.first().info.planId)
+    }
+
+    @Test fun `희소 어텐션은 1024급에서만 켜고 결과와 다시 쓰기에 남는다`() {
+        val sparse = compose.onNodeWithTag("sparse")
+        sparse.performScrollTo().assertIsOff()
+        sparse.performClick()
+        settle()
+        sparse.assertIsOn()
+        assertTrue("한 스텝에 1초씩 빨라진다", shows("1024급 (약 33초)"))
+        screenshot(activity, "108_sparse_on")
+        compose.onNodeWithText("512급 (약 21초)").performScrollTo().performClick()
+        settle()
+        sparse.assertDoesNotExist()
+        generateToEnd()
+        assertFalse("512급에서는 쓰지 않는다", app.history.entries.value.single().info.sparse)
+        compose.onNodeWithText("1024급 (약 33초)").performScrollTo().performClick()
+        settle()
+        sparse.assertIsOn()
+        generateToEnd()
+        assertTrue(app.history.entries.value.first().info.sparse)
+        sparse.performScrollTo().performClick()
+        settle()
+        sparse.assertIsOff()
+        compose.onNodeWithTag("result").performScrollTo().performClick()
+        settle(1000)
+        assertTrue(shows("희소 어텐션"))
+        tapText("이 설정으로 만들기")
+        settle()
+        sparse.performScrollTo().assertIsOn()
+        assertTrue("초안에도 남는다", app.drafts.load().sparse)
+    }
+
     @Test @Config(shadows = [WindowsFileProvider::class]) fun `생성부터 진행, 결과, 저장, 공유, 이전 결과, 삭제까지`() {
         screenshot(activity, "01_empty")
         compose.onNodeWithTag("generate").assertIsNotEnabled()
@@ -251,7 +328,7 @@ class AppFlowTest : AppTest() {
     @Test fun `모델 파일이 없으면 무엇이 없는지 보이고 막는다`() {
         choose(FakeScenario.MODEL_MISSING)
         waitFor("안내") { shows("p0_512.onnx, p0_1024.onnx 외 ") }
-        assertTrue("필요한 용량", shows("4.7GB"))
+        assertTrue("필요한 용량", shows("5.5GB"))
         screenshot(activity, "07_model_missing")
         compose.onNodeWithTag("prompt").performScrollTo().performTextInput("a")
         settle()
@@ -268,6 +345,33 @@ class AppFlowTest : AppTest() {
         screenshot(activity, "08_unsupported")
         compose.onNodeWithTag("generate").assertIsNotEnabled()
         assertTrue(shows("스냅드래곤 8 Gen 2"))
+        assertFalse(showsTag("compatible"))
+    }
+
+    @Test fun `새 칩에서는 받기 전에 호환 모드라고 알린다`() {
+        choose(FakeScenario.COMPATIBLE)
+        waitFor("안내") { showsTag("problem") && showsTag("compatible") }
+        assertTrue(shows("모델을 받아도 그림이 나오지 않을 수 있습니다"))
+        assertTrue("막지 않는다", showsTag("downloadModels"))
+        assertFalse("S23+에서 잰 시간은 보이지 않는다", shows("(약 "))
+        screenshot(activity, "08b_compatible")
+        compose.onNodeWithTag("compatible").performClick()
+        settle()
+        assertTrue(shows("직접 바꿔야 합니다"))
+        screenshot(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView, "08c_compatible_about")
+        compose.onNodeWithText("확인").performClick()
+    }
+
+    @Test fun `새 칩에서 실패하면 포팅 문서를 알려 준다`() {
+        choose(FakeScenario.COMPATIBLE_FAILS)
+        assertFalse(shows("(약 "))
+        startGenerating()
+        waitFor("실패") { showsTag("problem") }
+        screenshot(activity, "08d_compatible_failed")
+        compose.onNodeWithTag("openPorting").performScrollTo().performClick()
+        settle()
+        val opened = shadowOf(activity).nextStartedActivity
+        assertEquals("https://github.com/joykst96/anima-phone/blob/main/PORTING.md", opened.dataString)
     }
 
     @Test fun `미리보기가 나오고 끝나면 같은 자리에 결과가 들어온다`() {
@@ -652,7 +756,6 @@ class AppInputTest : AppTest() {
         val seed = app.history.entries.value.single().info.seed
         tapText("이 시드로 고정")
         compose.onNodeWithTag("seed").performScrollTo().assertTextContains(seed.toString())
-        assertFalse("고를 속도가 하나뿐이면 묻지 않는다", shows("속도"))
         val again = app.drafts.load()
         assertEquals(listOf(true, seed.toString(), "sp8"), listOf(again.seedFixed, again.seedText, again.planId))
         generateToEnd()

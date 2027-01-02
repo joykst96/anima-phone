@@ -18,6 +18,9 @@ What was modified
 - SnapRef v3 adapter by ArcAnima (a derivative of Anima, CircleStone Non-Commercial License): extracted, its mode branches merged and reduced in rank, quantized to int8. Reference code follows SnapRef (Apache 2.0), modified.
 - Qwen3-0.6B-Base text encoder (Apache 2.0, Copyright 2024 Alibaba Cloud): converted to ONNX, quantized to int8.
 - T5 tokenizer vocabulary (Google, Apache 2.0): packed into one file together with the Qwen3 tokenizer.
-- Qwen-Image VAE encoder (Apache 2.0, Copyright 2024 Alibaba Cloud): encoder only, converted to ONNX.
+- Qwen-Image VAE (Apache 2.0, Copyright 2024 Alibaba Cloud): encoder and decoder split into tiles, converted to ONNX and compiled for the Qualcomm Hexagon v73 NPU.
+- Anima LLLite any-test-like v2 and inpainting v2 by kohya-ss, and 3dpose outline by toyxyz (derivatives of Anima, CircleStone Non-Commercial License; folder lite): weights extracted, normalized and partly quantized to int8 for the NPU; the conditioning encoders converted to ONNX.
+- Depth Anything V2 Small (Apache 2.0; folder lite): converted to ONNX. Independent of the Anima model.
+- SAM 2.1 Hiera Base+ by Meta (Apache 2.0): image encoder and mask decoder (folder objects), input size and number of points fixed, converted to ONNX with fp16 weights. Independent of the Anima model.
 
 THE WEIGHTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHORS OF THIS DISTRIBUTION, CIRCLESTONE LABS LLC, NVIDIA CORPORATION OR THE OTHER LICENSORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THEIR USE.

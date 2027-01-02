@@ -46,6 +46,11 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
 
     private fun files(model: String) = manifest.filter { it.model == null || it.model == model }
 
+    /** 모든 판이 같이 쓰는 파일이 목록에 있는가 */
+    fun has(path: String) = manifest.any { it.path == path }
+
+    fun has(model: String, name: String) = manifest.any { it.model == model && it.path.substringAfterLast('/') == name }
+
     fun totalBytes(model: String = FIRST) = files(model).sumOf { it.size }
 
     fun ownBytes(model: String) = manifest.filter { it.model == model }.sumOf { it.size }
@@ -197,7 +202,7 @@ internal class ModelStore(val dir: File, private val manifest: List<Entry>) {
         const val FIRST = "turbo-v0.2"
 
         /** 맨 위 폴더의 파일 가운데 0.2판만 쓰는 것: 컴파일된 블록, 마지막 층, 변조값, adaLN 가중치 */
-        private val OWN = Regex("""[npu]\d_\d+.*|final_w\.bin|\w+mods(_\w+)?\.bin|(\w+_)?adaln\.bin""")
+        private val OWN = Regex("""[npu][sl]?\d_\d+.*|final_w\.bin|\w+mods(_\w+)?\.bin|(\w+_)?adaln\.bin""")
         private const val PART = ".part"
         /** 받다 만 조각에 붙는 이름. 해시는 옛 목록의 것일 수도 있다 */
         private val PART_NAME = Regex("""(\.[0-9a-f]{8})?\.part$""")

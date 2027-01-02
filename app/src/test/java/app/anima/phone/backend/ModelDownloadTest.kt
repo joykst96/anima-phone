@@ -155,7 +155,7 @@ class ModelDownloadTest {
 
     @Test fun 서버의_파일_크기가_다르면_받지_않는다() {
         server.content["a.bin"] = ByteArray(10)
-        assertTrue(failure(download()).contains("앱 판과 다릅니다"))
+        assertTrue(failure(download()).contains("앱 버전과 맞지 않습니다"))
         assertEquals(1, server.seen.size)
     }
 

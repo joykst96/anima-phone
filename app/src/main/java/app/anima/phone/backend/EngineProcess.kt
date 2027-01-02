@@ -1,5 +1,6 @@
 package app.anima.phone.backend
 
+import android.os.Build
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -18,7 +19,7 @@ internal class EngineProcess(libs: File, models: File, work: File, job: File, pr
     init {
         // 퀄컴 라이브러리가 찾는 libcdsprpc.so는 폰의 /vendor/lib64에 있다. 매니페스트의 uses-native-library는 앱 프로세스에만 통한다.
         process = ProcessBuilder("$libs/libanima_engine.so", models.path, work.path, job.path).redirectErrorStream(true).apply {
-            environment()["LD_LIBRARY_PATH"] = "$libs:/vendor/lib64"
+            environment()["LD_LIBRARY_PATH"] = libraryPath(libs, Build.VERSION.SDK_INT)
             environment()["ADSP_LIBRARY_PATH"] = libs.path
         }.start()
         thread(name = "anima-engine") {
@@ -49,3 +50,6 @@ internal class EngineProcess(libs: File, models: File, work: File, job: File, pr
         process.waitFor(2, TimeUnit.SECONDS)
     }
 }
+
+/** 안드로이드 17부터는 /vendor/lib64의 libc++.so가 시스템의 liblog.so와 맞지 않아, 시스템 것을 먼저 찾게 한다. */
+internal fun libraryPath(libs: File, sdk: Int) = if (sdk >= 37) "$libs:/system/lib64:/vendor/lib64" else "$libs:/vendor/lib64"

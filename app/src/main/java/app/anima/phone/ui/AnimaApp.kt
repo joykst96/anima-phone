@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +66,10 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
         onDispose { view.keepScreenOn = false }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.suggestions.release() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        vm.suggestions.release()
+        vm.keepPainted()
+    }
     val resources = LocalResources.current
     LaunchedEffect(vm, resources) {
         vm.messages.collectLatest { snackbar.showSnackbar(it.get(resources)) } // 새 알림이 오면 앞의 것은 바로 내린다
@@ -71,8 +77,13 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
     // 앱을 벗어나면 그리다 종료될 수 있으니, 첫 번째 뒤로 가기는 알리기만 하고 그 글이 떠 있는 동안 또 누르면 내보낸다.
     val warned = snackbar.currentSnackbarData?.visuals?.message == stringResource(R.string.said_leaving)
     BackHandler(generating && !warned, vm::warnLeaving)
+    val draft by vm.draft.collectAsStateWithLifecycle()
     val adding by vm.adding.collectAsStateWithLifecycle()
     BackHandler(adding) { vm.setAdding(false) }
+    val editor by vm.editor.collectAsStateWithLifecycle()
+    BackHandler(editor != null, vm::closeEditor)
+    val posing by vm.posing.collectAsStateWithLifecycle()
+    BackHandler(posing != null, vm::leavePose)
     // 나중에 적은 것이 먼저 받는다. 이전 결과나 라이선스에서 돌아오는 뒤로 가기는 그리는 중에도 막지 않는다.
     BackHandler(open != null || showHistory) { if (open != null) closeDetail() else showHistory = false }
     val leaveLicense = { if (licenseFile != null) licenseFile = null else showLicenses = false }
@@ -81,7 +92,7 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
 
     // Esc는 후보 목록을 닫거나 앞 화면으로 돌아간다. 첫 화면에서는 앱을 나가지 않는다.
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val inside = open != null || showHistory || showLicenses || showSettings || adding
+    val inside = open != null || showHistory || showLicenses || showSettings || adding || editor != null || posing != null
     OnKey {
         val mine = it.keyCode == KeyEvent.KEYCODE_ESCAPE && (vm.suggestions.open || inside)
         if (mine && it.first) if (vm.suggestions.open) vm.suggestions.close() else back?.onBackPressed()
@@ -89,23 +100,40 @@ fun AnimaApp(vm: MainViewModel = viewModel { MainViewModel(checkNotNull(this[APP
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box {
+        Box(Modifier.padding(bottom = coveredBelow())) {
             when {
                 open != null -> DetailScreen(
                     vm, entries, open, onShow = { openId = it.id },
-                    onBack = closeDetail, onReuse = { openId = null; showHistory = false },
+                    onBack = closeDetail, onLeave = { openId = null; showHistory = false },
                 )
                 showLicenses -> LicenseScreens(vm, licenseFile, onOpen = { licenseFile = it }, onBack = leaveLicense)
                 showSettings -> SettingsScreen(vm) { showSettings = false }
                 grid != null -> HistoryScreen(vm, grid, onBack = { showHistory = false }, onOpen = { openId = it.id })
+                editor != null && draft.inpaint != null && !isWide() -> InpaintScreen(vm, editor!!, draft.inpaint!!)
+                posing != null && !isWide() -> PoseScreen(vm, posing!!)
                 else -> MainScreen(
                     vm, onHistory = { showHistory = true }, onSettings = { showSettings = true }, onLicenses = { showLicenses = true },
                     onOpen = { openId = it.id },
                 )
             }
+            DiscardDialog(vm)
             // 아래 생성 단추를 가리지 않는 높이. 넓은 창에서는 단추가 있는 왼쪽 열을 비켜 간다
             val side = if (isWide()) SIDE_WIDTH else 0.dp
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = side).navigationBarsPadding().padding(bottom = 84.dp))
         }
     }
+}
+
+/** 칠한 것이 사라지는 일은 물어보고 한다. */
+@Composable
+private fun DiscardDialog(vm: MainViewModel) {
+    val asking by vm.discarding.collectAsStateWithLifecycle()
+    if (asking == null) return
+    AlertDialog(
+        onDismissRequest = { vm.answerDiscard(false) },
+        title = { Text(stringResource(R.string.discard_ask)) },
+        text = { Text(stringResource(R.string.discard_text)) },
+        confirmButton = { TextButton({ vm.answerDiscard(true) }) { Text(stringResource(R.string.discard), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ vm.answerDiscard(false) }) { Text(stringResource(R.string.keep)) } },
+    )
 }

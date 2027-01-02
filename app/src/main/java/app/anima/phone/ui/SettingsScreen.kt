@@ -86,7 +86,7 @@ private fun openLanguage(context: Context, intent: Intent) = try {
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.data))
 }
 
-private fun openLink(context: Context, vm: MainViewModel, url: String) {
+internal fun openLink(context: Context, vm: MainViewModel, url: String) {
     val intent = vm.linkIntent(url) ?: return
     try {
         context.startActivity(intent)

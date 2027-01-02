@@ -89,7 +89,7 @@ class WildcardFlowTest : AppTest() {
         assertEquals("파일에도 남는다", last, again.entries.value.first().info)
 
         openResult()
-        assertTrue(shows("적은 글") && shows("{bad|worst} quality"))
+        assertTrue(shows("원래 프롬프트") && shows("{bad|worst} quality"))
         compose.onNodeWithTag("original").performScrollTo()
         settle()
         screenshot(activity, "70_wildcard_detail")
@@ -107,11 +107,11 @@ class WildcardFlowTest : AppTest() {
         assertFalse(app.drafts.load().seedFixed)
     }
 
-    @Test fun `문법이 없는 글은 전과 똑같이 넘긴다`() {
+    @Test fun `문법이 없는 글은 쉼표만 정리해 넘긴다`() {
         val text = "1girl ,,  (long hair:1.2), a|b, 5$,"
         write(text)
         press()
-        assertEquals(text, (app.controller.state.value as GenState.Running).job.request.prompt)
+        assertEquals("남은 쉼표만 정리한다", "1girl ,  (long hair:1.2), a|b, 5$", (app.controller.state.value as GenState.Running).job.request.prompt)
         finish()
         assertNull(last.source)
         val file = File(app.filesDir, "history").listFiles { f -> f.extension == "json" }!!.single()

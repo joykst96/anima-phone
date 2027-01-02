@@ -236,6 +236,7 @@ private fun StageList(state: GenState.Running) {
     val stages = Stage.entries.filter {
         when (it) {
             Stage.REFERENCE -> request.references.isNotEmpty()
+            Stage.GUIDE -> request.control != null || request.inpaint != null
             Stage.LORA -> request.loras.isNotEmpty()
             else -> true
         }
@@ -308,6 +309,7 @@ fun ProblemCanvas(
     onRecheck: (() -> Unit)? = null,
     picker: (@Composable () -> Unit)? = null,
     optional: Boolean = false,
+    onPorting: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
@@ -334,6 +336,7 @@ fun ProblemCanvas(
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             if (download != null) TextAction(stringResource(R.string.see_licenses), download.onLicenses)
             if (onRecheck != null) TextAction(stringResource(R.string.check_again), onRecheck)
+            if (onPorting != null) TextAction(stringResource(R.string.porting_open), onPorting, Modifier.testTag("openPorting"))
         }
     }
 }

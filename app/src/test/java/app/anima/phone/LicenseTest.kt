@@ -1,6 +1,7 @@
 package app.anima.phone
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import app.anima.phone.backend.FakeScenario
 import app.anima.phone.data.LicenseStore
@@ -88,6 +90,7 @@ class LicenseScreenTest : AppTest() {
         val item = hasText(text) and hasAnyAncestor(hasTestTag("credit:$credit"))
         compose.onNodeWithTag("licenses").performScrollToNode(hasTestTag("credit:$credit"))
         compose.onNodeWithTag("licenses").performScrollToNode(item)
+        compose.onNodeWithTag("licenses").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 200f) } // 맨 아래에 걸치면 떠 있는 알림에 가린다
         settle()
         compose.onNode(item).performClick()
         settle()

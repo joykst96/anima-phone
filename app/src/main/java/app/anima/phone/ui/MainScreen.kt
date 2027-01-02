@@ -1,5 +1,6 @@
 package app.anima.phone.ui
 
+import app.anima.phone.backend.isPose
 import android.Manifest
 import android.graphics.Bitmap
 import android.net.Uri
@@ -11,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +45,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,9 +53,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,7 +71,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -83,7 +85,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -99,14 +100,18 @@ import app.anima.phone.backend.ErrorCode
 import app.anima.phone.backend.FakeScenario
 import app.anima.phone.backend.LoraProblem
 import app.anima.phone.backend.Names
+import app.anima.phone.backend.Plan
 import app.anima.phone.backend.RefMode
 import app.anima.phone.backend.Reference
 import app.anima.phone.backend.SizeOption
 import app.anima.phone.counted
+import app.anima.phone.data.UpdateCheck
 import app.anima.phone.data.Draft
 import app.anima.phone.data.HistoryEntry
+import app.anima.phone.data.InpaintItem
 import app.anima.phone.data.LoraItem
 import app.anima.phone.data.ResultInfo
+import app.anima.phone.data.UsedControl
 import app.anima.phone.gen.Connection
 import app.anima.phone.gen.GenJob
 import app.anima.phone.gen.GenQueue
@@ -150,6 +155,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
     val offer = DownloadOffer(
         msg(if (resumable != null) R.string.download_resume else R.string.download_model, fileSize(left)), { download(false) }, onLicenses,
     )
+    val porting = portingOpener(vm)
     val problem = problemOf(vm, capsState, draft, generation, models, offer, resumable != null) { pickModels.launch(null) }
     askMetered?.let { MeteredDialog(it, left, onAccept = { download(true) }, onDecline = vm::declineMetered) }
     val latest = history.firstOrNull()
@@ -175,6 +181,9 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
     var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(running != null) { if (running != null) pickedId = null }
     val shown = (if (wide) history.find { it.id == pickedId } else null) ?: latest
+    val editor by vm.editor.collectAsStateWithLifecycle()
+    val posing by vm.posing.collectAsStateWithLifecycle()
+    var before by remember(shown?.id) { mutableStateOf(false) }
 
     /** 그림 자리. 넓은 창에서는 남는 자리에 맞춘다. */
     val canvas: @Composable () -> Unit = {
@@ -199,7 +208,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                 CanvasFrame(if (problem.download == null && picker == null) 1f else null, outlined = true, fit = wide) {
                     ProblemCanvas(
                         problem.title.text(), problem.advice.text(), problem.detail?.text(), problem.download, problem.onPickModels, problem.onRecheck,
-                        picker, problem.optional,
+                        picker, problem.optional, porting.takeIf { problem.porting },
                     )
                 }
             }
@@ -207,7 +216,9 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                 CanvasFrame(1f, outlined = true, fit = wide) { ImportedCanvas((models as ImportState.Done).downloaded, vm::dismissImport) }
             shown != null -> CanvasFrame(shown.width.toFloat() / shown.height, fit = wide) {
                 val fresh = done && shown == latest
+                val original by rememberImage(vm.beforeFile(shown))
                 ResultCanvas(vm.imageFile(shown), shown.info.prompt, lastPreview.takeIf { fresh }, { if (fresh) lastPreview = null }) { onOpen(shown) }
+                original?.takeIf { before }?.let { Image(it, stringResource(R.string.before), Modifier.fillMaxSize().testTag("before"), contentScale = ContentScale.Fit) }
             }
             // 고른 비율을 따르면 비율을 누를 때마다 아래 설정이 밀린다.
             else -> CanvasFrame(1f, outlined = true, fit = wide) { EmptyCanvas() }
@@ -238,6 +249,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                     TextAction(stringResource(R.string.fix_seed), { vm.fixSeed(shown.info.seed) })
                     RowValue(stringResource(R.string.time_seconds, shown.info.timings.values.sum() / 1000))
                 }
+                vm.beforeFile(shown)?.let { BeforeButton { before = it } }
                 if (shown.info.promptCut) CutNotice(shown.info)
             }
         }
@@ -257,7 +269,10 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
     Column(Modifier.imePadding()) {
         TopBar(
             "Anima",
-            tag = { if (vm.isFake) FakeTag(vm) },
+            tag = {
+                if (caps?.compatible == true) CompatibleTag(vm)
+                if (vm.isFake) FakeTag(vm)
+            },
             action = {
                 TextAction(stringResource(R.string.history), onHistory)
                 IconButton(onSettings, Modifier.testTag("openSettings")) {
@@ -281,6 +296,17 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
                 }
                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(Modifier.weight(1f).fillMaxHeight().testTag("stage").navigationBarsPadding().padding(16.dp)) {
+                    val painting = editor
+                    val item = draft.inpaint
+                    if (painting != null && item != null) {
+                        InpaintStage(vm, painting, item, Modifier.weight(1f))
+                        return@Column
+                    }
+                    posing?.let { pose ->
+                        LaunchedEffect(pose, draft.size) { draft.size?.let(pose::resize) }
+                        PoseStage(vm, pose, Modifier.weight(1f))
+                        return@Column
+                    }
                     Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { canvas() }
                     caption()
                     if (running != null) Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
@@ -309,7 +335,7 @@ fun MainScreen(vm: MainViewModel, onHistory: () -> Unit, onSettings: () -> Unit,
             }
             if (running != null && !(adding && caps != null)) {
                 QueueSection(vm, running, queue)
-                RunningSummary(running.job)
+                RunningSummary(vm, running.job)
             } else form()
             Spacer(Modifier.height(24.dp))
         }
@@ -356,6 +382,8 @@ private class Problem(
     val forModel: Boolean = false,
     /** 다른 판으로는 그릴 수 있다 */
     val optional: Boolean = false,
+    /** 시험하지 않은 칩이라 난 오류일 수 있다 */
+    val porting: Boolean = false,
 )
 
 /** [offer]는 백엔드가 모델 받기를 지원할 때만 보인다. [resumable]이면 받다가 만 것이 남아 있다. */
@@ -391,6 +419,7 @@ private fun problemOf(
                         else -> msg(R.string.advice_folder)
                     },
                     if (ready.modelReady) msg(R.string.advice_other_model) else null,
+                    if (ready.compatible) msg(R.string.compatible_untested) else null,
                 ),
                 listOfNotNull(
                     msg(R.string.missing_files, fileSummary(ready.missingFiles)).takeIf { first },
@@ -399,6 +428,8 @@ private fun problemOf(
                 download, pickModels, recheck, forModel = true, optional = ready.modelReady,
             )
         }
+        failed != null && failed.code == ErrorCode.INTERNAL && ready?.compatible == true ->
+            Problem(failed.code.title, sentences(failed.code.advice, msg(R.string.compatible_failed)), failed.message, porting = true)
         failed != null -> of(failed.code, failed.message)
         generation is GenState.Interrupted -> Problem(
             msg(R.string.interrupted),
@@ -424,18 +455,40 @@ private fun MeteredDialog(connection: Connection, bytes: Long, onAccept: () -> U
 }
 
 @Composable
-fun ResultActions(vm: MainViewModel, entry: HistoryEntry, more: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+fun ResultActions(vm: MainViewModel, entry: HistoryEntry, onInpaint: () -> Unit = {}, more: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
     val context = LocalContext.current
     Row(
         Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        Arrangement.spacedBy(22.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         TextAction(stringResource(R.string.save), { vm.saveToGallery(entry) })
         TextAction(stringResource(R.string.share), { vm.shareIntent(entry)?.let(context::startActivity) })
+        val caps = (vm.caps.collectAsStateWithLifecycle().value as? CapsState.Ready)?.caps
+        if (caps?.inpaint == true) TextAction(stringResource(R.string.inpaint), { if (vm.inpaint(MainViewModel.InpaintStart.Result(entry))) onInpaint() }, Modifier.testTag("inpaint"))
         more()
     }
     RowDivider()
 }
+
+/** 누르고 있는 동안 고치기 전 그림을 보인다. */
+@Composable
+fun BeforeButton(onHold: (Boolean) -> Unit) {
+    Text(
+        stringResource(R.string.before_hold),
+        Modifier.minimumInteractiveComponentSize().testTag("holdBefore").pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                onHold(true)
+                tryAwaitRelease()
+                onHold(false)
+            })
+        },
+        color = MaterialTheme.colorScheme.primary,
+    )
+    RowDivider()
+}
+
+@Composable
+fun usedControl(used: UsedControl) = stringResource(R.string.lora_with_strength, Names.control(used.kind).text(), strengthText(used.strength))
 
 @Composable
 fun CutNotice(info: ResultInfo) {
@@ -473,15 +526,21 @@ private fun QueueSection(vm: MainViewModel, running: GenState.Running, queue: Ge
 
 /** 만드는 동안에는 지금 그리는 그림의 설정을 읽기만 한다. */
 @Composable
-private fun RunningSummary(job: GenJob) {
+private fun RunningSummary(vm: MainViewModel, job: GenJob) {
     WrittenText(stringResource(R.string.prompt), job.request.prompt)
     if (job.request.negativePrompt.isNotEmpty()) WrittenText(stringResource(R.string.negative_prompt), job.request.negativePrompt)
     Spacer(Modifier.height(6.dp))
     SettingRow(stringResource(R.string.size)) { RowValue(sizeText(job.request.size)) }
     if (job.request.modelId.isNotEmpty()) SettingRow(stringResource(R.string.model)) { RowValue(Names.model(job.request.modelId, job.modelLabel).text()) }
-    SettingRow(stringResource(R.string.speed)) { RowValue(job.plan.label.text()) }
+    if (job.plan.speed == null) SettingRow(stringResource(R.string.speed)) { RowValue(job.plan.label.text()) }
+    else if (vm.usesSpeed(job.request.size)) SettingRow(SPEED) { RowValue(job.plan.label.text()) }
+    if (job.request.sparse) SettingRow(stringResource(R.string.sparse)) { RowValue(stringResource(R.string.speed_on)) }
     if (job.refModes.isNotEmpty()) {
         SettingRow(stringResource(R.string.reference_images)) { RowValue(referenceLabel(job.refModes.map { it.label }, job.request.twoCharacters).text()) }
+    }
+    job.request.control?.let { SettingRow(stringResource(R.string.control)) { RowValue(usedControl(UsedControl(it.kind, it.strength))) } }
+    job.request.inpaint?.let {
+        SettingRow(stringResource(if (it.sketch) R.string.sketch else R.string.inpaint)) { RowValue(stringResource(R.string.denoise_value, strengthText(it.denoise))) }
     }
     job.loras.forEach { SettingRow("LoRA") { RowValue(stringResource(R.string.lora_with_strength, it.name, strengthText(it.strength))) } }
     SettingRow(stringResource(R.string.seed)) { RowValue(job.request.seed.toString()) }
@@ -504,6 +563,7 @@ private fun Form(
     vm: MainViewModel, caps: Capabilities, draft: Draft, typing: Boolean, onSettings: () -> Unit, modelSection: @Composable () -> Unit,
 ) {
     val wide = isWide()
+    if (caps.inpaints(draft)) InpaintCard(vm, draft.inpaint!!)
     // 화면 키보드가 없으면 생성 단추 위가 아니라 쓰는 칸 바로 아래에 후보를 띄운다
     val tags: (@Composable () -> Unit)? = if (hasKeyboard() && (wide || !typing) || wide && typing) ({ TagList(vm.suggestions, onSettings, popup = true) }) else null
     SettingTitle(stringResource(R.string.prompt), Modifier.padding(top = 12.dp, bottom = 6.dp))
@@ -516,12 +576,24 @@ private fun Form(
     Spacer(Modifier.height(10.dp))
 
     // 속도나 크기는 고를 것이 하나뿐이면 자리를 차지하지 않는다.
-    if (caps.plans.size > 1) {
-        ChoiceRow(stringResource(R.string.speed), caps.plans, caps.plans.find { it.id == draft.planId }, { it.label.text() }) { vm.setPlan(it.id) }
+    val plans = caps.plansFor(draft)
+    val fast = caps.plans.find { it.speed == true }
+    val full = caps.plans.find { it.speed == false }
+    if (fast != null && full != null) {
+        if (caps.groupOf(draft.size)?.fixedPlan != true) SpeedRow(vm, draft, fast, full, locked = plans.size == 1)
+    } else if (plans.size > 1) {
+        ChoiceRow(stringResource(R.string.speed), plans, plans.find { it.id == draft.planId }, { it.label.text() }) { vm.setPlan(it.id) }
     }
-    if (caps.sizeGroups.isNotEmpty()) SizeSection(vm, caps, draft)
+    if (caps.hasSparse(draft)) {
+        val rests = caps.sparseRests(draft)
+        SwitchRow(stringResource(R.string.sparse), stringResource(if (rests) R.string.sparse_resting else R.string.sparse_hint), draft.sparse && !rests, stringResource(R.string.sparse_switch), "sparse", enabled = !rests, onChange = vm::setSparse)
+    }
+    if (caps.inpaints(draft)) SettingRow(stringResource(R.string.size)) { RowValue(stringResource(R.string.size_of_picture, draft.size?.let(::sizeText).orEmpty()), Modifier.testTag("size")) }
+    else if (caps.sizeGroups.isNotEmpty()) SizeSection(vm, caps, draft)
     else if (caps.sizes.size > 1) ChoiceRow(stringResource(R.string.size), caps.sizes, draft.size, { sizeText(it) }, vm::setSize)
     if (caps.refModes.isNotEmpty()) ReferenceSection(vm, caps, draft)
+    if (caps.controlKinds.isNotEmpty()) ControlSection(vm, caps, draft)
+    if (caps.inpaint && !caps.inpaints(draft)) InpaintEntry(vm)
     if (caps.loraRankLimit > 0) LoraSection(vm, caps, draft)
     modelSection()
     SeedSection(vm, draft)
@@ -532,6 +604,31 @@ private fun Form(
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** 기술 이름이라 옮기지 않는다 */
+const val SPEED = "SPEED"
+
+/** [locked]면 LLLite를 받는 1024급 그래프가 없는 판이라 구도 제어나 인페인트를 쓰는 동안 끌 수 없다. 고른 것은 그대로 두어 그것을 끝내면 돌아온다. */
+@Composable
+private fun SpeedRow(vm: MainViewModel, draft: Draft, fast: Plan, full: Plan, locked: Boolean) {
+    val on = locked || draft.planId != full.id
+    SwitchRow(
+        SPEED, stringResource(if (locked) R.string.speed_locked else if (on) R.string.speed_on_hint else R.string.speed_off_hint),
+        on, stringResource(R.string.speed_switch), "speed", enabled = !locked,
+    ) { vm.setPlan(if (it) fast.id else full.id) }
+}
+
+@Composable
+private fun SwitchRow(title: String, hint: String, on: Boolean, turnOn: String, tag: String, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            SettingTitle(title)
+            Hint(hint)
+        }
+        Switch(on, onChange, Modifier.testTag(tag).semantics { contentDescription = turnOn }, enabled = enabled)
+    }
+    RowDivider()
 }
 
 @Composable
@@ -568,9 +665,9 @@ private fun SizeSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
     if (caps.sizeGroups.size > 1) {
         // 시간은 지금 입력(참조 그림, LoRA)대로 만들 때의 것이라 생성 단추에 적힌 것과 같다.
         val seconds = remember(draft, caps) {
-            caps.sizeGroups.associateWith { vm.estimateSeconds(draft.copy(size = caps.moveTo(it, draft.size)), caps).takeIf { s -> s > 0 } ?: it.approxSeconds }
+            caps.sizeGroups.associateWith { vm.estimateSeconds(draft.copy(size = caps.moveTo(it, draft.size)), caps).takeIf { s -> s > 0 } ?: if (caps.compatible) 0 else it.approxSeconds }
         }
-        Segments(caps.sizeGroups, group, { msg(R.string.size_group_time, it.label, seconds.getValue(it)).text() }, Modifier.fillMaxWidth()) { vm.setSize(caps.moveTo(it, draft.size)) }
+        Segments(caps.sizeGroups, group, { (seconds.getValue(it).takeIf { s -> s > 0 }?.let { s -> msg(R.string.size_group_time, it.label, s) } ?: it.label).text() }, Modifier.fillMaxWidth()) { vm.setSize(caps.moveTo(it, draft.size)) }
         Spacer(Modifier.height(8.dp))
     }
     for (row in (group ?: caps.sizeGroups.first()).options.chunked(RATIOS_PER_ROW)) {
@@ -799,6 +896,132 @@ private fun TwoCharactersRow(vm: MainViewModel, caps: Capabilities, draft: Draft
 private fun Hint(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 
+/** 그림 한 장의 구도를 따라 그린다. 모델의 자리가 하나라 한 번에 한 가지만 쓴다. */
+@Composable
+private fun ControlSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
+    val control = draft.control
+    val colors = MaterialTheme.colorScheme
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::setControl) }
+    val pick = { if (vm.mayPick()) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val resting = caps.inpaints(draft)
+    val canPose = caps.controlKinds.any { it.id == "pose" }
+    val made = control?.image?.isPose == true
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            SettingTitle(stringResource(R.string.control))
+            Hint(stringResource(if (resting) R.string.control_resting else R.string.control_about))
+        }
+        if (control != null && !resting) {
+            val turnOn = stringResource(R.string.control_switch)
+            Switch(control.enabled, vm::setControlEnabled, Modifier.testTag("controlOn").semantics { contentDescription = turnOn })
+        }
+    }
+    if (!resting) Column {
+        val frame = Modifier.clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)
+        if (control == null) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                @Composable
+                fun Start(name: Int, tag: String, onClick: () -> Unit) = Box(
+                    frame.weight(1f).heightIn(min = 64.dp).border(1.dp, colors.outline, MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).padding(8.dp).testTag(tag),
+                    Alignment.Center,
+                ) { Text(stringResource(name), color = colors.primary, textAlign = TextAlign.Center) }
+                Start(R.string.reference_pick, "pickControl", pick)
+                if (canPose) Start(R.string.pose_make, "makePose", vm::openPose)
+            }
+        } else if (control.enabled) {
+            Spacer(Modifier.height(6.dp))
+            Segments(caps.controlKinds, caps.controlKinds.find { it.id == control.kind }, { it.label.text() }, Modifier.fillMaxWidth().testTag("controlKinds")) { vm.setControlKind(it.id) }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(12.dp)) {
+                Box(frame.size(128.dp)) {
+                    // 고른 크기로 잘린 모습과, 모델이 실제로 따라 그릴 것을 보인다
+                    val source by rememberImage(control.image.path?.let(::File), target = 384)
+                    val size = draft.size
+                    val map by produceState<ImageBitmap?>(null, control.image, control.kind, control.place, size) {
+                        value = null
+                        if (size != null) value = vm.controlMap(control.image, control.kind, Size(size.width / 2, size.height / 2), control.place)?.asImageBitmap()
+                    }
+                    (map ?: source)?.let {
+                        Image(
+                            it, stringResource(R.string.control_chosen),
+                            Modifier.fillMaxSize().clickable(onClickLabel = stringResource(if (made) R.string.pose_edit else R.string.reference_pick_other), onClick = if (made) vm::openPose else pick).testTag(if (map != null) "controlMap" else "control"),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Hint(if (made && control.kind == "pose") stringResource(R.string.pose_made_hint) else caps.controlKinds.find { it.id == control.kind }?.hint?.text().orEmpty())
+                    if (canPose && (made || control.kind == "pose")) TextAction(stringResource(if (made) R.string.pose_edit else R.string.pose_make), vm::openPose, Modifier.testTag("makePose"))
+                    if (made) TextAction(stringResource(R.string.reference_pick_other), pick, Modifier.testTag("pickControl"))
+                    if (!made) ResizeAction(vm, control, draft.size) // 앱에서 만든 포즈는 늘 그림의 크기로 그려 맞출 것이 없다
+                    TextAction(stringResource(R.string.control_remove), vm::clearControl, Modifier.testTag("clearControl"))
+                }
+            }
+            StrengthSlider(control.strength, stringResource(R.string.control_strength), vm::setControlStrength)
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    RowDivider()
+}
+
+/** 만든 그림을 고칠 때는 그림 아래의 '인페인트'로 시작하고, 여기서는 다른 그림이나 빈 캔버스로 시작한다. */
+@Composable
+private fun InpaintEntry(vm: MainViewModel) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.inpaint(MainViewModel.InpaintStart.Picture(it)) } }
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        SettingTitle(stringResource(R.string.inpaint))
+        Hint(stringResource(R.string.inpaint_about))
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            TextAction(
+                stringResource(R.string.reference_pick),
+                { if (vm.mayPick()) picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.testTag("pickInpaint"),
+            )
+            TextAction(stringResource(R.string.sketch_start), { vm.inpaint(MainViewModel.InpaintStart.Sketch) }, Modifier.testTag("sketch"))
+        }
+    }
+    RowDivider()
+}
+
+/** 고치는 중이면 무엇을 그리든 이것이 먼저라 맨 위에 둔다. */
+@Composable
+private fun InpaintCard(vm: MainViewModel, item: InpaintItem) {
+    val colors = MaterialTheme.colorScheme
+    val painting = vm.editor.collectAsStateWithLifecycle().value != null
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium).padding(12.dp).testTag("inpaintCard"),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val image by rememberImage(item.image.path?.let(::File), target = 192)
+            Box(Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLowest)) {
+                image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                // 빈 캔버스는 바탕이 흰색뿐이라, 펜으로 그린 것을 겹쳐야 무엇인지 보인다
+                item.pen?.path?.let { path ->
+                    val pen by rememberImage(File(path), target = 192)
+                    pen?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                SettingTitle(stringResource(if (item.sketch) R.string.sketch else R.string.inpaint))
+                Hint(
+                    stringResource(
+                        when {
+                            item.painted && item.sketch -> R.string.sketch_ready
+                            item.painted -> R.string.inpaint_ready
+                            item.sketch -> R.string.sketch_empty
+                            else -> R.string.inpaint_empty
+                        },
+                    ),
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            if (!painting) TextAction(stringResource(if (item.painted) R.string.inpaint_again else R.string.inpaint_open), vm::openEditor, Modifier.testTag("openEditor"))
+            TextAction(stringResource(R.string.inpaint_leave), { vm.inpaint(MainViewModel.InpaintStart.Leave) }, Modifier.testTag("leaveInpaint"))
+        }
+        if (!painting) InpaintSettings(vm, item, item.sketch)
+    }
+}
+
 @Composable
 private fun LoraSection(vm: MainViewModel, caps: Capabilities, draft: Draft) {
     val limit = MainViewModel.rankLimit(draft, caps) // 참조 그림과 두 캐릭터에 따라 달라진다
@@ -847,34 +1070,13 @@ private fun LoraRow(vm: MainViewModel, item: LoraItem, rankLimit: Int, fits: Boo
             else -> null
         }
         if (warning != null) Text(warning, style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
-        if (item.enabled) StrengthSlider(item) { vm.setLoraStrength(item.file, it) }
+        if (item.enabled) StrengthSlider(item.strength, stringResource(R.string.lora_strength, item.name)) { vm.setLoraStrength(item.file, it) }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StrengthSlider(item: LoraItem, onSet: (Float) -> Unit) {
-    // 끄는 동안에는 화면 값만 바꾸고 손을 떼면 저장한다.
-    val state = remember(item.strength) { SliderState(item.strength, trackRange = 0f..2f) }
-    val name = stringResource(R.string.lora_strength, item.name)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.strength))
-        Slider(
-            state, { state.value = (it * 20).roundToInt() / 20f },
-            Modifier.weight(1f).padding(horizontal = 14.dp)
-                .semantics { contentDescription = name; stateDescription = strengthText(state.value) },
-            onValueChangeFinished = { onSet(state.value) },
-            thumb = { Box(Modifier.size(18.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
-            track = {
-                SliderDefaults.Track(
-                    it, Modifier.height(4.dp), thumbTrackGapSize = 0.dp, drawStopIndicator = null,
-                    colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                )
-            },
-        )
-        Text(strengthText(state.value))
-    }
-}
+private fun StrengthSlider(strength: Float, name: String, onSet: (Float) -> Unit) =
+    ValueSlider(stringResource(R.string.strength), strength, 0f..2f, 0.05f, ::strengthText, name, onSet = onSet)
 
 @Composable
 private fun GenerateBar(
@@ -979,6 +1181,37 @@ private fun BarNote(text: String, color: Color = MaterialTheme.colorScheme.onSur
     text, Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = color,
 )
 
+/** 시험하지 않은 새 칩에서 늘 보인다. 누르면 무슨 뜻인지 알려 준다. */
+@Composable
+private fun CompatibleTag(vm: MainViewModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(Modifier.padding(start = 8.dp).minimumInteractiveComponentSize().clickable { open = true }.testTag("compatible"), Alignment.Center) {
+        Text(
+            stringResource(R.string.compatible_tag),
+            Modifier.border(1.dp, color, MaterialTheme.shapes.extraSmall).padding(horizontal = 6.dp, vertical = 1.dp),
+            color = color, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+        )
+    }
+    if (!open) return
+    val porting = portingOpener(vm)
+    AlertDialog(
+        onDismissRequest = { open = false },
+        confirmButton = { TextButton({ open = false }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton({ open = false; porting() }) { Text(stringResource(R.string.porting_open)) } },
+        title = { Text(stringResource(R.string.compatible)) },
+        text = { Text(stringResource(R.string.compatible_about)) },
+    )
+}
+
+/** 다른 칩으로 옮기는 문서를 앱의 언어로 연다. */
+@Composable
+private fun portingOpener(vm: MainViewModel): () -> Unit {
+    val context = LocalContext.current
+    val page = UpdateCheck.PORTING + if (stringResource(R.string.language) == "ko") ".md" else ".en.md"
+    return { openLink(context, vm, page) }
+}
+
 /** 가짜 백엔드일 때만 보인다. 개발할 때만 보는 글이라 옮기지 않는다. 진짜로 그린 그림으로 오해하지 않게 늘 표시하고, 누르면 상황을 고른다. */
 @Composable
 private fun FakeTag(vm: MainViewModel) {
@@ -991,7 +1224,7 @@ private fun FakeTag(vm: MainViewModel) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            if (scenario == FakeScenario.NORMAL) "시험용" else "시험용: ${scenario.label}",
+            if (scenario == FakeScenario.NORMAL || scenario.newChip) "시험용" else "시험용: ${scenario.label}",
             Modifier.border(1.dp, warning, MaterialTheme.shapes.extraSmall).padding(horizontal = 6.dp, vertical = 1.dp),
             color = warning, style = MaterialTheme.typography.bodySmall, maxLines = 1,
         )

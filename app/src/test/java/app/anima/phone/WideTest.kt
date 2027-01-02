@@ -47,6 +47,10 @@ class WideTest : AppTest() {
         compose.onNodeWithTag("prompt").performTextInput(text)
         settle(20)
     }
+    private fun later() {
+        compose.mainClock.advanceTimeBy(1500) // 가려진 높이는 Compose 시계로 1초마다 묻는다
+        settle()
+    }
     private fun draw(prompt: String) {
         startGenerating(prompt)
         waitFor("완성") { state is GenState.Done }
@@ -66,6 +70,35 @@ class WideTest : AppTest() {
         assertTrue("그림이 창 안에 다 들어간다 $picture", picture.top >= 56.dp && picture.bottom <= bounds("strip").top)
         assertTrue("그림이 넉넉히 크다 $picture", picture.bottom - picture.top > 450.dp)
         assertTrue(bounds("strip").bottom <= 800.dp)
+    }
+
+    @Test fun `프롬프트를 마우스로 끌어 고르고 지운다`() {
+        type("silver hair, school uniform")
+        press(KeyEvent.KEYCODE_ESCAPE) // 후보 목록 닫기
+        compose.onNodeWithTag("prompt").performMouseInput {
+            moveTo(Offset(width - 20f, 40f))
+            press()
+            for (x in listOf(.8f, .5f, .2f)) moveTo(Offset(width * x, 40f))
+            moveTo(Offset(4f, 40f))
+            release()
+        }
+        settle()
+        val chosen = compose.onNodeWithTag("prompt").fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+        assertEquals(text().length, chosen.max - chosen.min)
+        press(KeyEvent.KEYCODE_DEL)
+        assertEquals("", text())
+    }
+
+    @Test fun `작업 표시줄에 가려진 만큼 올리고 걷히면 다시 내린다`() {
+        fun bottoms() = listOf("generate", "stage").map { bounds(it).bottom }
+        val usual = bottoms()
+        var bar = 56
+        activity.coveredBelow = { bar }
+        later()
+        assertEquals(usual.map { it - 56.dp }, bottoms())
+        bar = 0
+        later()
+        assertEquals(usual, bottoms())
     }
 
     @Test fun `그리는 동안에도 고쳐서 대기열에 더하고 취소한다`() {
@@ -188,6 +221,13 @@ class WideTest : AppTest() {
         settle(500)
         press(KeyEvent.KEYCODE_ENTER)
         assertEquals("long hair, ", text())
+    }
+
+    @Test @Config(qualifiers = "ko-w411dp-h891dp-xhdpi") fun `폰 화면에서는 가려진 높이를 묻지 않는다`() {
+        val usual = bounds("generate").bottom
+        activity.coveredBelow = { 112 }
+        later()
+        assertEquals(usual, bounds("generate").bottom)
     }
 
     @Test @Config(qualifiers = "ko-w411dp-h891dp-xhdpi") fun `폰에서는 세로로 고정하고 후보를 미리 고르지 않는다`() {

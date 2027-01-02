@@ -11,6 +11,7 @@ import org.junit.Test
 
 class TagIndexTest {
     private val real by lazy { TagIndex(File("src/main/assets/tags.tsv").readBytes()) }
+    private val english by lazy { TagIndex(File("src/main/assets/tags.tsv").readBytes(), File("src/main/assets/tags.en.txt").readBytes()) }
     private fun names(q: String, limit: Int = 30) = real.search(q, limit = limit).map { it.name }
 
     @Test fun `영어는 앞부분으로 찾고 밑줄과 대문자를 가리지 않는다`() {
@@ -18,6 +19,21 @@ class TagIndexTest {
         assertEquals(names("long h"), names("Long_H"))
         assertTrue(names("school u").first() == "school uniform")
         assertEquals("cat", names("cat").first())
+    }
+
+    @Test fun `영어 뜻은 태그와 줄이 맞고 찾는 것은 그대로다`() {
+        fun meaning(q: String) = english.search(q).first().run { name to meaning }
+        assertEquals("1girl" to "One female character appears.", meaning("1girl"))
+        assertEquals("long hair", meaning("긴 머리").first)
+        assertTrue(meaning("긴 머리").second.startsWith("Hair long enough"))
+        assertTrue(meaning("roronoa zoro").second.contains("One Piece"))
+        assertEquals("이름을 되풀이할 뿐인 뜻은 없다", "blue hair" to "", meaning("blue hair"))
+        for (q in listOf("long h", "고양이", "@wl", "cat", "zzz")) assertEquals(q, real.search(q), english.search(q).map { it.copy(meaning = "") })
+        val lines = { name: String -> File("src/main/assets/$name").readBytes().count { it == 10.toByte() } }
+        assertEquals("줄 수", lines("tags.tsv"), lines("tags.en.txt"))
+        val last = File("src/main/assets/tags.tsv").readLines().last { it.isNotEmpty() }.substringBefore('\t')
+        assertEquals(File("src/main/assets/tags.en.txt").readLines().last(), english.search(last).first { it.name == last }.meaning)
+        assertEquals("뜻이 없으면 빈 글", "", real.search("1girl").first().meaning)
     }
 
     @Test fun `한글은 별명으로 찾고 앞부분이 맞는 것이 먼저다`() {

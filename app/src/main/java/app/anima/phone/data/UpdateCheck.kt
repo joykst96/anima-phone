@@ -55,6 +55,8 @@ class UpdateCheck(private val server: String, val current: String) {
         const val PATH = "/repos/joykst96/anima-phone/releases/latest"
         /** 받는 곳. 서버의 답에 든 주소는 쓰지 않는다 */
         const val PAGE = "https://github.com/joykst96/anima-phone/releases/latest"
+        /** 다른 칩으로 옮기는 방법. 뒤에 `.md`나 `.en.md`가 붙는다 */
+        const val PORTING = "https://github.com/joykst96/anima-phone/blob/main/PORTING"
         private const val MAX_BYTES = 1 shl 20
         private val VERSION = Regex("""v?(\d{1,6}(?:\.\d{1,6}){0,3})""")
 

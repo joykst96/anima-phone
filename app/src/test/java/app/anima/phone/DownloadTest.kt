@@ -61,7 +61,7 @@ class DownloadTest : AppTest() {
 
     @Test fun `받다가 멈추면 받은 만큼 남고 이어 받는다`() {
         open(FakeScenario.MODEL_MISSING)
-        button().assertTextContains("모델 받기 (4.", substring = true)
+        button().assertTextContains("모델 받기 (5.", substring = true)
         assertTrue(shows("비상업 용도로만") && showsTag("pickModels") && shows("받는 곳: example.com/anima-models"))
         screenshot(activity, "40_download_offer")
         compose.onNodeWithText("라이선스 보기").performScrollTo().performClick()
@@ -82,7 +82,7 @@ class DownloadTest : AppTest() {
         tapText("취소")
         waitFor("멈춤 알림") { shows("모델 받기를 멈췄습니다. 받은 만큼은 남아 있습니다.") }
         waitFor("이어 받기") { showsTag("downloadModels") }
-        button().assertTextContains("이어 받기 (남은 3.", substring = true)
+        button().assertTextContains("이어 받기 (남은 4.", substring = true)
         assertTrue(shows("나머지만 받으면 됩니다"))
         settle(5000)
         screenshot(activity, "42_download_resume")
@@ -115,7 +115,7 @@ class DownloadTest : AppTest() {
         connect(app, Connection.MOBILE)
         open(FakeScenario.MODEL_MISSING)
         press()
-        assertTrue(shows("모바일 데이터로 4."))
+        assertTrue(shows("모바일 데이터로 5."))
         screenshot(ShadowDialog.getLatestDialog().window!!.decorView, "45_metered")
         tapText("취소")
         assertFalse(shows("모바일 데이터로"))
@@ -201,7 +201,7 @@ class DownloadBackgroundTest {
             advance(60_000)
             assertEquals("모델 받는 중", shown(GenerationService.PROGRESS_ID).contentTitle)
             val text = shown(GenerationService.PROGRESS_ID).contentText.toString()
-            assertTrue(text, Regex("""0\.\dGB / 4\.\dGB, 4\.\dMB/초, 약 1\d분 남음""").matches(text))
+            assertTrue(text, Regex("""0\.\dGB / 5\.\dGB, 4\.\dMB/초, 약 2\d분 남음""").matches(text))
             assertEquals("취소", notifications.getNotification(GenerationService.PROGRESS_ID).actions.single().title)
 
             val wifi = shadowOf(app.getSystemService(WifiManager::class.java))
@@ -211,7 +211,7 @@ class DownloadBackgroundTest {
             assertTrue("웨이크락을 늘린다", lock.isHeld)
             assertEquals(1, wifi.activeLockCount)
 
-            advance(10 * 60_000)
+            advance(13 * 60_000)
             assertEquals(ImportState.Done(FIRST, downloaded = true), app.importer.state.value)
             assertTrue(shadowOf(service.get()).isStoppedBySelf)
             assertEquals("모델을 다 받았습니다", shown(GenerationService.RESULT_ID).contentTitle)

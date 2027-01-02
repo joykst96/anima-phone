@@ -1,1 +1,1 @@
-https://huggingface.co/joykst96/anima-2b-snapdragon-8gen2/resolve/d30107808e45ec20ec7b3b2408bebda353664aef/
+https://huggingface.co/joykst96/anima-2b-snapdragon-8gen2/resolve/5ca79752373be44aef86090afc566dbc24a5920c/

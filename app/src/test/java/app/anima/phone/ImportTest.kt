@@ -44,7 +44,7 @@ class ImportTest : AppTest() {
         compose.onNodeWithTag("generate").assertIsNotEnabled()
         assertTrue(shows("모델을 다 넣으면 생성할 수 있습니다"))
         settle(20_000)
-        assertTrue(shows("GB / 4.7GB"))
+        assertTrue(shows("GB / 5.5GB"))
         screenshot(activity, "21_importing")
 
         tapText("취소")
@@ -92,7 +92,7 @@ class ImportTest : AppTest() {
         choose(FakeScenario.IMPORT_FAILS)
         pick()
         waitFor("실패 안내") { shows("모델을 넣지 못했습니다") }
-        assertTrue("백엔드의 글을 그대로", shows("파일이 손상됐거나 다른 판입니다: "))
+        assertTrue("백엔드의 글을 그대로", shows("파일이 손상됐거나 다른 버전입니다: "))
         screenshot(activity, "23_import_failed")
         assertTrue(held.isEmpty())
         pick()
